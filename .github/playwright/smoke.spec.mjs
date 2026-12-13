@@ -82,3 +82,24 @@ test('production PWA manifest and service worker are available', async ({ page, 
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => 'serviceWorker' in navigator)).toBeTruthy();
 });
+
+test('mobile file upload and PDF queue controls meet touch target size', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/tools/pdf-merger');
+
+  const browseButton = page.getByRole('button', { name: 'Browse Files' });
+  await expect(browseButton).toBeVisible();
+  expect((await browseButton.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+  await page.locator('input[type="file"]').first().setInputFiles({
+    name: 'mobile-audit.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\\n% mobile viewport audit\\n'),
+  });
+
+  const removeButton = page.getByRole('button', { name: 'Remove mobile-audit.pdf' });
+  await expect(removeButton).toBeVisible();
+  expect((await removeButton.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect((await removeButton.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+});
+
