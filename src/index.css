@@ -389,3 +389,61 @@
     touch-action: none;
   }
 }
+
+
+/* PWA install and offline status feedback. */
+.toolora-pwa-status {
+  position: fixed;
+  z-index: 60;
+  top: 0.75rem;
+  left: 50%;
+  display: flex;
+  width: min( calc(100% - 1.5rem), 34rem );
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  transform: translateX(-50%);
+  border: 1px solid #c7d2fe;
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 0.97);
+  padding: 0.65rem 0.8rem;
+  color: #1e293b;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.16);
+  font-size: 0.8rem;
+}
+
+.dark .toolora-pwa-status {
+  border-color: #3730a3;
+  background: rgb(15 23 42 / 0.97);
+  color: #e2e8f0;
+}
+
+.toolora-pwa-status button {
+  flex: 0 0 auto;
+  min-height: 2.25rem;
+  border-radius: 0.65rem;
+  background: #4338ca;
+  padding: 0.4rem 0.75rem;
+  color: white;
+  font-weight: 700;
+}
+
+.toolora-pwa-status button:disabled {
+  opacity: 0.65;
+}
+
+.toolora-pwa-status .toolora-pwa-dismiss {
+  min-width: 2rem;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+}
+
+@media (max-width: 480px) {
+  .toolora-pwa-status {
+    top: 0.5rem;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+  }
+}
