@@ -6,6 +6,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { getToolBySlug } from '../registry/toolRegistry';
 import * as mediaStudioService from '../services/media/mediaStudioService';
 import MediaStudioTool from '../tools/media/MediaStudioTool';
+import AudioConverterTool from '../tools/media/AudioConverterTool';
+import { within } from '@testing-library/react';
 
 vi.mock('../services/media/mediaStudioService', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/media/mediaStudioService')>();
@@ -13,6 +15,37 @@ vi.mock('../services/media/mediaStudioService', async (importOriginal) => {
     ...actual,
     runMediaStudioRequest: vi.fn(),
   };
+});
+
+describe('Audio Converter batch queue', () => {
+  it('lets users reorder files in the visible conversion queue before processing', async () => {
+    const tool = getToolBySlug('audio-converter');
+    expect(tool).toBeDefined();
+    if (!tool) return;
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <AudioConverterTool tool={tool} />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const upload = screen.getByLabelText('Choose files to process');
+    await user.upload(upload, [
+      new File([new Uint8Array([1, 2, 3])], 'first.wav', { type: 'audio/wav' }),
+      new File([new Uint8Array([4, 5, 6])], 'second.wav', { type: 'audio/wav' }),
+    ]);
+
+    const queue = await screen.findByRole('region', { name: 'Batch processing queue' });
+    const moveSecondUp = within(queue).getByRole('button', { name: 'Move second.wav up' });
+    await user.click(moveSecondUp);
+
+    const queuedNames = within(queue).getAllByRole('listitem').map((item) => item.textContent ?? '');
+    expect(queuedNames[0]).toContain('second.wav');
+    expect(queuedNames[1]).toContain('first.wav');
+  });
 });
 
 describe('Media Studio UI', () => {
