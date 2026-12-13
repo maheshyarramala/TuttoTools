@@ -81,21 +81,21 @@ export async function canvasToBlob(
     }
   }
 
-  // Fallback via toDataURL for environments where toBlob returns null
+  // Legacy fallback: decode through the browser instead of creating a second
+  // Base64-sized binary string and Uint8Array copy in JavaScript memory.
   const dataUrl = canvas.toDataURL(
     mimeType,
     mimeType === 'image/png' ? undefined : normalizedQuality,
   );
-  const parts = dataUrl.split(',');
-  const header = parts[0] ?? '';
-  const base64 = parts[1] ?? '';
-  const actualMime = /^data:([^;]+);base64/.exec(header)?.[1] ?? mimeType;
-  const binary = window.atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
+  const response = await fetch(dataUrl);
+  if (!response.ok) {
+    throw new Error('Could not encode this image in the current browser. Try a smaller export.');
   }
-  return new Blob([bytes], { type: actualMime });
+  const blob = await response.blob();
+  if (blob.size === 0) {
+    throw new Error('The browser returned an empty image export. Try a different format.');
+  }
+  return blob;
 }
 
 export async function exportCanvasImage(
