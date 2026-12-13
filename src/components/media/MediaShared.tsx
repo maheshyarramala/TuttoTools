@@ -94,7 +94,7 @@ export function MediaProgressBar({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-indigo-300 bg-white px-2.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-50 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-200"
+              className="inline-flex min-h-10 items-center gap-1 rounded-md border border-indigo-300 bg-white px-2.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-50 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-200"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               Cancel
@@ -158,7 +158,7 @@ export function MediaTimelineControls({
             type="button"
             disabled={!validation.valid}
             onClick={onTogglePreview}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           >
             {isPreviewing ? (
               <>
@@ -205,7 +205,7 @@ export function MediaTimelineControls({
               step={0.1}
               value={Math.min(startSec, safeDuration)}
               onChange={(e) => onStartChange(Number(e.target.value))}
-              className="w-full accent-indigo-600"
+              className="h-11 w-full touch-pan-y accent-indigo-600"
             />
             <input
               id="media-start-sec"
@@ -215,7 +215,7 @@ export function MediaTimelineControls({
               step={0.1}
               value={Number(startSec.toFixed(2))}
               onChange={(e) => onStartChange(Number(e.target.value))}
-              className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="min-h-11 w-24 shrink-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
         </div>
