@@ -8,12 +8,12 @@ export function NotFoundPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6 lg:px-8">
       <SeoHead
-        title="Page Not Found | Toolora"
-        description={`The requested Toolora page could not be found. Search all ${TOTAL_TOOLS_COUNT} tools or return to the homepage.`}
+        title="Page Not Found | TuttoTools"
+        description={`The requested TuttoTools page could not be found. Search all ${TOTAL_TOOLS_COUNT} tools or return to the homepage.`}
         robots="noindex, follow"
       />
 
-      <p className="font-mono text-sm font-semibold text-indigo-700 tabular-nums dark:text-indigo-400">
+      <p className="font-mono text-sm font-semibold text-blue-700 tabular-nums dark:text-blue-400">
         404
       </p>
       <h1 className="font-display mt-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
@@ -31,7 +31,7 @@ export function NotFoundPage() {
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link
           to="/"
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Home

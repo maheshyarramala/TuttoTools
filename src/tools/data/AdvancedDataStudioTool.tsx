@@ -858,7 +858,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                     </label>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className={buttonClass} onClick={() => download(chartSvg, `toolora-${chartKind}-chart.svg`, 'image/svg+xml;charset=utf-8')}>
+                    <button type="button" className={buttonClass} onClick={() => download(chartSvg, `tuttotools-${chartKind}-chart.svg`, 'image/svg+xml;charset=utf-8')}>
                       Download SVG
                     </button>
                     <button
@@ -866,7 +866,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                       className={buttonClass}
                       onClick={() => {
                         void exportSvgToPngBlob(chartSvg)
-                          .then((blob) => downloadBlob(blob, `toolora-${chartKind}-chart.png`))
+                          .then((blob) => downloadBlob(blob, `tuttotools-${chartKind}-chart.png`))
                           .catch((err) => setError(err instanceof Error ? err.message : 'PNG export failed.'));
                       }}
                     >
@@ -882,7 +882,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                           totalRows: aggregatedChartData.length,
                           truncated: false,
                         });
-                        download(csv, `toolora-chart-data.csv`, 'text/csv;charset=utf-8');
+                        download(csv, `tuttotools-chart-data.csv`, 'text/csv;charset=utf-8');
                       }}
                     >
                       Export Chart Data CSV

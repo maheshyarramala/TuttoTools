@@ -63,7 +63,7 @@ export const CurrencyCalculatorTool: React.FC<ToolWorkspaceProps> = ({ tool }) =
         <div className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/20 p-3.5 flex items-start gap-2.5 text-xs text-blue-900 dark:text-blue-200">
           <Info className="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
           <p>
-            <strong>Offline Manual-Rate Mode:</strong> Toolora runs 100% locally in your browser
+            <strong>Offline Manual-Rate Mode:</strong> TuttoTools runs 100% locally in your browser
             with no external FX API calls and never displays fabricated live market rates. Enter the
             exact exchange rate from your bank, card, or financial provider below.
           </p>

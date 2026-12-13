@@ -38,7 +38,7 @@ export async function createRedactedPdf(sourceBytes: Uint8Array, rectangles: Pdf
 
   const output = await PDFDocument.create();
   output.setTitle(''); output.setAuthor(''); output.setSubject(''); output.setKeywords([]);
-  output.setCreator('Toolora PDF Redaction Studio'); output.setProducer('Toolora');
+  output.setCreator('TuttoTools PDF Redaction Studio'); output.setProducer('TuttoTools');
   try {
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
       throwIfAborted(signal);

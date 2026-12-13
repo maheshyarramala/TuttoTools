@@ -501,7 +501,7 @@ export default function ImageResizerTool({ tool }: { tool: ToolDefinition }) {
       primaryActionDisabled={lifecycle.files.length === 0 || !dimensionValidation.valid}
       supportsCancel={true}
       supportsZipDownload={true}
-      zipFileName="toolora-resized-images.zip"
+      zipFileName="tuttotools-resized-images.zip"
       onPrimaryAction={handleResize}
       onCancel={lifecycle.cancelProcessing}
       onRetry={handleResize}

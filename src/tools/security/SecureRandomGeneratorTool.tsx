@@ -84,7 +84,7 @@ export default function SecureRandomGeneratorTool({ tool }: ToolWorkspaceProps) 
           {!cryptoSupported && (
             <DevErrorBanner
               title="Web Crypto CSPRNG Unavailable"
-              message="Secure random generation requires crypto.getRandomValues() in a supported browser context. Toolora never falls back to Math.random()."
+              message="Secure random generation requires crypto.getRandomValues() in a supported browser context. TuttoTools never falls back to Math.random()."
             />
           )}
 
@@ -258,7 +258,7 @@ export default function SecureRandomGeneratorTool({ tool }: ToolWorkspaceProps) 
                     onClick={() =>
                       downloadBlob(
                         new Blob([values.join('\n')], { type: 'text/plain;charset=utf-8' }),
-                        `toolora-random-${mode}.txt`,
+                        `tuttotools-random-${mode}.txt`,
                       )
                     }
                     className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"

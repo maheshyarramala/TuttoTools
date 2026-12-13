@@ -74,7 +74,7 @@ export default function Base64ToImageTool({ tool }: { tool: ToolDefinition }) {
 
   const handleDownload = () => {
     if (!decoded) return;
-    const fileName = `toolora-decoded-image${decoded.extension}`;
+    const fileName = `tuttotools-decoded-image${decoded.extension}`;
     downloadBlob(decoded.blob, fileName);
     showToast({
       title: 'Image downloaded',

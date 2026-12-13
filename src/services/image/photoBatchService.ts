@@ -58,7 +58,7 @@ export const DEFAULT_BATCH_JOB_CONFIG: BatchImageJobConfig = {
   backgroundColor: '#ffffff',
   renamePattern: '{name}_edited',
   watermarkEnabled: false,
-  watermarkText: 'Toolora',
+  watermarkText: 'TuttoTools',
   watermarkOpacity: 0.45,
   watermarkColor: '#ffffff',
   watermarkPosition: 'bottom-right',

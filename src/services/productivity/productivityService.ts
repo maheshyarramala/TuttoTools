@@ -633,7 +633,7 @@ export function buildCalendarMonthSvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="${width}" height="${height}" fill="#FFFFFF" />
   <text x="${padX}" y="52" font-family="system-ui, sans-serif" font-size="28" font-weight="700" fill="#0F172A">${safeTitle}</text>
-  <text x="${width - padX}" y="52" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" fill="#64748B">Generated locally with Toolora</text>
+  <text x="${width - padX}" y="52" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" fill="#64748B">Generated locally with TuttoTools</text>
   ${showWeekNumbers ? `<text x="${padX + wkColWidth / 2}" y="${headerTop + 20}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#94A3B8">WK</text>` : ''}
   ${headerCells}
   ${gridItems}
@@ -805,7 +805,7 @@ export function parseImportedDailyPlan(
   try {
     parsed = JSON.parse(rawJson);
   } catch {
-    return { ok: false, error: 'Invalid JSON syntax. Please select a valid Toolora Daily Plan JSON file.' };
+    return { ok: false, error: 'Invalid JSON syntax. Please select a valid TuttoTools Daily Plan JSON file.' };
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {

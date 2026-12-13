@@ -465,7 +465,7 @@ export async function exportPassportPrintSheet(
     sheetCtx.font = '600 22px sans-serif';
     sheetCtx.textAlign = 'center';
     sheetCtx.fillText(
-      `Toolora Passport Sheet · ${preset.label} (${preset.physicalLabel}) · ${layout.count} copies · Print at 100% scale (300 DPI)`,
+      `TuttoTools Passport Sheet · ${preset.label} (${preset.physicalLabel}) · ${layout.count} copies · Print at 100% scale (300 DPI)`,
       sheet.widthPx / 2,
       sheet.heightPx - 18,
     );

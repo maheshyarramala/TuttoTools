@@ -18,17 +18,17 @@ function renderAppAt(initialRoute = '/') {
   );
 }
 
-describe('Toolora Application Integration', () => {
+describe('TuttoTools Application Integration', () => {
   it('renders the homepage hero headline, search box, popular tools, and all 12 categories', () => {
     renderAppAt('/');
 
     expect(
-      screen.getByRole('heading', { name: /All Your Everyday Tools\. In One Place\./i }),
+      screen.getByRole('heading', { name: /All Tools\. One Destination\./i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Free, simple and powerful online tools to make your everyday work easier\./i),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /Search Toolora tools/i })).toBeInTheDocument();
+      screen.getAllByText(/Everything you need to create, convert, edit and simplify your digital work/i).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('combobox', { name: /Search TuttoTools tools/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Explore All 12 Categories/i })).toBeInTheDocument();
   });
 
@@ -36,7 +36,7 @@ describe('Toolora Application Integration', () => {
     const user = userEvent.setup();
     renderAppAt('/');
 
-    const searchInput = screen.getByRole('combobox', { name: /Search Toolora tools/i });
+    const searchInput = screen.getByRole('combobox', { name: /Search TuttoTools tools/i });
     await user.type(searchInput, 'PDF Merger');
 
     const suggestion = await screen.findByRole('option', { name: /PDF Merger/i });

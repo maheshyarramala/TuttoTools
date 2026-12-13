@@ -386,7 +386,7 @@ export function DocumentActionBar({
       onPrint();
       if (isEmbeddedIframe()) {
         setPrintNotice(
-          'Embedded preview detected. If the print dialog did not open, use Export PDF or open Toolora in a full browser tab.',
+          'Embedded preview detected. If the print dialog did not open, use Export PDF or open TuttoTools in a full browser tab.',
         );
       }
     } catch {

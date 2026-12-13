@@ -223,7 +223,7 @@ export default function PdfProtectUnlockTool({ tool }: { tool: ToolDefinition })
             <strong>Protect mode</strong> applies ISO 32000-1 Standard RC4-128 (V=2, R=3) encryption compatible with Chrome, Edge, Firefox, Safari, Apple Preview, and Adobe Reader. For high-security compliance workflows requiring AES-256, use a dedicated desktop encryption tool.
           </p>
           <p>
-            <strong>Unlock mode</strong> requires your valid user or owner password and losslessly decrypts supported Standard RC4-40/RC4-128 PDFs. Toolora never attempts to crack unknown passwords and clearly reports unsupported AES-128/AES-256 files.
+            <strong>Unlock mode</strong> requires your valid user or owner password and losslessly decrypts supported Standard RC4-40/RC4-128 PDFs. TuttoTools never attempts to crack unknown passwords and clearly reports unsupported AES-128/AES-256 files.
           </p>
         </div>
       </div>

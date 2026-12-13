@@ -11,13 +11,13 @@ export function CategoriesPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title="All 12 Tool Categories | Toolora"
-        description="Explore all 12 Toolora categories spanning PDF, image, developer, data, business, calculators, text, design, QR codes, media, security, and productivity."
+        title="All 12 Tool Categories | TuttoTools"
+        description="Explore all 12 TuttoTools categories spanning PDF, image, developer, data, business, calculators, text, design, QR codes, media, security, and productivity."
         canonicalPath="/categories"
         structuredData={[
           {
             '@type': 'CollectionPage',
-            name: `All ${TOTAL_CATEGORIES_COUNT} Tool Categories — Toolora`,
+            name: `All ${TOTAL_CATEGORIES_COUNT} Tool Categories — TuttoTools`,
             url: `${resolveSiteOrigin()}/categories`,
           },
           buildBreadcrumbListSchema(resolveSiteOrigin(), [
@@ -34,8 +34,8 @@ export function CategoriesPage() {
           All {TOTAL_CATEGORIES_COUNT} Tool Categories
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-          Toolora organizes {TOTAL_TOOLS_COUNT} browser-based utilities into {TOTAL_CATEGORIES_COUNT}{' '}
-          focused suites. Select any category to view its complete tool lineup and release phase.
+          TuttoTools organizes {TOTAL_TOOLS_COUNT} browser-based utilities into {TOTAL_CATEGORIES_COUNT}{' '}
+          focused suites. Select any category to view its complete tool lineup.
         </p>
       </div>
 
@@ -45,7 +45,7 @@ export function CategoriesPage() {
           return (
             <section
               key={category.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900/70"
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D172E]/80"
             >
               <div>
                 <div className="flex items-start justify-between gap-4">
@@ -62,7 +62,7 @@ export function CategoriesPage() {
                 <h2 className="font-display mt-4 text-xl font-bold text-slate-900 dark:text-slate-100">
                   <Link
                     to={category.route}
-                    className="transition-colors hover:text-indigo-700 dark:hover:text-indigo-400"
+                    className="transition-colors hover:text-blue-700 dark:hover:text-blue-400"
                   >
                     {category.name}
                   </Link>
@@ -76,7 +76,7 @@ export function CategoriesPage() {
                     <li key={tool.id}>
                       <Link
                         to={`/tools/${tool.slug}`}
-                        className="text-slate-700 transition-colors hover:text-indigo-700 hover:underline dark:text-slate-300 dark:hover:text-indigo-400"
+                        className="text-slate-700 transition-colors hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-400"
                       >
                         {tool.name}
                       </Link>
@@ -88,7 +88,7 @@ export function CategoriesPage() {
               <div className="mt-5 pt-2">
                 <Link
                   to={category.route}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 transition-colors hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
                 >
                   Open {category.name}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />

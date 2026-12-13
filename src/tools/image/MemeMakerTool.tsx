@@ -1969,7 +1969,7 @@ const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
     setExportFeedback(null);
     try {
       const result = await exportMemeCanvas(doc, exportFormat, exportQuality, imageCacheRef.current);
-      const base = sanitizeFilename(`toolora-${doc.templateId}-${doc.sizeId}`, 'toolora-meme');
+      const base = sanitizeFilename(`tuttotools-${doc.templateId}-${doc.sizeId}`, 'tuttotools-meme');
       const fileName = `${base}${result.extension}`;
       downloadBlob(result.blob, fileName);
       setExportFeedback(

@@ -496,7 +496,7 @@ export default function VideoTrimmerTool({ tool }: ToolWorkspaceProps) {
           blob: r.blob,
           sizeBytes: r.sizeBytes,
         })),
-        'toolora-split-video.zip',
+        'tuttotools-split-video.zip',
       );
       downloadBlob(zip.blob, zip.fileName);
     } catch (err) {

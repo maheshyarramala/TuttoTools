@@ -568,7 +568,7 @@ export async function generateCommercialDocPdf(doc: CommercialDocumentData): Pro
     ctx.setY(lowestY);
   }
 
-  ctx.drawFooterNote('User-generated document created locally with Toolora (not a certified tax/legal filing).');
+  ctx.drawFooterNote('User-generated document created locally with TuttoTools (not a certified tax/legal filing).');
   return ctx.pdfDoc.save();
 }
 
@@ -702,7 +702,7 @@ export async function generateReceiptPdf(doc: ReceiptDocumentData): Promise<Uint
     ctx.drawWrapped(doc.notes, MARGIN, CONTENT_W, { size: 9, color: [0.35, 0.4, 0.48] });
   }
 
-  ctx.drawFooterNote('User-generated payment receipt created locally with Toolora.');
+  ctx.drawFooterNote('User-generated payment receipt created locally with TuttoTools.');
   return ctx.pdfDoc.save();
 }
 
@@ -970,7 +970,7 @@ export async function generateExpenseReportPdf(doc: ExpenseReportData): Promise<
     });
   }
 
-  ctx.drawFooterNote('User-generated expense report created locally with Toolora.');
+  ctx.drawFooterNote('User-generated expense report created locally with TuttoTools.');
   return ctx.pdfDoc.save();
 }
 

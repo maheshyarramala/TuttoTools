@@ -27,7 +27,7 @@ export interface OutputPanelProps {
 export function OutputPanel({
   outputs,
   supportsZipDownload = true,
-  zipFileName = 'toolora-outputs.zip',
+  zipFileName = 'tuttotools-outputs.zip',
   onRemoveOutput,
   onReset,
 }: OutputPanelProps) {

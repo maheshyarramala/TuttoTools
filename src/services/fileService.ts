@@ -22,7 +22,7 @@ export function getFileExtension(fileName: string): string {
   return cleaned.slice(lastDot).toLowerCase();
 }
 
-export function sanitizeFilename(rawName: string, fallback = 'toolora-output'): string {
+export function sanitizeFilename(rawName: string, fallback = 'tuttotools-output'): string {
   const normalized = rawName
     .normalize('NFKC')
     // Strip path separators and path traversal fragments
@@ -80,7 +80,7 @@ export function generateOutputFilename(
       : `.${newExtension.toLowerCase()}`
     : existingExt;
   const cleanSuffix = suffix ? `-${sanitizeFilename(suffix, '')}` : '';
-  return sanitizeFilename(`${stem}${cleanSuffix}${normalizedExt}`, `toolora-output${normalizedExt}`);
+  return sanitizeFilename(`${stem}${cleanSuffix}${normalizedExt}`, `tuttotools-output${normalizedExt}`);
 }
 
 export async function readFileAsArrayBuffer(file: Blob): Promise<ArrayBuffer> {
@@ -400,7 +400,7 @@ export function createBlobOutput(
 ): ToolOutputItem {
   const parts = Array.isArray(data) ? data : [data];
   const blob = new Blob(parts, { type: options.mimeType });
-  const safeName = sanitizeFilename(options.fileName, 'toolora-output');
+  const safeName = sanitizeFilename(options.fileName, 'tuttotools-output');
   const kind: ToolOutputKind =
     options.kind ?? (options.mimeType.startsWith('image/') ? 'image' : 'file');
 
@@ -446,7 +446,7 @@ export function createTextOutput(
 }
 
 export function downloadBlob(blob: Blob, fileName: string): string {
-  const safeName = sanitizeFilename(fileName, 'toolora-download');
+  const safeName = sanitizeFilename(fileName, 'tuttotools-download');
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -467,7 +467,7 @@ export function downloadBlob(blob: Blob, fileName: string): string {
 
 export async function createZipFromOutputs(
   outputs: ToolOutputItem[],
-  zipFileName = 'toolora-files.zip',
+  zipFileName = 'tuttotools-files.zip',
 ): Promise<{ blob: Blob; fileName: string }> {
   const zip = new JSZip();
   const usedNames = new Map<string, number>();
@@ -498,7 +498,7 @@ export async function createZipFromOutputs(
   const blob = await zip.generateAsync({ type: 'blob' });
   const safeZipName = sanitizeFilename(
     zipFileName.toLowerCase().endsWith('.zip') ? zipFileName : `${zipFileName}.zip`,
-    'toolora-files.zip',
+    'tuttotools-files.zip',
   );
 
   return { blob, fileName: safeZipName };

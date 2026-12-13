@@ -498,7 +498,7 @@ export async function inspectFileSignature(file: File): Promise<FileSignatureIns
       detected: null,
       status: 'unknown',
       statusSummary:
-        'Unrecognized binary header. This file does not match any common signature in Toolora’s local header table.',
+        'Unrecognized binary header. This file does not match any common signature in TuttoTools’s local header table.',
       securityFlags,
       inspectedByteCount: headerBytes.length,
       hexDump,

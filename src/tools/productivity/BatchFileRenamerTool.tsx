@@ -134,7 +134,7 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
           kind: 'file',
         });
       });
-      const zipResult = await createZipFromOutputs(outputs, 'toolora-renamed-files.zip');
+      const zipResult = await createZipFromOutputs(outputs, 'tuttotools-renamed-files.zip');
       downloadBlob(zipResult.blob, zipResult.fileName);
       showToast({
         title: 'Renamed ZIP downloaded',
@@ -153,7 +153,7 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
     const script = buildRenameScript(preview.items, platform);
     const ext = platform === 'windows' ? '.bat' : '.sh';
     const blob = new Blob([script], { type: 'text/plain;charset=utf-8' });
-    downloadBlob(blob, `toolora-rename-files${ext}`);
+    downloadBlob(blob, `tuttotools-rename-files${ext}`);
     showToast({
       title: `Downloaded ${ext.toUpperCase()} rename script`,
       description: 'Run the script in the folder containing your original files.',

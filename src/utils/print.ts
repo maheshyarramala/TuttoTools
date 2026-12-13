@@ -33,7 +33,7 @@ export function triggerSafePrint(fallbackLabel = 'Download / Export'): SafePrint
       return {
         invoked: true,
         inIframe: true,
-        notice: `Embedded preview detected. If the print dialog did not open, use ${fallbackLabel} or open Toolora in a full browser tab.`,
+        notice: `Embedded preview detected. If the print dialog did not open, use ${fallbackLabel} or open TuttoTools in a full browser tab.`,
       };
     }
     return { invoked: true, inIframe: false };

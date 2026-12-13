@@ -2,7 +2,7 @@ import type { CategoryDefinition, ToolDefinition, ToolFaq } from '../../types/to
 
 export const DEFAULT_SITE_ORIGIN = 'https://toolora-online-tools.pages.dev';
 export const DEFAULT_OG_IMAGE_PATH = '/og-card.png';
-export const DEFAULT_OG_IMAGE_ALT = 'Toolora — Free Privacy-First Online Tools';
+export const DEFAULT_OG_IMAGE_ALT = 'TuttoTools — All Tools. One Destination.';
 
 export interface BreadcrumbSchemaInput {
   label: string;
@@ -31,7 +31,7 @@ export function buildOrganizationSchema(origin: string): Record<string, unknown>
   return {
     '@type': 'Organization',
     '@id': `${origin}/#organization`,
-    name: 'Toolora',
+    name: 'TuttoTools',
     url: `${origin}/`,
     logo: {
       '@type': 'ImageObject',
@@ -46,8 +46,8 @@ export function buildWebSiteSchema(origin: string): Record<string, unknown> {
   return {
     '@type': 'WebSite',
     '@id': `${origin}/#website`,
-    name: 'Toolora',
-    description: 'Everything You Need. One Simple Toolkit. Free browser-based online tools.',
+    name: 'TuttoTools',
+    description: 'All Tools. One Destination. Everything you need to create, convert, edit and simplify your digital work — all in one place.',
     url: `${origin}/`,
     publisher: { '@id': `${origin}/#organization` },
     potentialAction: {
@@ -66,13 +66,13 @@ export function buildWebApplicationSchema(
   return {
     '@type': 'WebApplication',
     '@id': `${origin}/#webapp`,
-    name: 'Toolora',
+    name: 'TuttoTools',
     url: `${origin}/`,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'All',
     browserRequirements: 'Requires a modern browser with JavaScript enabled',
     isAccessibleForFree: true,
-    description: `Free, privacy-first browser-based online tools platform with ${toolCount} utilities across ${categoryCount} categories.`,
+    description: `All Tools. One Destination. Free, privacy-first browser-based online tools platform with ${toolCount} utilities across ${categoryCount} categories.`,
     offers: {
       '@type': 'Offer',
       price: '0',
@@ -108,7 +108,7 @@ export function buildSoftwareApplicationSchema(
 ): Record<string, unknown> {
   return {
     '@type': 'SoftwareApplication',
-    name: `${tool.name} — Toolora`,
+    name: `${tool.name} — TuttoTools`,
     url: `${origin}/tools/${tool.slug}`,
     applicationCategory: category.name,
     operatingSystem: 'All',

@@ -87,7 +87,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={`Search in ${category.shortName}...`}
             aria-label={`Search ${category.name}`}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+            className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100 dark:placeholder:text-slate-500"
           />
         </div>
       </div>
@@ -107,7 +107,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
           <button
             type="button"
             onClick={() => setQuery('')}
-            className="mt-3 text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
+            className="mt-3 text-sm font-semibold text-blue-700 hover:underline dark:text-blue-400"
           >
             Show all {allCategoryTools.length} {category.name}
           </button>
@@ -124,7 +124,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             <Link
               key={item.id}
               to={item.route}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-indigo-500/60 dark:hover:text-indigo-400"
+              className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-slate-800 dark:bg-[#0D172E]/70 dark:text-slate-300 dark:hover:border-blue-500/60 dark:hover:text-blue-400"
             >
               {item.shortName}
             </Link>

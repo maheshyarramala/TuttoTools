@@ -118,7 +118,7 @@ export default function FileChecksumCalculatorTool({ tool }: ToolWorkspaceProps)
   const handleDownloadReport = () => {
     if (!output || !selectedFile) return;
     const lines = [
-      'Toolora Local File Checksum Report',
+      'TuttoTools Local File Checksum Report',
       `File Name: ${selectedFile.name}`,
       `File Size: ${formatFileSize(output.byteLength)} (${output.byteLength} bytes)`,
       `Generated Locally: ${new Date().toISOString()}`,

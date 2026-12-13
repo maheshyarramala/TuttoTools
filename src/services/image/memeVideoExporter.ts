@@ -451,7 +451,7 @@ export async function exportMemeVideo(
     });
 
     options.onProgress?.(100, 'Video meme ready.');
-    const base = sanitizeFilename(`toolora-video-${doc.templateId}-${doc.sizeId}`, 'toolora-video-meme');
+    const base = sanitizeFilename(`tuttotools-video-${doc.templateId}-${doc.sizeId}`, 'tuttotools-video-meme');
     return {
       blob,
       fileName: `${base}${format.extension}`,
@@ -487,7 +487,7 @@ export async function exportMemeVideo(
 
 /**
  * Exports a Video Meme or Animated Ticker Template as an Animated GIF89a
- * (capped at 10s, 10 FPS, 540px max edge) using Toolora's local GIF Web Worker.
+ * (capped at 10s, 10 FPS, 540px max edge) using TuttoTools's local GIF Web Worker.
  */
 export async function exportMemeAnimatedGif(
   doc: MemeDocumentState,
@@ -562,7 +562,7 @@ export async function exportMemeAnimatedGif(
       onProgress: options.onProgress,
     });
 
-    const base = sanitizeFilename(`toolora-gif-${doc.templateId}-${doc.sizeId}`, 'toolora-meme-gif');
+    const base = sanitizeFilename(`tuttotools-gif-${doc.templateId}-${doc.sizeId}`, 'tuttotools-meme-gif');
     return {
       blob: gifResult.blob,
       fileName: `${base}.gif`,

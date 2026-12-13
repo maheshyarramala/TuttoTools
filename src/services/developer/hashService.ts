@@ -47,7 +47,7 @@ async function digestBytes(
   const api = cryptoApi ?? globalThis.crypto;
   if (!isWebCryptoHashSupported(api)) {
     throw new Error(
-      'Web Crypto API (crypto.subtle.digest) is unavailable. Open Toolora in a modern browser over HTTPS or localhost to compute cryptographic hashes.',
+      'Web Crypto API (crypto.subtle.digest) is unavailable. Open TuttoTools in a modern browser over HTTPS or localhost to compute cryptographic hashes.',
     );
   }
 

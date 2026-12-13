@@ -7,7 +7,7 @@ import {
 } from '../../services/text/textProcessingService';
 import type { ToolDefinition } from '../../types/tool';
 
-const SAMPLE_TEXT = `Toolora processes your writing directly in your browser without sending text to external servers.
+const SAMPLE_TEXT = `TuttoTools processes your writing directly in your browser without sending text to external servers.
 
 Good technical writing favors clarity, short sentences, and active verbs. Keep paragraphs focused on one idea so readers can scan quickly and act with confidence!`;
 

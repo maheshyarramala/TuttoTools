@@ -23,7 +23,7 @@ export function ToolCard({
   const saved = isFavorite(tool.id);
 
   return (
-    <div className="group relative flex min-h-full flex-col rounded-xl border border-slate-200 bg-white transition-all duration-150 hover:border-indigo-300 hover:bg-slate-50/70 focus-within:border-indigo-600 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-indigo-500/60 dark:hover:bg-slate-900">
+    <div className="group relative flex min-h-full flex-col rounded-xl border border-slate-200 bg-white transition-all duration-150 hover:border-blue-300 hover:bg-slate-50/70 focus-within:border-blue-600 dark:border-slate-800 dark:bg-[#0D172E]/80 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]">
       <Link
         to={`/tools/${tool.slug}`}
         className="flex min-h-full flex-1 flex-col justify-between rounded-xl p-4 sm:p-5 focus-visible:outline-offset-[-2px]"
@@ -37,13 +37,13 @@ export function ToolCard({
             </div>
             {!showFavoriteButton && (
               <ArrowUpRight
-                className="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-indigo-600 dark:text-slate-500 dark:group-hover:text-indigo-400"
+                className="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue-600 dark:text-slate-500 dark:group-hover:text-blue-400"
                 aria-hidden="true"
               />
             )}
           </div>
 
-          <h3 className="font-display text-base font-semibold tracking-tight text-slate-900 transition-colors group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-400">
+          <h3 className="font-display text-base font-semibold tracking-tight text-slate-900 transition-colors group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-400">
             {tool.name}
           </h3>
           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -76,7 +76,7 @@ export function ToolCard({
             )}
           </div>
           <ArrowUpRight
-            className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-indigo-600 dark:text-slate-500 dark:group-hover:text-indigo-400"
+            className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue-600 dark:text-slate-500 dark:group-hover:text-blue-400"
             aria-hidden="true"
           />
         </div>

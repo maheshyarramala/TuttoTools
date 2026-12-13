@@ -218,7 +218,7 @@ export default function HashGeneratorTool({ tool }: { tool: ToolDefinition }) {
           <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             <span>
-              Toolora provides modern SHA-2 algorithms (SHA-256, SHA-384, SHA-512) powered by the browser&apos;s native Web Crypto API. Legacy MD5 and SHA-1 are intentionally omitted because they are cryptographically broken for security checks.
+              TuttoTools provides modern SHA-2 algorithms (SHA-256, SHA-384, SHA-512) powered by the browser&apos;s native Web Crypto API. Legacy MD5 and SHA-1 are intentionally omitted because they are cryptographically broken for security checks.
             </span>
           </div>
 

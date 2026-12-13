@@ -142,7 +142,7 @@ export const PhotoEditorTopBar: React.FC<PhotoEditorTopBarProps> = ({
             <button
               type="button"
               onClick={onTriggerProjectOpen}
-              title="Open saved Toolora Project (.json)"
+              title="Open saved TuttoTools Project (.json)"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -152,7 +152,7 @@ export const PhotoEditorTopBar: React.FC<PhotoEditorTopBarProps> = ({
             <button
               type="button"
               onClick={onSaveProjectFile}
-              title="Download editable Toolora Project JSON"
+              title="Download editable TuttoTools Project JSON"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Save className="h-3.5 w-3.5" aria-hidden="true" />

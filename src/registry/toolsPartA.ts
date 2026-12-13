@@ -111,8 +111,8 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfMergerTool,
     seo: {
-      title: 'PDF Merger — Combine PDF Files Online Free | Toolora',
-      description: 'Merge multiple PDF documents into a single file directly in your browser with Toolora. Free, private, and no registration required.',
+      title: 'PDF Merger — Combine PDF Files Online Free | TuttoTools',
+      description: 'Merge multiple PDF documents into a single file directly in your browser with TuttoTools. Free, private, and no registration required.',
     },
     instructions: [
       'Select or drag and drop two or more PDF files into the workspace.',
@@ -127,7 +127,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
       },
       {
         question: 'Are my original PDF files altered?',
-        answer: 'Never. Toolora reads your selected files in memory and generates a brand-new merged PDF for download.',
+        answer: 'Never. TuttoTools reads your selected files in memory and generates a brand-new merged PDF for download.',
       },
     ],
     privacyNote: ACTIVE_LOCAL_PRIVACY_NOTE,
@@ -149,8 +149,8 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfSplitterTool,
     seo: {
-      title: 'PDF Splitter — Split PDF Pages Online Free | Toolora',
-      description: 'Split PDF files by page ranges or into individual pages locally in your browser with Toolora.',
+      title: 'PDF Splitter — Split PDF Pages Online Free | TuttoTools',
+      description: 'Split PDF files by page ranges or into individual pages locally in your browser with TuttoTools.',
     },
     instructions: [
       'Upload a PDF file from your device.',
@@ -182,7 +182,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfCompressorTool,
     seo: {
-      title: 'PDF Compressor — Optimize PDF File Size Free | Toolora',
+      title: 'PDF Compressor — Optimize PDF File Size Free | TuttoTools',
       description: 'Losslessly optimize PDF document structure in your browser without uploading files to external servers.',
     },
     instructions: [
@@ -216,7 +216,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfRotatorTool,
     seo: {
-      title: 'PDF Rotator — Rotate PDF Pages Online Free | Toolora',
+      title: 'PDF Rotator — Rotate PDF Pages Online Free | TuttoTools',
       description: 'Rotate single or all pages in a PDF document permanently inside your browser.',
     },
     instructions: [
@@ -248,7 +248,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfPageReorderTool,
     seo: {
-      title: 'PDF Page Reorder — Rearrange PDF Pages Free | Toolora',
+      title: 'PDF Page Reorder — Rearrange PDF Pages Free | TuttoTools',
       description: 'Visually rearrange, rotate, or delete PDF pages in your browser with drag-and-drop simplicity.',
     },
     instructions: [
@@ -280,7 +280,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ExtractPdfPagesTool,
     seo: {
-      title: 'Extract PDF Pages — Export Selected Pages Free | Toolora',
+      title: 'Extract PDF Pages — Export Selected Pages Free | TuttoTools',
       description: 'Extract specific pages from any PDF into a new file locally in your browser.',
     },
     instructions: [
@@ -312,7 +312,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: AddPageNumbersTool,
     seo: {
-      title: 'Add Page Numbers to PDF Online Free | Toolora',
+      title: 'Add Page Numbers to PDF Online Free | TuttoTools',
       description: 'Insert custom formatted page numbers into PDF headers or footers directly in your browser.',
     },
     instructions: [
@@ -344,7 +344,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfWatermarkTool,
     seo: {
-      title: 'PDF Watermark — Add Text Watermarks Free | Toolora',
+      title: 'PDF Watermark — Add Text Watermarks Free | TuttoTools',
       description: 'Stamp customizable text watermarks onto PDF files securely inside your browser.',
     },
     instructions: [
@@ -376,7 +376,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfSignerTool,
     seo: {
-      title: 'PDF Signer — Sign PDF Documents in Your Browser | Toolora',
+      title: 'PDF Signer — Sign PDF Documents in Your Browser | TuttoTools',
       description: 'Add a drawn, typed, or uploaded visual signature to PDF documents privately in your browser.',
     },
     instructions: [
@@ -411,7 +411,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfToImageTool,
     seo: {
-      title: 'PDF to Image — Convert PDF Pages to PNG or JPG Free | Toolora',
+      title: 'PDF to Image — Convert PDF Pages to PNG or JPG Free | TuttoTools',
       description: 'Render PDF pages as PNG or JPEG images locally in your browser with selectable DPI resolution.',
     },
     instructions: [
@@ -443,7 +443,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfProtectUnlockTool,
     seo: {
-      title: 'PDF Protection & Unlocking for Supported Files | Toolora',
+      title: 'PDF Protection & Unlocking for Supported Files | TuttoTools',
       description: 'Protect or unlock supported PDF files locally in your browser with transparent encryption disclosures.',
     },
     instructions: [
@@ -454,7 +454,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     faqs: [
       {
         question: 'Can this tool crack or bypass unknown PDF passwords?',
-        answer: 'No. Toolora never attempts password cracking. Unlocking strictly validates your supplied password and supports Standard RC4-40 and RC4-128 PDFs (AES-128/AES-256 files are clearly reported as unsupported).',
+        answer: 'No. TuttoTools never attempts password cracking. Unlocking strictly validates your supplied password and supports Standard RC4-40 and RC4-128 PDFs (AES-128/AES-256 files are clearly reported as unsupported).',
       },
     ],
     privacyNote: ACTIVE_LOCAL_PRIVACY_NOTE,
@@ -477,7 +477,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfViewerMetadataTool,
     seo: {
-      title: 'PDF Viewer & Metadata Inspector Online Free | Toolora',
+      title: 'PDF Viewer & Metadata Inspector Online Free | TuttoTools',
       description: 'View PDF files, search document text, and inspect PDF metadata properties directly in your browser.',
     },
     instructions: [
@@ -514,7 +514,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageCompressorTool,
     seo: {
-      title: 'Image Compressor — Reduce Image File Size Free | Toolora',
+      title: 'Image Compressor — Reduce Image File Size Free | TuttoTools',
       description: 'Compress JPG, PNG, WebP, and AVIF images locally in your browser with instant visual previews and batch ZIP download.',
     },
     instructions: [
@@ -526,7 +526,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     faqs: [
       {
         question: 'Will every image always become smaller after compression?',
-        answer: 'Not always. Already-compressed images or lossless PNG exports can stay similar or grow at high quality settings. Toolora always displays the true byte delta honestly.',
+        answer: 'Not always. Already-compressed images or lossless PNG exports can stay similar or grow at high quality settings. TuttoTools always displays the true byte delta honestly.',
       },
       {
         question: 'Does compression preserve transparency?',
@@ -552,7 +552,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageResizerTool,
     seo: {
-      title: 'Image Resizer — Resize Photos by Pixels or Percent | Toolora',
+      title: 'Image Resizer — Resize Photos by Pixels or Percent | TuttoTools',
       description: 'Resize images to exact pixel dimensions, presets, or percentages locally in your browser.',
     },
     instructions: [
@@ -585,7 +585,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageCropperTool,
     seo: {
-      title: 'Image Cropper — Crop Photos Online Free | Toolora',
+      title: 'Image Cropper — Crop Photos Online Free | TuttoTools',
       description: 'Crop images with interactive drag handles, aspect ratio presets, and pixel coordinates locally in your browser.',
     },
     instructions: [
@@ -619,7 +619,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageConverterTool,
     seo: {
-      title: 'Image Converter — Convert PNG, JPG, WebP & AVIF Free | Toolora',
+      title: 'Image Converter — Convert PNG, JPG, WebP & AVIF Free | TuttoTools',
       description: 'Convert images between PNG, JPEG, WebP, and AVIF formats privately in your browser.',
     },
     instructions: [
@@ -635,7 +635,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
       },
       {
         question: 'Why might AVIF export be disabled in some browsers?',
-        answer: 'Canvas AVIF encoding depends on browser support. Toolora detects encoder support automatically and clearly indicates unavailable formats.',
+        answer: 'Canvas AVIF encoding depends on browser support. TuttoTools detects encoder support automatically and clearly indicates unavailable formats.',
       },
     ],
     privacyNote: ACTIVE_IMAGE_PRIVACY_NOTE,
@@ -656,7 +656,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageRotatorTool,
     seo: {
-      title: 'Image Rotator & Flipper Online Free | Toolora',
+      title: 'Image Rotator & Flipper Online Free | TuttoTools',
       description: 'Rotate 90/180/270 degrees or flip images horizontally and vertically directly inside your browser.',
     },
     instructions: [
@@ -689,7 +689,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageWatermarkTool,
     seo: {
-      title: 'Image Watermark — Add Text or Logo to Photos Free | Toolora',
+      title: 'Image Watermark — Add Text or Logo to Photos Free | TuttoTools',
       description: 'Apply text or logo image watermarks to photos privately in your browser.',
     },
     instructions: [
@@ -722,7 +722,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageFiltersTool,
     seo: {
-      title: 'Image Filters & Photo Adjustments Online Free | Toolora',
+      title: 'Image Filters & Photo Adjustments Online Free | TuttoTools',
       description: 'Apply brightness, contrast, saturation, grayscale, sepia, blur, sharpen, and tone adjustments in your browser.',
     },
     instructions: [
@@ -755,7 +755,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ColorExtractorTool,
     seo: {
-      title: 'Image Color Extractor — Palette from Photo Free | Toolora',
+      title: 'Image Color Extractor — Palette from Photo Free | TuttoTools',
       description: 'Extract dominant color palettes and copy HEX, RGB, HSL, CSS, or JSON codes from any image in your browser.',
     },
     instructions: [
@@ -767,7 +767,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     faqs: [
       {
         question: 'How are dominant colors selected?',
-        answer: 'Toolora runs deterministic K-Means++ color clustering over opaque sampled pixels directly in your browser.',
+        answer: 'TuttoTools runs deterministic K-Means++ color clustering over opaque sampled pixels directly in your browser.',
       },
     ],
     privacyNote: ACTIVE_IMAGE_PRIVACY_NOTE,
@@ -788,7 +788,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: BackgroundRemovalTool,
     seo: {
-      title: 'Free Browser-Local Background Removal Tool | Toolora',
+      title: 'Free Browser-Local Background Removal Tool | TuttoTools',
       description: 'Remove image backgrounds locally in your browser with open-source WebAssembly segmentation and transparent PNG export.',
     },
     instructions: [
@@ -827,7 +827,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageMetadataViewerTool,
     seo: {
-      title: 'Image Metadata & EXIF Viewer Online Free | Toolora',
+      title: 'Image Metadata & EXIF Viewer Online Free | TuttoTools',
       description: 'Inspect image dimensions, format, and real EXIF/GPS metadata locally, or export a metadata-stripped clean copy.',
     },
     instructions: [
@@ -838,7 +838,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     faqs: [
       {
         question: 'Why do some images show no camera EXIF data?',
-        answer: 'Screenshots, exported web graphics, and images shared through messaging or social apps usually have EXIF headers removed already. Toolora never invents missing metadata.',
+        answer: 'Screenshots, exported web graphics, and images shared through messaging or social apps usually have EXIF headers removed already. TuttoTools never invents missing metadata.',
       },
     ],
     privacyNote: ACTIVE_IMAGE_PRIVACY_NOTE,
@@ -859,7 +859,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ImageToBase64Tool,
     seo: {
-      title: 'Image to Base64 & Data URI Converter | Toolora',
+      title: 'Image to Base64 & Data URI Converter | TuttoTools',
       description: 'Convert images to Base64 strings and HTML/CSS Data URIs locally in your browser.',
     },
     instructions: [
@@ -891,7 +891,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: Base64ToImageTool,
     seo: {
-      title: 'Base64 to Image Decoder Online Free | Toolora',
+      title: 'Base64 to Image Decoder Online Free | TuttoTools',
       description: 'Validate, preview, and download images decoded from Base64 or Data URI strings locally.',
     },
     instructions: [
@@ -935,7 +935,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: JsonFormatterTool,
     seo: {
-      title: 'JSON Formatter & Validator Online Free | Toolora',
+      title: 'JSON Formatter & Validator Online Free | TuttoTools',
       description:
         'Format, minify, sort keys, and validate JSON payloads locally in your browser with line and column syntax diagnostics.',
     },
@@ -975,7 +975,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: XmlFormatterTool,
     seo: {
-      title: 'XML Formatter & Validator Online Free | Toolora',
+      title: 'XML Formatter & Validator Online Free | TuttoTools',
       description:
         'Format, minify, and validate XML files locally in your browser without executing scripts or external entities.',
     },
@@ -1010,7 +1010,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: HtmlFormatterTool,
     seo: {
-      title: 'HTML Formatter & Minifier Online Free | Toolora',
+      title: 'HTML Formatter & Minifier Online Free | TuttoTools',
       description:
         'Format and minify HTML code cleanly in your browser as plain text without running embedded scripts.',
     },
@@ -1045,7 +1045,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CssFormatterTool,
     seo: {
-      title: 'CSS Formatter & Minifier Online Free | Toolora',
+      title: 'CSS Formatter & Minifier Online Free | TuttoTools',
       description: 'Beautify or minify CSS stylesheets locally inside your browser with syntax checking.',
     },
     instructions: [
@@ -1086,7 +1086,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     limitationsNote:
       'Minification removes comments and mangles local variable names to reduce file size, which decreases readability. Always retain your formatted source code for ongoing development.',
     seo: {
-      title: 'JavaScript Formatter & Minifier Online Free | Toolora',
+      title: 'JavaScript Formatter & Minifier Online Free | TuttoTools',
       description:
         'Format or minify JavaScript snippets locally in your browser using Prettier and Terser without executing user code.',
     },
@@ -1100,7 +1100,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
       {
         question: 'Does formatting or minifying execute my JavaScript?',
         answer:
-          'Never. Toolora never uses eval() or Function() on user input; all transformations are static AST operations.',
+          'Never. TuttoTools never uses eval() or Function() on user input; all transformations are static AST operations.',
       },
     ],
     privacyNote: ACTIVE_DEVELOPER_PRIVACY_NOTE,
@@ -1121,7 +1121,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: SqlFormatterTool,
     seo: {
-      title: 'SQL Formatter — Beautify SQL Queries Online Free | Toolora',
+      title: 'SQL Formatter — Beautify SQL Queries Online Free | TuttoTools',
       description:
         'Format SQL queries with dialect presets, keyword casing, and clean indentation locally in your browser.',
     },
@@ -1158,7 +1158,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     limitationsNote:
       'To protect browser responsiveness from catastrophic backtracking (ReDoS), regex evaluation runs in an isolated Web Worker with a strict 1.5-second timeout and a 2,000-match display cap.',
     seo: {
-      title: 'Regex Tester — Test Regular Expressions Safely | Toolora',
+      title: 'Regex Tester — Test Regular Expressions Safely | TuttoTools',
       description:
         'Test regular expressions with match highlighting, flags, capture group tables, and ReDoS timeout protection locally in your browser.',
     },
@@ -1169,7 +1169,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     ],
     faqs: [
       {
-        question: 'How does Toolora prevent a slow regex from freezing my browser?',
+        question: 'How does TuttoTools prevent a slow regex from freezing my browser?',
         answer:
           'Patterns are evaluated inside a dedicated Web Worker with a 1.5-second timeout and an instant Cancel button. Timed-out workers are terminated immediately.',
       },
@@ -1192,7 +1192,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: UuidGeneratorTool,
     seo: {
-      title: 'UUID v4 Generator — Bulk Cryptographic UUIDs | Toolora',
+      title: 'UUID v4 Generator — Bulk Cryptographic UUIDs | TuttoTools',
       description:
         'Generate secure random UUID v4 values individually or in bulk using the browser Web Crypto API and export as TXT or CSV.',
     },
@@ -1228,7 +1228,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     limitationsNote:
       'Requires a secure browser context (HTTPS or localhost) for SubtleCrypto.digest. File hashing buffers up to 150 MB in memory. Legacy MD5 and SHA-1 are intentionally excluded as cryptographically broken.',
     seo: {
-      title: 'Hash Generator — SHA-256, SHA-384 & SHA-512 Online Free | Toolora',
+      title: 'Hash Generator — SHA-256, SHA-384 & SHA-512 Online Free | TuttoTools',
       description:
         'Compute SHA-256, SHA-384, and SHA-512 hashes for text and local files using the browser Web Crypto API.',
     },
@@ -1241,7 +1241,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
       {
         question: 'Why are MD5 and SHA-1 not included?',
         answer:
-          'Both MD5 and SHA-1 suffer from practical collision attacks and are unsafe for integrity or security checks. Toolora focuses on modern SHA-2 digests via native Web Crypto.',
+          'Both MD5 and SHA-1 suffer from practical collision attacks and are unsafe for integrity or security checks. TuttoTools focuses on modern SHA-2 digests via native Web Crypto.',
       },
     ],
     privacyNote: ACTIVE_DEVELOPER_PRIVACY_NOTE,
@@ -1262,7 +1262,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: UrlEncoderDecoderTool,
     seo: {
-      title: 'URL Encoder & Decoder Online Free | Toolora',
+      title: 'URL Encoder & Decoder Online Free | TuttoTools',
       description:
         'Encode and decode URLs and query string parameters locally in your browser with malformed percent-encoding detection.',
     },
@@ -1299,7 +1299,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     limitationsNote:
       'Inspection only: this tool does NOT cryptographically verify JWT signatures and cannot prove whether a token is authentic or untampered. Never paste active production secrets on shared machines.',
     seo: {
-      title: 'JWT Decoder — Inspect JSON Web Tokens Privately | Toolora',
+      title: 'JWT Decoder — Inspect JSON Web Tokens Privately | TuttoTools',
       description:
         'Decode JWT headers, payload claims, and expiration timestamps locally in your browser without sending tokens to any server.',
     },
@@ -1338,7 +1338,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: TimestampConverterTool,
     seo: {
-      title: 'Unix Timestamp Converter — Epoch to Date Free | Toolora',
+      title: 'Unix Timestamp Converter — Epoch to Date Free | TuttoTools',
       description:
         'Convert Unix epoch seconds and milliseconds to UTC, ISO 8601, and local dates instantly in your browser.',
     },
@@ -1372,7 +1372,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: YamlFormatterTool,
     seo: {
-      title: 'YAML Formatter, Validator & YAML to JSON Converter | Toolora',
+      title: 'YAML Formatter, Validator & YAML to JSON Converter | TuttoTools',
       description:
         'Validate and format YAML files and convert between YAML and JSON safely in your browser.',
     },
@@ -1386,7 +1386,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
       {
         question: 'Can YAML input execute code in this tool?',
         answer:
-          'Never. Toolora uses js-yaml v4 safe data schema parsing and explicitly blocks !!js/* custom execution tags.',
+          'Never. TuttoTools uses js-yaml v4 safe data schema parsing and explicitly blocks !!js/* custom execution tags.',
       },
     ],
     privacyNote: ACTIVE_DEVELOPER_PRIVACY_NOTE,
@@ -1408,7 +1408,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: MarkdownEditorTool,
     seo: {
-      title: 'Markdown Editor & Sanitized Live Preview Online Free | Toolora',
+      title: 'Markdown Editor & Sanitized Live Preview Online Free | TuttoTools',
       description:
         'Write and preview GitHub-Flavored Markdown locally with DOMPurify XSS protection and .md / .html export.',
     },
@@ -1443,7 +1443,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: TextDiffCheckerTool,
     seo: {
-      title: 'Text & Code Diff Checker — Side-by-Side & Unified Diff | Toolora',
+      title: 'Text & Code Diff Checker — Side-by-Side & Unified Diff | TuttoTools',
       description:
         'Compare text and source code locally in your browser with side-by-side and unified diff views and .diff patch export.',
     },
@@ -1483,7 +1483,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CsvViewerEditorTool,
     seo: {
-      title: 'CSV Viewer & Editor — View and Edit CSV Files Online Free | Toolora',
+      title: 'CSV Viewer & Editor — View and Edit CSV Files Online Free | TuttoTools',
       description: 'Inspect, search, sort, edit cells, add/remove rows and columns, and download clean CSV files locally in your browser.',
     },
     instructions: [
@@ -1495,7 +1495,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     faqs: [
       {
         question: 'Will leading zeros in postal codes or IDs be stripped?',
-        answer: 'No. Toolora keeps all cell values as exact strings without silent numeric conversion so values like "00101" stay intact.',
+        answer: 'No. TuttoTools keeps all cell values as exact strings without silent numeric conversion so values like "00101" stay intact.',
       },
       {
         question: 'What does formula-injection protection do on CSV export?',
@@ -1523,7 +1523,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CsvToJsonTool,
     seo: {
-      title: 'CSV to JSON Converter Online Free | Toolora',
+      title: 'CSV to JSON Converter Online Free | TuttoTools',
       description: 'Convert CSV files or pasted CSV text into structured JSON arrays locally in your browser with leading-zero preservation.',
     },
     instructions: [
@@ -1560,7 +1560,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: JsonToCsvTool,
     seo: {
-      title: 'JSON to CSV Converter Online Free | Toolora',
+      title: 'JSON to CSV Converter Online Free | TuttoTools',
       description: 'Convert JSON arrays of objects into clean CSV spreadsheets directly in your browser with nested flattening and column selection.',
     },
     instructions: [
@@ -1597,7 +1597,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ExcelViewerTool,
     seo: {
-      title: 'Excel Viewer (.xlsx / .xls) — Inspect Spreadsheets Locally Free | Toolora',
+      title: 'Excel Viewer (.xlsx / .xls) — Inspect Spreadsheets Locally Free | TuttoTools',
       description: 'View multi-sheet Excel XLSX and XLS workbooks locally in your browser with search, sort, formula inspection, and CSV export.',
     },
     instructions: [
@@ -1609,7 +1609,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     faqs: [
       {
         question: 'Are Excel macros (VBA) ever executed?',
-        answer: 'No. Toolora reads spreadsheet data strictly in memory with VBA/macro loading disabled and renders cells strictly as plain text.',
+        answer: 'No. TuttoTools reads spreadsheet data strictly in memory with VBA/macro loading disabled and renders cells strictly as plain text.',
       },
       {
         question: 'Are charts, pivot tables, and visual cell formatting shown?',
@@ -1637,7 +1637,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ExcelToCsvTool,
     seo: {
-      title: 'Excel to CSV Converter (.xlsx / .xls to CSV & ZIP) Free | Toolora',
+      title: 'Excel to CSV Converter (.xlsx / .xls to CSV & ZIP) Free | TuttoTools',
       description: 'Convert single or multi-sheet Excel XLSX and XLS workbooks into UTF-8 CSV files or a ZIP archive privately in your browser.',
     },
     instructions: [
@@ -1676,7 +1676,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CsvMergerTool,
     seo: {
-      title: 'CSV Merger — Combine Multiple CSV Files Online Free | Toolora',
+      title: 'CSV Merger — Combine Multiple CSV Files Online Free | TuttoTools',
       description: 'Merge two or more CSV files locally in your browser with strict or flexible header matching, reordering, and duplicate detection.',
     },
     instructions: [
@@ -1713,7 +1713,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CsvColumnExtractorTool,
     seo: {
-      title: 'CSV Column Extractor — Select, Reorder & Rename CSV Columns Free | Toolora',
+      title: 'CSV Column Extractor — Select, Reorder & Rename CSV Columns Free | TuttoTools',
       description: 'Pick specific columns from a CSV file, reorder and rename headers, filter empty rows, and download clean CSV locally.',
     },
     instructions: [
@@ -1746,7 +1746,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: DataValidatorTool,
     seo: {
-      title: 'CSV Data Validator — Check Email, Phone, Date, Numeric & Unique Rules | Toolora',
+      title: 'CSV Data Validator — Check Email, Phone, Date, Numeric & Unique Rules | TuttoTools',
       description: 'Validate CSV files locally against 12 column rules, highlight invalid cells, and export invalid rows or JSON/CSV error reports.',
     },
     instructions: [
@@ -1788,7 +1788,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: InvoiceGeneratorTool,
     seo: {
-      title: 'Free Invoice Generator — Printable PDF Invoices | Toolora',
+      title: 'Free Invoice Generator — Printable PDF Invoices | TuttoTools',
       description: 'Create clean, itemized PDF invoices directly in your browser with decimal-safe totals and no watermarks.',
     },
     instructions: [
@@ -1822,7 +1822,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: QuotationGeneratorTool,
     seo: {
-      title: 'Quotation Generator — Free Business Quotes & Estimates PDF | Toolora',
+      title: 'Quotation Generator — Free Business Quotes & Estimates PDF | TuttoTools',
       description: 'Create itemized business quotations with validity dates, PDF export, and one-click invoice conversion.',
     },
     instructions: [
@@ -1854,7 +1854,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ReceiptGeneratorTool,
     seo: {
-      title: 'Receipt Generator — Free Printable Payment Receipts | Toolora',
+      title: 'Receipt Generator — Free Printable Payment Receipts | TuttoTools',
       description: 'Generate clean payment receipts with method, reference number, and instant PDF export locally.',
     },
     instructions: [
@@ -1886,7 +1886,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PurchaseOrderGeneratorTool,
     seo: {
-      title: 'Purchase Order Generator — Free Printable PO PDFs | Toolora',
+      title: 'Purchase Order Generator — Free Printable PO PDFs | TuttoTools',
       description: 'Draft itemized purchase orders with supplier details, delivery addresses, and instant PDF export.',
     },
     instructions: [
@@ -1918,7 +1918,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: BusinessCardMakerTool,
     seo: {
-      title: 'Business Card Maker — 300 DPI PNG & PDF Print Export | Toolora',
+      title: 'Business Card Maker — 300 DPI PNG & PDF Print Export | TuttoTools',
       description: 'Design front and back business cards locally and download high-resolution PNG or 3.5x2 inch print PDFs.',
     },
     instructions: [
@@ -1952,7 +1952,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     limitationsNote:
       'Generates user-created payslip templates only. Not a verified statutory payroll record or official tax filing.',
     seo: {
-      title: 'Payslip Generator — Free Printable Salary Slip PDF | Toolora',
+      title: 'Payslip Generator — Free Printable Salary Slip PDF | TuttoTools',
       description: 'Create itemized monthly payslips with earnings, deductions, net salary, and PDF export locally.',
     },
     instructions: [
@@ -1984,7 +1984,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ExpenseReportGeneratorTool,
     seo: {
-      title: 'Expense Report Generator — Category Totals, Receipts PDF & CSV | Toolora',
+      title: 'Expense Report Generator — Category Totals, Receipts PDF & CSV | TuttoTools',
       description: 'Build itemized expense reports with local receipt attachments, category subtotals, PDF, and CSV export.',
     },
     instructions: [
@@ -2018,7 +2018,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     limitationsNote:
       'User-generated management summary only. Not an audited financial statement or statutory accounting filing.',
     seo: {
-      title: 'Profit & Loss Statement Generator — Free P&L PDF & CSV | Toolora',
+      title: 'Profit & Loss Statement Generator — Free P&L PDF & CSV | TuttoTools',
       description: 'Create structured business Profit & Loss summaries with gross/net margins, PDF, and CSV export locally.',
     },
     instructions: [
@@ -2055,7 +2055,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PercentageCalculatorTool,
     seo: {
-      title: 'Percentage Calculator — % Of, % Change & % Difference | Toolora',
+      title: 'Percentage Calculator — % Of, % Change & % Difference | TuttoTools',
       description: 'Calculate percentages, percentage increase/decrease, and percentage difference with live formulas.',
     },
     instructions: [
@@ -2086,7 +2086,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: DiscountCalculatorTool,
     seo: {
-      title: 'Discount Calculator — Stacked Discounts & Final Sale Price | Toolora',
+      title: 'Discount Calculator — Stacked Discounts & Final Sale Price | TuttoTools',
       description: 'Compute final sale price, savings, effective discount %, and optional tax with stacked discounts.',
     },
     instructions: [
@@ -2121,7 +2121,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     limitationsNote:
       'Informational GST calculation estimate only. Verify applicable HSN/SAC rates and statutory rounding rules with a tax professional.',
     seo: {
-      title: 'GST Calculator — Indian CGST, SGST & IGST Inclusive/Exclusive | Toolora',
+      title: 'GST Calculator — Indian CGST, SGST & IGST Inclusive/Exclusive | TuttoTools',
       description: 'Calculate Indian GST (5%, 12%, 18%, 28% or custom) in inclusive or exclusive mode with CGST/SGST/IGST splits.',
     },
     instructions: [
@@ -2153,7 +2153,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ProfitMarginCalculatorTool,
     seo: {
-      title: 'Profit Margin Calculator — Margin %, Markup & Target Price | Toolora',
+      title: 'Profit Margin Calculator — Margin %, Markup & Target Price | TuttoTools',
       description: 'Calculate gross profit margin, markup percentage, and required selling price for any target margin.',
     },
     instructions: [
@@ -2184,7 +2184,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ProfitLossCalculatorTool,
     seo: {
-      title: 'Profit & Loss Calculator — Net Gain, Loss & Return % | Toolora',
+      title: 'Profit & Loss Calculator — Net Gain, Loss & Return % | TuttoTools',
       description: 'Compute profit or loss amount and percentages for single or multi-unit sales instantaneously.',
     },
     instructions: [
@@ -2218,7 +2218,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     limitationsNote:
       'Informational repayment estimate only. Actual lender schedules may include fees, insurance, or differing day-count conventions.',
     seo: {
-      title: 'Loan EMI Calculator — Monthly Payment & Amortization Schedule | Toolora',
+      title: 'Loan EMI Calculator — Monthly Payment & Amortization Schedule | TuttoTools',
       description: 'Compute loan EMI, total interest, visual principal/interest split, and full monthly amortization schedule.',
     },
     instructions: [
@@ -2249,7 +2249,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CompoundInterestCalculatorTool,
     seo: {
-      title: 'Compound Interest Calculator — Growth Chart & Yearly Breakdown | Toolora',
+      title: 'Compound Interest Calculator — Growth Chart & Yearly Breakdown | TuttoTools',
       description: 'Calculate compound interest with custom compounding frequency, monthly contributions, and growth visualization.',
     },
     instructions: [
@@ -2280,7 +2280,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: SimpleInterestCalculatorTool,
     seo: {
-      title: 'Simple Interest Calculator — Fast P×R×T Formula | Toolora',
+      title: 'Simple Interest Calculator — Fast P×R×T Formula | TuttoTools',
       description: 'Calculate simple interest and total maturity amount cleanly in years or months.',
     },
     instructions: [
@@ -2312,7 +2312,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: AgeCalculatorTool,
     seo: {
-      title: 'Age Calculator — Exact Years, Months & Days | Toolora',
+      title: 'Age Calculator — Exact Years, Months & Days | TuttoTools',
       description: 'Calculate exact chronological age, total days lived, and days until next birthday with leap-year accuracy.',
     },
     instructions: [
@@ -2343,7 +2343,7 @@ export const TOOLS_PART_A: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: DateDifferenceCalculatorTool,
     seo: {
-      title: 'Date Difference Calculator — Days & Working Days Between Dates | Toolora',
+      title: 'Date Difference Calculator — Days & Working Days Between Dates | TuttoTools',
       description: 'Find exact calendar days, weeks, and working days excluding weekends and custom holidays.',
     },
     instructions: [

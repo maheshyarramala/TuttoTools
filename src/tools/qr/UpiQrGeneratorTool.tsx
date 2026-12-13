@@ -345,7 +345,7 @@ export const UpiQrGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
               <QrPreviewPanel
                 payload={upiResult.valid ? upiResult.payload : ''}
                 validationError={upiResult.error}
-                fileStem={`toolora-upi-${payeeName || 'qr'}`}
+                fileStem={`tuttotools-upi-${payeeName || 'qr'}`}
                 options={qrOptions}
                 onOptionsChange={setQrOptions}
               />

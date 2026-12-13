@@ -640,7 +640,7 @@ export function BatchDataConvertPanel() {
 
   const downloadAllZip = async () => {
     if (successOutputs.length === 0) return;
-    const zipResult = await createZipFromOutputs(successOutputs, `toolora-batch-${targetFormat}.zip`);
+    const zipResult = await createZipFromOutputs(successOutputs, `tuttotools-batch-${targetFormat}.zip`);
     downloadBlob(zipResult.blob, zipResult.fileName);
   };
 

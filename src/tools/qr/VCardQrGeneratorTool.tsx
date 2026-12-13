@@ -13,11 +13,11 @@ import type { ToolWorkspaceProps } from '../../types/tool';
 const INITIAL_VCARD: VCardInput = {
   firstName: 'Maya',
   lastName: 'Lin',
-  organization: 'Toolora Studio',
+  organization: 'TuttoTools Studio',
   title: 'Product Designer',
   phone: '+1 415 555 0142',
   email: 'maya@example.com',
-  website: 'https://toolora.app',
+  website: 'https://tuttotools.app',
   address: 'San Francisco, CA',
   note: '',
 };

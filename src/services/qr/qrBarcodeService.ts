@@ -965,7 +965,7 @@ export const BARCODE_FORMATS: BarcodeFormatInfo[] = [
   {
     format: 'CODE128',
     label: 'Code 128',
-    example: 'TOOLORA-2026',
+    example: 'TUTTOTOOLS-2026',
     ruleSummary: 'Printable ASCII characters (1–80 chars). Ideal for shipping, inventory, and SKUs.',
   },
   {

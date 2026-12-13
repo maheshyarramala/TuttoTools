@@ -23,8 +23,8 @@ export function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title="About Toolora — Free Privacy-First Online Tools"
-        description={`Learn about Toolora's ${TOTAL_TOOLS_COUNT} genuinely functional, free, browser-based utilities with no accounts or paywalls.`}
+        title="About TuttoTools — All Tools. One Destination."
+        description={`Learn about TuttoTools's ${TOTAL_TOOLS_COUNT} genuinely functional, free, browser-based utilities with no accounts or paywalls.`}
         canonicalPath="/about"
         structuredData={[
           buildOrganizationSchema(resolveSiteOrigin()),
@@ -38,33 +38,36 @@ export function AboutPage() {
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'About' }]} />
 
       <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
-        About Toolora
+        About TuttoTools
       </h1>
+      <p className="mt-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
+        All Tools. One Destination. · Create · Convert · Edit · Simplify
+      </p>
       <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-        Toolora is an independent, free online tools platform built around a simple premise: everyday
-        digital work should not require subscriptions, mandatory accounts, intrusive file uploads, or
-        cluttered websites.
+        TuttoTools is an independent, free online tools platform built around a simple premise:
+        everyday digital work should not require subscriptions, mandatory accounts, intrusive file
+        uploads, or cluttered websites.
       </p>
 
       <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
-          <p className="font-display text-2xl font-bold text-indigo-700 tabular-nums dark:text-indigo-400">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0D172E]/80">
+          <p className="font-display text-2xl font-bold text-blue-700 tabular-nums dark:text-blue-400">
             {TOTAL_TOOLS_COUNT}
           </p>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Available everyday tools across {TOTAL_CATEGORIES_COUNT} categories
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
-          <p className="font-display text-2xl font-bold text-indigo-700 tabular-nums dark:text-indigo-400">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0D172E]/80">
+          <p className="font-display text-2xl font-bold text-blue-700 tabular-nums dark:text-blue-400">
             100% Free
           </p>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Zero paywalls, zero trials, no registration required
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
-          <p className="font-display text-2xl font-bold text-indigo-700 tabular-nums dark:text-indigo-400">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0D172E]/80">
+          <p className="font-display text-2xl font-bold text-blue-700 tabular-nums dark:text-blue-400">
             Browser-First
           </p>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -82,23 +85,23 @@ export function AboutPage() {
             <strong className="font-semibold text-slate-900 dark:text-slate-100">
               Genuine functionality only.
             </strong>{' '}
-            Every tool listed in Toolora runs real, browser-local processing with verifiable outputs
-            — never placeholder screens, fake progress bars, or unimplemented stubs.
+            Every tool listed in TuttoTools runs real, browser-local processing with verifiable
+            outputs — never placeholder screens, fake progress bars, or unimplemented stubs.
           </p>
           <p>
             <strong className="font-semibold text-slate-900 dark:text-slate-100">
               Honest technical disclosures.
             </strong>{' '}
             When browser capabilities have natural limits—such as codec support in media tools,
-            manual exchange rates in currency math, or local vs. AI background removal—Toolora states
-            those limits plainly.
+            manual exchange rates in currency math, or local vs. AI background removal—TuttoTools
+            states those limits plainly.
           </p>
           <p>
             <strong className="font-semibold text-slate-900 dark:text-slate-100">
               Sustainable, low-overhead architecture.
             </strong>{' '}
             By running computations directly in modern browsers using Web APIs and Web Workers,
-            Toolora avoids costly server infrastructure so tools stay permanently free.
+            TuttoTools avoids costly server infrastructure so tools stay permanently free.
           </p>
         </div>
       </section>
@@ -115,7 +118,7 @@ export function AboutPage() {
             >
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  <span className="font-mono text-indigo-700 dark:text-indigo-400">{item.phase}</span>
+                  <span className="font-mono text-blue-700 dark:text-blue-400">{item.phase}</span>
                   <span className="mx-2 text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
                   {item.title}
                 </p>
@@ -132,7 +135,7 @@ export function AboutPage() {
       <div className="mt-10">
         <Link
           to="/tools"
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-indigo-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-blue-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
           Explore the Tool Directory
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

@@ -27,7 +27,7 @@ interface SandboxConsoleEntry {
 }
 
 const DEFAULT_PLAYGROUND_HTML = `<div class="card">
-  <h2>Toolora Isolated Sandbox</h2>
+  <h2>TuttoTools Isolated Sandbox</h2>
   <p>Edit HTML, CSS, and JavaScript safely inside an opaque-origin iframe.</p>
   <button id="demo-btn" type="button">Trigger Event</button>
 </div>`;

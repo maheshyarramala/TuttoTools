@@ -48,7 +48,7 @@ export const REGEX_EXAMPLE_PRESETS: RegexExamplePreset[] = [
     label: 'Email addresses',
     pattern: '(?<user>[a-zA-Z0-9._%+-]+)@(?<domain>[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})',
     flags: ['g'],
-    sampleText: 'Contact support@toolora.app or billing.team@example.org for invoices.',
+    sampleText: 'Contact support@tuttotools.app or billing.team@example.org for invoices.',
     description: 'Matches emails with named user and domain capture groups.',
   },
   {

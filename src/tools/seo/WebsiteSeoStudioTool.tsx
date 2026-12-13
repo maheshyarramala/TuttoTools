@@ -239,7 +239,7 @@ export default function WebsiteSeoStudioTool({ tool }: { tool: ToolDefinition })
       const pdfBytes = await exportSeoAuditPdf(audit);
       downloadBlob(
         new Blob([pdfBytes.slice().buffer], { type: 'application/pdf' }),
-        'toolora-seo-audit-report.pdf',
+        'tuttotools-seo-audit-report.pdf',
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not export PDF report.');
@@ -596,14 +596,14 @@ export default function WebsiteSeoStudioTool({ tool }: { tool: ToolDefinition })
                   <>
                     <button
                       type="button"
-                      onClick={() => downloadText('toolora-seo-audit.json', JSON.stringify(audit, null, 2), 'application/json;charset=utf-8')}
+                      onClick={() => downloadText('tuttotools-seo-audit.json', JSON.stringify(audit, null, 2), 'application/json;charset=utf-8')}
                       className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
                     >
                       Export JSON
                     </button>
                     <button
                       type="button"
-                      onClick={() => downloadText('toolora-seo-audit.csv', exportSeoAuditCsv(audit), 'text/csv;charset=utf-8')}
+                      onClick={() => downloadText('tuttotools-seo-audit.csv', exportSeoAuditCsv(audit), 'text/csv;charset=utf-8')}
                       className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
                     >
                       Export CSV

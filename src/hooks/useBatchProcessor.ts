@@ -69,7 +69,7 @@ export function reorderBatchQueueItems(items: BatchQueueItem[], itemId: string, 
 }
 
 export function deduplicateBatchFileName(rawName: string, usedNames: Set<string>): string {
-  const safe = sanitizeFilename(rawName, 'toolora-output');
+  const safe = sanitizeFilename(rawName, 'tuttotools-output');
   const lower = safe.toLowerCase();
   if (!usedNames.has(lower)) {
     usedNames.add(lower);
@@ -107,7 +107,7 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
     defaultConfig,
     processor,
     concurrency = 1,
-    zipFileName = 'toolora-batch-outputs.zip',
+    zipFileName = 'tuttotools-batch-outputs.zip',
   } = options;
 
   const [items, setItems] = useState<BatchQueueItem[]>([]);

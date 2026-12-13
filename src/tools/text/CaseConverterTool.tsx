@@ -16,7 +16,7 @@ const CASE_MODES: { id: TextCaseMode; label: string }[] = [
   { id: 'toggle', label: 'tOGGLE cASE' },
 ];
 
-const SAMPLE_CASE_TEXT = 'hello world from toolora! convert_your_headings and variableNames cleanly.';
+const SAMPLE_CASE_TEXT = 'hello world from tuttotools! convert_your_headings and variableNames cleanly.';
 
 export default function CaseConverterTool({ tool }: { tool: ToolDefinition }) {
   const [input, setInput] = useState(SAMPLE_CASE_TEXT);

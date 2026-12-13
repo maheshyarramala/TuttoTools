@@ -50,7 +50,7 @@ const SAMPLE_SCHEMA = JSON.stringify(
 
 const SAMPLE_DIFF_RIGHT = JSON.stringify(
   {
-    project: 'Toolora',
+    project: 'TuttoTools',
     version: '2.0.0',
     browserLocal: true,
     features: ['Format', 'Validate', 'JSONPath', 'Schema'],

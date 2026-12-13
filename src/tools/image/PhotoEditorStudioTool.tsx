@@ -2375,9 +2375,9 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       setErrorMessage(null);
       const json = await buildSerializedProjectJson();
       const blob = new Blob([json], { type: 'application/json' });
-      const base = (customName || 'toolora-photo-project').replace(/\.json$/i, '');
+      const base = (customName || 'tuttotools-photo-project').replace(/\.json$/i, '');
       downloadBlob(blob, `${base}.json`);
-      setNotice('Saved editable Toolora Project (.json) with all layers, masks, and adjustments.');
+      setNotice('Saved editable TuttoTools Project (.json) with all layers, masks, and adjustments.');
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Could not save project file.');
     }
@@ -2663,7 +2663,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
           ref={projectInputRef}
           type="file"
           accept=".json,application/json"
-          aria-label="Open Toolora photo project"
+          aria-label="Open TuttoTools photo project"
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];

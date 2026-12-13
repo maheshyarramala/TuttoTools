@@ -113,7 +113,7 @@ export default function PasswordGeneratorTool({ tool }: ToolWorkspaceProps) {
           {!cryptoSupported && (
             <DevErrorBanner
               title="Web Crypto API Unavailable"
-              message="Cryptographic password generation requires crypto.getRandomValues(). Toolora never falls back to insecure Math.random()."
+              message="Cryptographic password generation requires crypto.getRandomValues(). TuttoTools never falls back to insecure Math.random()."
             />
           )}
 
@@ -249,7 +249,7 @@ export default function PasswordGeneratorTool({ tool }: ToolWorkspaceProps) {
                     onClick={() =>
                       downloadBlob(
                         new Blob([output.passwords.join('\n')], { type: 'text/plain;charset=utf-8' }),
-                        'toolora-passwords.txt',
+                        'tuttotools-passwords.txt',
                       )
                     }
                     className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"

@@ -223,7 +223,7 @@ export function ToolWorkspace({
                       type="button"
                       disabled={primaryActionDisabled || isProcessing}
                       onClick={onPrimaryAction}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
                     >
                       <Play className="h-4 w-4" aria-hidden="true" />
                       {isProcessing ? 'Processing...' : primaryActionLabel}
@@ -269,17 +269,17 @@ export function ToolWorkspace({
       {tool.engine?.externalProcessingDisclosure && (
         <section
           aria-label="External processing disclosure"
-          className="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 sm:mt-6 sm:gap-3.5 sm:p-5 dark:border-indigo-900/60 dark:bg-indigo-950/30"
+          className="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-blue-200 bg-blue-50/70 p-4 sm:mt-6 sm:gap-3.5 sm:p-5 dark:border-blue-900/60 dark:bg-blue-950/30"
         >
           <AlertTriangle
-            className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700 dark:text-indigo-400"
+            className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-400"
             aria-hidden="true"
           />
           <div>
-            <h2 className="text-sm font-semibold text-indigo-950 dark:text-indigo-200">
+            <h2 className="text-sm font-semibold text-blue-950 dark:text-blue-200">
               External Processing Disclosure
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-indigo-900/90 dark:text-indigo-300/90">
+            <p className="mt-1 text-sm leading-relaxed text-blue-900/90 dark:text-blue-300/90">
               {tool.engine.externalProcessingDisclosure}
             </p>
           </div>
@@ -318,7 +318,7 @@ export function ToolWorkspace({
               <ol className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 {tool.instructions.map((step, index) => (
                   <li key={step} className="flex items-start gap-3">
-                    <span className="mt-0.5 font-mono text-xs font-semibold text-indigo-700 tabular-nums dark:text-indigo-400">
+                    <span className="mt-0.5 font-mono text-xs font-semibold text-blue-700 tabular-nums dark:text-blue-400">
                       0{index + 1}.
                     </span>
                     <span>{step}</span>
@@ -344,7 +344,7 @@ export function ToolWorkspace({
                 Read our full{' '}
                 <Link
                   to="/privacy"
-                  className="font-medium text-indigo-700 hover:underline dark:text-indigo-400"
+                  className="font-medium text-blue-700 hover:underline dark:text-blue-400"
                 >
                   Privacy Policy
                 </Link>{' '}
@@ -383,7 +383,7 @@ export function ToolWorkspace({
                 </h2>
                 <Link
                   to={category.route}
-                  className="text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
+                  className="text-sm font-semibold text-blue-700 hover:underline dark:text-blue-400"
                 >
                   View all →
                 </Link>

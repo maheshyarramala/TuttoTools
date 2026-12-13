@@ -16,19 +16,19 @@ const OFFLINE_FALLBACK_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Toolora — Offline</title>
+  <title>TuttoTools — Offline</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0b1120; color: #f8fafc; margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
-    main { max-width: 28rem; background: #111827; border: 1px solid #334155; border-radius: 1rem; padding: 1.75rem; text-align: center; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #070e1d; color: #f8fafc; margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
+    main { max-width: 28rem; background: #0d172e; border: 1px solid #1e3a8a; border-radius: 1rem; padding: 1.75rem; text-align: center; }
     h1 { margin: 0 0 0.75rem; font-size: 1.25rem; }
     p { margin: 0 0 1.25rem; font-size: 0.92rem; line-height: 1.55; color: #cbd5e1; }
-    button { background: #4338ca; color: #fff; border: 0; border-radius: 0.65rem; padding: 0.75rem 1.25rem; font-weight: 700; cursor: pointer; min-height: 2.75rem; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 0.65rem; padding: 0.75rem 1.25rem; font-weight: 700; cursor: pointer; min-height: 2.75rem; }
   </style>
 </head>
 <body>
   <main>
     <h1>You're currently offline</h1>
-    <p>Toolora's cached workspace was not ready for this page yet. Reconnect to the internet and tap retry to load Toolora.</p>
+    <p>TuttoTools's cached workspace was not ready for this page yet. Reconnect to the internet and tap retry to load TuttoTools.</p>
     <button type="button" onclick="window.location.reload()">Try Again</button>
   </main>
 </body>

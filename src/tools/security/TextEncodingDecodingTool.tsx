@@ -22,11 +22,11 @@ import {
 import type { ToolWorkspaceProps } from '../../types/tool';
 
 const SCHEMES: { id: EncodingScheme; label: string; sample: string }[] = [
-  { id: 'base64', label: 'Base64', sample: 'Hello Toolora! 🌍 UTF-8 safe' },
-  { id: 'url', label: 'URL Encoding', sample: 'https://toolora.app/search?q=hello world&lang=en' },
-  { id: 'html', label: 'HTML Entities', sample: '<script>alert("Toolora & Friends")</script>' },
+  { id: 'base64', label: 'Base64', sample: 'Hello TuttoTools! 🌍 UTF-8 safe' },
+  { id: 'url', label: 'URL Encoding', sample: 'https://tuttotools.app/search?q=hello world&lang=en' },
+  { id: 'html', label: 'HTML Entities', sample: '<script>alert("TuttoTools & Friends")</script>' },
   { id: 'unicode', label: 'Unicode Escapes', sample: 'Café 🚀 日本語' },
-  { id: 'hex', label: 'Hex (UTF-8)', sample: 'Toolora Security' },
+  { id: 'hex', label: 'Hex (UTF-8)', sample: 'TuttoTools Security' },
 ];
 
 const MAX_BINARY_BASE64_BYTES = 5 * 1024 * 1024;
@@ -427,7 +427,7 @@ export default function TextEncodingDecodingTool({ tool }: ToolWorkspaceProps) {
                           if (!computed.result) return;
                           downloadBlob(
                             new Blob([computed.result.output], { type: 'text/plain;charset=utf-8' }),
-                            `toolora-${scheme}-${direction}d.txt`,
+                            `tuttotools-${scheme}-${direction}d.txt`,
                           );
                         }}
                         className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"

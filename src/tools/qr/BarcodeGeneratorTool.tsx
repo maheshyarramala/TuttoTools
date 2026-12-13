@@ -12,7 +12,7 @@ import type { ToolWorkspaceProps } from '../../types/tool';
 
 export const BarcodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [format, setFormat] = useState<BarcodeFormat>('CODE128');
-  const [value, setValue] = useState('TOOLORA-2026');
+  const [value, setValue] = useState('TUTTOTOOLS-2026');
   const [barWidth, setBarWidth] = useState(2);
   const [barHeight, setBarHeight] = useState(90);
   const [fontSize, setFontSize] = useState(16);
@@ -116,7 +116,7 @@ export const BarcodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
 
   const handleReset = () => {
     setFormat('CODE128');
-    setValue('TOOLORA-2026');
+    setValue('TUTTOTOOLS-2026');
     setBarWidth(2);
     setBarHeight(90);
     setFontSize(16);

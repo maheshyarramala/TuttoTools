@@ -5,8 +5,8 @@ export function TermsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title="Terms of Use | Toolora"
-        description="Read Toolora's plain-language Terms of Use covering free access, responsible use, and important disclaimers for business and financial utilities."
+        title="Terms of Use | TuttoTools"
+        description="Read TuttoTools's plain-language Terms of Use covering free access, responsible use, and important disclaimers for business and financial utilities."
         canonicalPath="/terms"
       />
 
@@ -25,8 +25,8 @@ export function TermsPage() {
             1. Free Access to Tools
           </h2>
           <p className="mt-2">
-            Toolora provides online software utilities free of charge for personal, educational, and
-            commercial productivity. No subscription or account registration is required.
+            TuttoTools provides online software utilities free of charge for personal, educational,
+            and commercial productivity. No subscription or account registration is required.
           </p>
         </section>
 
@@ -36,8 +36,9 @@ export function TermsPage() {
           </h2>
           <p className="mt-2">
             You are responsible for ensuring that you have the legal right to process, modify,
-            convert, or inspect any file or data you load into Toolora. PDF protection and unlocking
-            utilities are intended solely for documents you own or are authorized to manage.
+            convert, or inspect any file or data you load into TuttoTools. PDF protection and
+            unlocking utilities are intended solely for documents you own or are authorized to
+            manage.
           </p>
         </section>
 
@@ -48,7 +49,7 @@ export function TermsPage() {
           <p className="mt-2">
             Generated invoices, quotations, receipts, GST drafts, and financial calculator outputs
             (including EMI, loan, margin, and interest calculations) are provided for convenience and
-            estimation. Toolora does not provide legal, accounting, or tax advice, and generated
+            estimation. TuttoTools does not provide legal, accounting, or tax advice, and generated
             documents are not government-certified tax filings. Always verify critical figures before
             official submission.
           </p>
@@ -59,7 +60,7 @@ export function TermsPage() {
             4. As-Is Availability
           </h2>
           <p className="mt-2">
-            Toolora is provided &ldquo;as is&rdquo; without warranties of uninterrupted operation.
+            TuttoTools is provided &ldquo;as is&rdquo; without warranties of uninterrupted operation.
             Keep backup copies of important original files before running document or media
             conversions.
           </p>

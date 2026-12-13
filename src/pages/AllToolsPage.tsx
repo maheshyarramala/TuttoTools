@@ -57,13 +57,13 @@ export function AllToolsPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title={`All ${TOTAL_TOOLS_COUNT} Online Tools Directory | Toolora`}
-        description={`Browse the complete Toolora directory of ${TOTAL_TOOLS_COUNT} free browser-based tools across ${TOTAL_CATEGORIES_COUNT} categories including PDF, image, developer, data, business, and finance.`}
+        title={`All ${TOTAL_TOOLS_COUNT} Online Tools Directory | TuttoTools`}
+        description={`Browse the complete TuttoTools directory of ${TOTAL_TOOLS_COUNT} free browser-based tools across ${TOTAL_CATEGORIES_COUNT} categories including PDF, image, developer, data, business, and finance.`}
         canonicalPath="/tools"
         structuredData={[
           {
             '@type': 'CollectionPage',
-            name: `All ${TOTAL_TOOLS_COUNT} Online Tools — Toolora`,
+            name: `All ${TOTAL_TOOLS_COUNT} Online Tools — TuttoTools`,
             url: `${resolveSiteOrigin()}/tools`,
           },
           buildBreadcrumbListSchema(resolveSiteOrigin(), [
@@ -81,7 +81,7 @@ export function AllToolsPage() {
             All Tools Directory
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-            Browse all {TOTAL_TOOLS_COUNT} free browser-based tools across Toolora&apos;s{' '}
+            Browse all {TOTAL_TOOLS_COUNT} free browser-based tools across TuttoTools&apos;s{' '}
             {TOTAL_CATEGORIES_COUNT} categories—ready to use immediately with no sign-up required.
           </p>
         </div>
@@ -116,7 +116,7 @@ export function AllToolsPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Filter tools by name, keyword, or description..."
               aria-label="Filter tools"
-              className="h-11 w-full rounded-lg border border-slate-300 bg-white pr-9 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+              className="h-11 w-full rounded-lg border border-slate-300 bg-white pr-9 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
             />
             {query && (
               <button
@@ -167,7 +167,7 @@ export function AllToolsPage() {
               <select
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value as SortOrder)}
-                className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100"
               >
                 <option value="default">Registry Order</option>
                 <option value="alpha">Alphabetical (A–Z)</option>
@@ -202,8 +202,8 @@ export function AllToolsPage() {
             onClick={() => setSelectedCategory('all')}
             className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               selectedCategory === 'all'
-                ? 'bg-indigo-700 text-white dark:bg-indigo-600'
-                : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                ? 'bg-blue-600 text-white dark:bg-blue-600'
+                : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0D172E] dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
             All Categories ({TOTAL_TOOLS_COUNT})
@@ -216,8 +216,8 @@ export function AllToolsPage() {
               onClick={() => setSelectedCategory(category.id)}
               className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 selectedCategory === category.id
-                  ? 'bg-indigo-700 text-white dark:bg-indigo-600'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                  ? 'bg-blue-600 text-white dark:bg-blue-600'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0D172E] dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
               {category.shortName}
@@ -236,7 +236,7 @@ export function AllToolsPage() {
           <button
             type="button"
             onClick={resetFilters}
-            className="min-h-9 font-medium text-indigo-700 hover:underline dark:text-indigo-400"
+            className="min-h-9 font-medium text-blue-700 hover:underline dark:text-blue-400"
           >
             Reset all filters
           </button>
@@ -251,7 +251,7 @@ export function AllToolsPage() {
           ))}
         </div>
       ) : (
-        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-14 text-center dark:border-slate-800 dark:bg-slate-900/40">
+        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-14 text-center dark:border-slate-800 dark:bg-[#0D172E]/50">
           <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
             No tools match your current filters
           </h2>
@@ -261,7 +261,7 @@ export function AllToolsPage() {
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-5 inline-flex h-10 items-center rounded-lg bg-indigo-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+            className="mt-5 inline-flex h-10 items-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             Show all {TOTAL_TOOLS_COUNT} tools
           </button>

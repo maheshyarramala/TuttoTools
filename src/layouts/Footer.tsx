@@ -1,27 +1,29 @@
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../categories/categories';
-import { TooloraLogo } from '../components/brand/TooloraLogo';
+import { TuttoToolsLogo } from '../components/brand/TuttoToolsLogo';
 
 export function Footer() {
   const firstHalfCategories = CATEGORIES.slice(0, 6);
   const secondHalfCategories = CATEGORIES.slice(6, 12);
 
   return (
-    <footer className="border-t border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
+    <footer className="border-t border-slate-200 bg-slate-50 dark:border-slate-800/90 dark:bg-[#050A16]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand & Privacy promise */}
           <div className="lg:col-span-4">
-            <Link to="/" className="inline-flex items-center">
-              <TooloraLogo size="sm" />
+            <Link to="/" aria-label="TuttoTools Home" className="inline-flex items-center">
+              <TuttoToolsLogo size="sm" />
             </Link>
-            <p className="mt-3 text-sm font-medium text-slate-800 dark:text-slate-200">
-              Everything You Need. One Simple Toolkit.
+            <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
+              All Tools. One Destination.
             </p>
-            <p className="mt-2.5 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              Free, browser-based utilities for PDFs, images, code, spreadsheets, business math, and
-              everyday productivity. Built to process files on your device with no mandatory sign-up
-              or paywalls.
+            <p className="mt-1 text-xs font-medium tracking-wide text-blue-700 dark:text-blue-400">
+              Create · Convert · Edit · Simplify
+            </p>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              Everything you need to create, convert, edit and simplify your digital work — all in
+              one place. Browser-based utilities with no mandatory sign-up or paywalls.
             </p>
           </div>
 
@@ -35,7 +37,7 @@ export function Footer() {
                 <li key={category.id}>
                   <Link
                     to={category.route}
-                    className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                    className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                   >
                     {category.name}
                   </Link>
@@ -54,7 +56,7 @@ export function Footer() {
                 <li key={category.id}>
                   <Link
                     to={category.route}
-                    className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                    className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                   >
                     {category.name}
                   </Link>
@@ -72,7 +74,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/tools"
-                  className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                  className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                 >
                   All Tools
                 </Link>
@@ -80,7 +82,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/categories"
-                  className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                  className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                 >
                   Categories
                 </Link>
@@ -88,15 +90,15 @@ export function Footer() {
               <li>
                 <Link
                   to="/about"
-                  className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                  className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                 >
-                  About Toolora
+                  About TuttoTools
                 </Link>
               </li>
               <li>
                 <Link
                   to="/faq"
-                  className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                  className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                 >
                   FAQ
                 </Link>
@@ -104,7 +106,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/privacy"
-                  className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                  className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                 >
                   Privacy Policy
                 </Link>
@@ -112,7 +114,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/terms"
-                  className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                  className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                 >
                   Terms of Use
                 </Link>
@@ -120,7 +122,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/contact"
-                  className="text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-400"
+                  className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                 >
                   Contact
                 </Link>
@@ -129,8 +131,8 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center dark:border-slate-800 dark:text-slate-400">
-          <p>© {new Date().getFullYear()} Toolora. Free online tools designed for privacy.</p>
+        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center dark:border-slate-800/90 dark:text-slate-400">
+          <p>© {new Date().getFullYear()} TuttoTools. Free online tools designed for privacy.</p>
           <p>Browser-first processing · No account required · No subscriptions</p>
         </div>
       </div>

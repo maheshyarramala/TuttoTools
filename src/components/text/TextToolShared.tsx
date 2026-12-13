@@ -7,7 +7,7 @@ export function TextActionToolbar({
   copyDisabled = false,
   onDownload,
   downloadDisabled = false,
-  downloadFileName = 'toolora-text.txt',
+  downloadFileName = 'tuttotools-text.txt',
   onUploadText,
   onLoadExample,
   onClear,
@@ -40,7 +40,7 @@ export function TextActionToolbar({
     if (!onDownload) return;
     const text = onDownload();
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-    downloadBlob(blob, sanitizeFilename(downloadFileName, 'toolora-text.txt'));
+    downloadBlob(blob, sanitizeFilename(downloadFileName, 'tuttotools-text.txt'));
   };
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {

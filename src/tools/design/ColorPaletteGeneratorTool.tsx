@@ -115,7 +115,7 @@ export default function ColorPaletteGeneratorTool({ tool }: { tool: ToolDefiniti
 
   const handleExportSvg = () => {
     const svg = buildPaletteSvg(swatches.map((s) => ({ name: s.name, hex: s.hex })));
-    downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'toolora-palette.svg');
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'tuttotools-palette.svg');
   };
 
   const handleExportPng = () => {
@@ -139,7 +139,7 @@ export default function ColorPaletteGeneratorTool({ tool }: { tool: ToolDefiniti
     });
 
     canvas.toBlob((blob) => {
-      if (blob) downloadBlob(blob, 'toolora-palette.png');
+      if (blob) downloadBlob(blob, 'tuttotools-palette.png');
       canvas.width = 0;
       canvas.height = 0;
     }, 'image/png');
@@ -372,8 +372,8 @@ export default function ColorPaletteGeneratorTool({ tool }: { tool: ToolDefiniti
             code={exportCode}
             downloadFileName={
               exportFormat === 'css' || exportFormat === 'tailwind'
-                ? 'toolora-palette.css'
-                : 'toolora-palette.tokens.json'
+                ? 'tuttotools-palette.css'
+                : 'tuttotools-palette.tokens.json'
             }
             downloadMimeType={
               exportFormat === 'css' || exportFormat === 'tailwind'

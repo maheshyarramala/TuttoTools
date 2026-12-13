@@ -414,7 +414,7 @@ export default function AudioTrimmerTool({ tool }: ToolWorkspaceProps) {
           blob: item.blob,
           sizeBytes: item.sizeBytes,
         })),
-        'toolora-split-audio.zip',
+        'tuttotools-split-audio.zip',
       );
       downloadBlob(zip.blob, zip.fileName);
     } catch (err) {

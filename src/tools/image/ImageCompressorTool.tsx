@@ -524,7 +524,7 @@ export default function ImageCompressorTool({ tool }: { tool: ToolDefinition }) 
 
           {outputMime === 'image/png' && (
             <p className="text-[11px] text-amber-700 dark:text-amber-300">
-              Tip: PNG is lossless. Pick JPEG or WebP above so Toolora can optimize directly to ≤ {targetSizeValue} {targetSizeUnit}.
+              Tip: PNG is lossless. Pick JPEG or WebP above so TuttoTools can optimize directly to ≤ {targetSizeValue} {targetSizeUnit}.
             </p>
           )}
         </div>
@@ -639,7 +639,7 @@ export default function ImageCompressorTool({ tool }: { tool: ToolDefinition }) 
       primaryActionDisabled={lifecycle.files.length === 0}
       supportsCancel={true}
       supportsZipDownload={true}
-      zipFileName="toolora-compressed-images.zip"
+      zipFileName="tuttotools-compressed-images.zip"
       onPrimaryAction={handleCompress}
       onCancel={lifecycle.cancelProcessing}
       onRetry={handleCompress}

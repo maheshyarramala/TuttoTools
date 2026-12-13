@@ -237,7 +237,7 @@ export default function ImageConverterTool({ tool }: { tool: ToolDefinition }) {
       primaryActionDisabled={lifecycle.files.length === 0}
       supportsCancel={true}
       supportsZipDownload={true}
-      zipFileName="toolora-converted-images.zip"
+      zipFileName="tuttotools-converted-images.zip"
       onPrimaryAction={handleConvert}
       onCancel={lifecycle.cancelProcessing}
       onRetry={handleConvert}

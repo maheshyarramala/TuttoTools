@@ -211,7 +211,7 @@ describe('Phase 3 PDF Tools UI Workflows', () => {
     await user.click(screen.getByRole('button', { name: /Unlock PDF/i }));
 
     expect(
-      await screen.findByText(/Incorrect password\. Toolora does not bypass or crack/i),
+      await screen.findByText(/Incorrect password\. TuttoTools does not bypass or crack/i),
     ).toBeInTheDocument();
   });
 

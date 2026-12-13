@@ -262,8 +262,8 @@ export async function convertWordAndImagesToPdf(
   }
 
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setCreator('Toolora — Word & Images to PDF');
-  pdfDoc.setProducer('Toolora Browser-Local PDF Engine');
+  pdfDoc.setCreator('TuttoTools — Word & Images to PDF');
+  pdfDoc.setProducer('TuttoTools Browser-Local PDF Engine');
   if (options.documentTitle?.trim()) {
     pdfDoc.setTitle(options.documentTitle.trim());
   }

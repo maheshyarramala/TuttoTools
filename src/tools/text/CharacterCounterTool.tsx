@@ -9,7 +9,7 @@ import {
 import type { ToolDefinition } from '../../types/tool';
 
 const SAMPLE_CHAR_TEXT =
-  'Launching Toolora v0.7 locally in the browser 🚀 — Unicode-safe counting for emoji 👨‍👩‍👧‍👦 and café accents!';
+  'Launching TuttoTools locally in the browser 🚀 — Unicode-safe counting for emoji 👨‍👩‍👧‍👦 and café accents!';
 
 export default function CharacterCounterTool({ tool }: { tool: ToolDefinition }) {
   const [text, setText] = useState(SAMPLE_CHAR_TEXT);

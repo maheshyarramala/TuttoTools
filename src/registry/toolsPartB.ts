@@ -113,7 +113,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: WordCounterTool,
     seo: {
-      title: 'Word Counter — Words, Sentences & Reading Time Free | Toolora',
+      title: 'Word Counter — Words, Sentences & Reading Time Free | TuttoTools',
       description: 'Count words, characters, sentences, paragraphs, and reading time privately in your browser.',
     },
     instructions: [
@@ -144,7 +144,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CharacterCounterTool,
     seo: {
-      title: 'Character Counter — Unicode Graphemes & UTF-8 Bytes | Toolora',
+      title: 'Character Counter — Unicode Graphemes & UTF-8 Bytes | TuttoTools',
       description: 'Count characters accurately with Unicode grapheme support, UTF-8 byte counts, and custom limits.',
     },
     instructions: [
@@ -176,7 +176,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CaseConverterTool,
     seo: {
-      title: 'Case Converter — Title, Upper, Lower & Code Cases | Toolora',
+      title: 'Case Converter — Title, Upper, Lower & Code Cases | TuttoTools',
       description: 'Convert text between sentence case, title case, uppercase, camelCase, PascalCase, snake_case, and kebab-case.',
     },
     instructions: [
@@ -208,7 +208,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: RemoveDuplicateLinesTool,
     seo: {
-      title: 'Remove Duplicate Lines — Order-Preserving List Deduplicator | Toolora',
+      title: 'Remove Duplicate Lines — Order-Preserving List Deduplicator | TuttoTools',
       description: 'Remove duplicate lines from text lists with case sensitivity, whitespace trim, and exact removed counts.',
     },
     instructions: [
@@ -240,7 +240,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: TextSorterTool,
     seo: {
-      title: 'Text Sorter — Alphabetical, Natural & Numeric Line Sorter | Toolora',
+      title: 'Text Sorter — Alphabetical, Natural & Numeric Line Sorter | TuttoTools',
       description: 'Sort text lines naturally, alphabetically, numerically, or in reverse locally in your browser.',
     },
     instructions: [
@@ -272,7 +272,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: FindReplaceTool,
     seo: {
-      title: 'Find & Replace Text — Highlight Matches & Safe Regex | Toolora',
+      title: 'Find & Replace Text — Highlight Matches & Safe Regex | TuttoTools',
       description: 'Search and replace words or safe regex patterns with live match highlighting and preview before applying.',
     },
     instructions: [
@@ -304,7 +304,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: WhitespaceCleanerTool,
     seo: {
-      title: 'Whitespace Cleaner — Strip Extra Spaces, Tabs & Blank Lines | Toolora',
+      title: 'Whitespace Cleaner — Strip Extra Spaces, Tabs & Blank Lines | TuttoTools',
       description: 'Clean redundant spaces, tabs, blank lines, and line endings locally in your browser.',
     },
     instructions: [
@@ -336,7 +336,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: LineCounterTool,
     seo: {
-      title: 'Line Counter — Count Total, Non-Empty & Blank Lines | Toolora',
+      title: 'Line Counter — Count Total, Non-Empty & Blank Lines | TuttoTools',
       description: 'Count total lines, non-empty lines, blank lines, and longest/shortest line statistics locally.',
     },
     instructions: [
@@ -367,7 +367,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: LoremIpsumGeneratorTool,
     seo: {
-      title: 'Lorem Ipsum Generator — Classic & Neutral Placeholder Copy | Toolora',
+      title: 'Lorem Ipsum Generator — Classic & Neutral Placeholder Copy | TuttoTools',
       description: 'Generate configurable Lorem Ipsum or neutral English placeholder paragraphs, sentences, and words.',
     },
     instructions: [
@@ -399,7 +399,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: TextReverserTool,
     seo: {
-      title: 'Text Reverser — Unicode Grapheme-Safe String & Word Reverser | Toolora',
+      title: 'Text Reverser — Unicode Grapheme-Safe String & Word Reverser | TuttoTools',
       description: 'Reverse full text, word order, lines, or characters per word safely without breaking Unicode emoji.',
     },
     instructions: [
@@ -410,7 +410,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     faqs: [
       {
         question: 'Why does naive string reversal break emoji?',
-        answer: 'Many emoji and ZWJ sequences consist of multiple UTF-16 code units. Toolora uses Intl.Segmenter grapheme clusters so every symbol stays intact when reversed.',
+        answer: 'Many emoji and ZWJ sequences consist of multiple UTF-16 code units. TuttoTools uses Intl.Segmenter grapheme clusters so every symbol stays intact when reversed.',
       },
     ],
     privacyNote: ACTIVE_TEXT_PRIVACY_NOTE,
@@ -435,7 +435,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ColorPickerTool,
     seo: {
-      title: 'Color Picker — HEX, RGB & HSL Values Free | Toolora',
+      title: 'Color Picker — HEX, RGB & HSL Values Free | TuttoTools',
       description: 'Pick colors visually and copy HEX, RGB, HSL, and shade ramps in one click.',
     },
     instructions: [
@@ -467,7 +467,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ColorPaletteGeneratorTool,
     seo: {
-      title: 'Color Palette Generator — Harmonious UI Schemes | Toolora',
+      title: 'Color Palette Generator — Harmonious UI Schemes | TuttoTools',
       description: 'Generate harmonious color palettes from any seed color and export CSS variables.',
     },
     instructions: [
@@ -499,7 +499,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: GradientGeneratorTool,
     seo: {
-      title: 'CSS Gradient Generator — Linear & Radial Gradients | Toolora',
+      title: 'CSS Gradient Generator — Linear & Radial Gradients | TuttoTools',
       description: 'Design multi-stop CSS linear and radial gradients visually and copy clean CSS.',
     },
     instructions: [
@@ -531,7 +531,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CssShadowGeneratorTool,
     seo: {
-      title: 'CSS Box Shadow Generator Online Free | Toolora',
+      title: 'CSS Box Shadow Generator Online Free | TuttoTools',
       description: 'Visually design single or layered CSS box shadows and copy production CSS.',
     },
     instructions: [
@@ -563,7 +563,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: BorderRadiusGeneratorTool,
     seo: {
-      title: 'CSS Border Radius Generator Online Free | Toolora',
+      title: 'CSS Border Radius Generator Online Free | TuttoTools',
       description: 'Visually configure per-corner CSS border-radius rules and copy clean shorthand code.',
     },
     instructions: [
@@ -595,7 +595,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CssButtonGeneratorTool,
     seo: {
-      title: 'CSS Button Generator — Accessible Button Styles | Toolora',
+      title: 'CSS Button Generator — Accessible Button Styles | TuttoTools',
       description: 'Customize button styles, hover states, and focus rings visually and copy clean CSS.',
     },
     instructions: [
@@ -627,7 +627,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ContrastCheckerTool,
     seo: {
-      title: 'WCAG Color Contrast Checker Online Free | Toolora',
+      title: 'WCAG Color Contrast Checker Online Free | TuttoTools',
       description: 'Check text and background color contrast ratios against WCAG AA and AAA accessibility standards.',
     },
     instructions: [
@@ -659,7 +659,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ColorConverterTool,
     seo: {
-      title: 'HEX, RGB & HSL Color Converter Online Free | Toolora',
+      title: 'HEX, RGB & HSL Color Converter Online Free | TuttoTools',
       description: 'Convert colors accurately between HEX, RGB, HSL, and HSV formats in your browser.',
     },
     instructions: [
@@ -696,7 +696,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: QrCodeGeneratorTool,
     seo: {
-      title: 'QR Code Generator — Free Static PNG & SVG QR Codes | Toolora',
+      title: 'QR Code Generator — Free Static PNG & SVG QR Codes | TuttoTools',
       description: 'Generate non-expiring PNG and SVG QR codes locally in your browser with no tracking redirects.',
     },
     instructions: [
@@ -706,7 +706,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     faqs: [
       {
-        question: 'Do Toolora QR codes expire or include tracking links?',
+        question: 'Do TuttoTools QR codes expire or include tracking links?',
         answer: 'Never. Generated QR codes encode your exact destination directly and work forever without any intermediary server.',
       },
     ],
@@ -728,7 +728,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: QrCodeScannerTool,
     seo: {
-      title: 'QR Code Scanner — Scan from Image or Camera Free | Toolora',
+      title: 'QR Code Scanner — Scan from Image or Camera Free | TuttoTools',
       description: 'Decode QR codes from uploaded images or your camera privately inside your browser.',
     },
     instructions: [
@@ -762,7 +762,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: WifiQrGeneratorTool,
     seo: {
-      title: 'Wi-Fi QR Code Generator — Private Local Creation | Toolora',
+      title: 'Wi-Fi QR Code Generator — Private Local Creation | TuttoTools',
       description: 'Create printable Wi-Fi access QR codes locally in your browser without sending passwords online.',
     },
     instructions: [
@@ -794,7 +794,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: VCardQrGeneratorTool,
     seo: {
-      title: 'vCard QR Code Generator — Digital Contact QR Free | Toolora',
+      title: 'vCard QR Code Generator — Digital Contact QR Free | TuttoTools',
       description: 'Generate standard vCard QR codes for business cards locally in your browser.',
     },
     instructions: [
@@ -826,7 +826,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: BarcodeGeneratorTool,
     seo: {
-      title: 'Barcode Generator — Code 128, EAN-13 & UPC Free | Toolora',
+      title: 'Barcode Generator — Code 128, EAN-13 & UPC Free | TuttoTools',
       description: 'Generate crisp linear barcodes (Code 128, EAN-13, UPC, Code 39) as SVG or PNG locally.',
     },
     instructions: [
@@ -864,7 +864,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: AudioConverterTool,
     seo: {
-      title: 'Audio Converter — Browser-Based WAV & Audio Conversion | Toolora',
+      title: 'Audio Converter — Browser-Based WAV & Audio Conversion | TuttoTools',
       description: 'Convert supported audio clips locally to PCM WAV or browser-encoded WebM/OGG/M4A using Web Audio APIs.',
     },
     instructions: [
@@ -880,7 +880,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
     limitationsNote:
-      'Toolora performs genuine decoding and re-encoding (never fake renaming). WAV encodes instantaneously offline; compressed MediaRecorder formats encode in real time. MP3 encoding is omitted because browsers lack a native MP3 encoder.',
+      'TuttoTools performs genuine decoding and re-encoding (never fake renaming). WAV encodes instantaneously offline; compressed MediaRecorder formats encode in real time. MP3 encoding is omitted because browsers lack a native MP3 encoder.',
   },
   {
     id: 'audio-trimmer',
@@ -898,7 +898,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: AudioTrimmerTool,
     seo: {
-      title: 'Audio Trimmer — Cut Audio Clips in Your Browser | Toolora',
+      title: 'Audio Trimmer — Cut Audio Clips in Your Browser | TuttoTools',
       description: 'Trim audio files visually with a waveform preview locally in your browser.',
     },
     instructions: [
@@ -932,7 +932,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: VideoTrimmerTool,
     seo: {
-      title: 'Video Trimmer — Trim Video Clips Locally | Toolora',
+      title: 'Video Trimmer — Trim Video Clips Locally | TuttoTools',
       description: 'Trim supported video files directly in your browser without uploading large files.',
     },
     instructions: [
@@ -966,7 +966,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: VideoToGifTool,
     seo: {
-      title: 'Video to GIF Converter — Browser-Based GIF Maker | Toolora',
+      title: 'Video to GIF Converter — Browser-Based GIF Maker | TuttoTools',
       description: 'Convert short video clips into animated GIFs locally with adjustable FPS, width, and palette.',
     },
     instructions: [
@@ -1000,7 +1000,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: VideoCompressorTool,
     seo: {
-      title: 'Video Compressor — Browser-Based Video Compression | Toolora',
+      title: 'Video Compressor — Browser-Based Video Compression | TuttoTools',
       description: 'Shrink supported video files locally in your browser by adjusting resolution and bitrate.',
     },
     instructions: [
@@ -1011,7 +1011,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     faqs: [
       {
         question: 'Why might an already compressed video not get smaller?',
-        answer: 'If your source video already uses a very low bitrate, re-encoding at a higher preset can produce a larger file. Toolora always measures the real output and tells you honestly if it did not shrink.',
+        answer: 'If your source video already uses a very low bitrate, re-encoding at a higher preset can produce a larger file. TuttoTools always measures the real output and tells you honestly if it did not shrink.',
       },
     ],
     privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
@@ -1039,7 +1039,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PasswordGeneratorTool,
     seo: {
-      title: 'Password Generator — Secure Web Crypto Passwords | Toolora',
+      title: 'Password Generator — Secure Web Crypto Passwords | TuttoTools',
       description: 'Generate strong cryptographic passwords locally using the browser Web Crypto API.',
     },
     instructions: [
@@ -1049,7 +1049,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     faqs: [
       {
-        question: 'Does Toolora save generated passwords anywhere?',
+        question: 'Does TuttoTools save generated passwords anywhere?',
         answer: 'Never. Passwords exist strictly in volatile browser memory, are never written to localStorage, and vanish when you clear or close the page.',
       },
     ],
@@ -1077,7 +1077,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: FileSignatureInspectorTool,
     seo: {
-      title: 'File Type & Signature Inspector — Local Magic-Byte Checker | Toolora',
+      title: 'File Type & Signature Inspector — Local Magic-Byte Checker | TuttoTools',
       description: 'Inspect local file magic bytes, detect spoofed extensions, and view hex headers without uploading or executing files.',
     },
     instructions: [
@@ -1092,7 +1092,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
       },
       {
         question: 'Where is the SHA Hash Generator?',
-        answer: 'SHA-256, SHA-384, and SHA-512 text & file hashing is provided by Toolora’s Hash Generator (/tools/hash-generator) and File Checksum Calculator (/tools/file-checksum-calculator) to avoid duplicate tools.',
+        answer: 'SHA-256, SHA-384, and SHA-512 text & file hashing is provided by TuttoTools’s Hash Generator (/tools/hash-generator) and File Checksum Calculator (/tools/file-checksum-calculator) to avoid duplicate tools.',
       },
     ],
     privacyNote: ACTIVE_SECURITY_PRIVACY_NOTE,
@@ -1115,7 +1115,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: FileChecksumCalculatorTool,
     seo: {
-      title: 'File Checksum Calculator — Verify SHA-256 / SHA-512 Locally | Toolora',
+      title: 'File Checksum Calculator — Verify SHA-256 / SHA-512 Locally | TuttoTools',
       description: 'Calculate and verify SHA-256, SHA-384, and SHA-512 checksums for local files without uploading them.',
     },
     instructions: [
@@ -1149,7 +1149,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: SecureRandomGeneratorTool,
     seo: {
-      title: 'Secure Random Token & Number Generator | Toolora',
+      title: 'Secure Random Token & Number Generator | TuttoTools',
       description: 'Generate cryptographically secure hex keys, Base64URL tokens, random bytes, UUID v4, and unbiased integers via Web Crypto.',
     },
     instructions: [
@@ -1159,7 +1159,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     faqs: [
       {
-        question: 'Why does Toolora use rejection sampling instead of modulo (%) for integers?',
+        question: 'Why does TuttoTools use rejection sampling instead of modulo (%) for integers?',
         answer: 'Simple modulo introduces slight statistical bias when 2^32 is not evenly divisible by the range size. Rejection sampling discards out-of-range draws so every integer has exact uniform probability.',
       },
     ],
@@ -1181,7 +1181,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: TextEncodingDecodingTool,
     seo: {
-      title: 'Text Encoding & Decoding Tool — Base64, URL, HTML, Unicode & Hex | Toolora',
+      title: 'Text Encoding & Decoding Tool — Base64, URL, HTML, Unicode & Hex | TuttoTools',
       description: 'Encode and decode Base64, URL encoding, HTML entities, Unicode escapes, and UTF-8 hex locally.',
     },
     instructions: [
@@ -1218,7 +1218,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: UnitConverterTool,
     seo: {
-      title: 'Unit Converter — Length, Weight, Temp & Data Free | Toolora',
+      title: 'Unit Converter — Length, Weight, Temp & Data Free | TuttoTools',
       description: 'Convert metric, imperial, temperature, area, volume, speed, and storage units accurately.',
     },
     instructions: [
@@ -1250,7 +1250,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CurrencyCalculatorTool,
     seo: {
-      title: 'Manual-Rate Currency Calculator Online Free | Toolora',
+      title: 'Manual-Rate Currency Calculator Online Free | TuttoTools',
       description: 'Calculate exact currency conversions using your own bank or invoice exchange rate with zero fabricated quotes.',
     },
     instructions: [
@@ -1261,12 +1261,12 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     faqs: [
       {
         question: 'Why does this calculator use manual exchange rates?',
-        answer: 'Reliable real-time FX feeds require paid APIs. Toolora never displays fake or stale "live" rates—letting you enter the exact rate you actually receive.',
+        answer: 'Reliable real-time FX feeds require paid APIs. TuttoTools never displays fake or stale "live" rates—letting you enter the exact rate you actually receive.',
       },
     ],
     privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
     limitationsNote:
-      'Manual-rate calculation tool. Toolora does not display fabricated live market exchange rates; always enter your actual transaction or reference rate.',
+      'Manual-rate calculation tool. TuttoTools does not display fabricated live market exchange rates; always enter your actual transaction or reference rate.',
   },
   {
     id: 'stopwatch',
@@ -1284,7 +1284,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: StopwatchTool,
     seo: {
-      title: 'Online Stopwatch with Lap Splits & Export | Toolora',
+      title: 'Online Stopwatch with Lap Splits & Export | TuttoTools',
       description: 'Precision browser stopwatch with lap splits, keyboard shortcuts, and CSV export.',
     },
     instructions: [
@@ -1316,7 +1316,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CountdownTimerTool,
     seo: {
-      title: 'Countdown Timer — Focus & Session Timer Free | Toolora',
+      title: 'Countdown Timer — Focus & Session Timer Free | TuttoTools',
       description: 'Simple browser countdown timer with presets and optional synthesized audio chime.',
     },
     instructions: [
@@ -1347,7 +1347,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: DateCalculatorTool,
     seo: {
-      title: 'Date Calculator — Add or Subtract Days & Business Days | Toolora',
+      title: 'Date Calculator — Add or Subtract Days & Business Days | TuttoTools',
       description: 'Add or subtract calendar days, weeks, months, or weekdays from any starting date.',
     },
     instructions: [
@@ -1379,7 +1379,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: CalendarGeneratorTool,
     seo: {
-      title: 'Printable Calendar Generator — Monthly & Yearly | Toolora',
+      title: 'Printable Calendar Generator — Monthly & Yearly | TuttoTools',
       description: 'Generate clean, printable monthly or full-year calendars directly in your browser.',
     },
     instructions: [
@@ -1411,7 +1411,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: WorldClockTool,
     seo: {
-      title: 'World Clock & Time Zone Comparison Online Free | Toolora',
+      title: 'World Clock & Time Zone Comparison Online Free | TuttoTools',
       description: 'Monitor live local times across cities worldwide and compare time zone offsets.',
     },
     instructions: [
@@ -1443,7 +1443,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: DailyPlannerTool,
     seo: {
-      title: 'Daily Planner — Local Time Blocking & Tasks | Toolora',
+      title: 'Daily Planner — Local Time Blocking & Tasks | TuttoTools',
       description: 'Plan daily priorities and time blocks privately in your browser with printable output.',
     },
     instructions: [
@@ -1477,7 +1477,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: AdvancedPdfStudioTool,
     seo: {
-      title: 'Advanced PDF Studio — OCR, Annotate & Fill PDFs | Toolora',
+      title: 'Advanced PDF Studio — OCR, Annotate & Fill PDFs | TuttoTools',
       description: 'Search, OCR, annotate, compare and fill PDF forms in a private browser workspace. Files stay on your device.',
     },
     instructions: [
@@ -1525,7 +1525,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PhotoEditorStudioTool,
     seo: {
-      title: 'Photo Editor Studio — Free Layered Image Editor | Toolora',
+      title: 'Photo Editor Studio — Free Layered Image Editor | TuttoTools',
       description: 'Edit photos and screenshots locally with layers, text, shapes, filters, social presets, and PNG/JPEG/WebP export.',
     },
     instructions: [
@@ -1569,7 +1569,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: MediaStudioTool,
     seo: {
-      title: 'Media Studio — Local Audio & Video Tools | Toolora',
+      title: 'Media Studio — Local Audio & Video Tools | TuttoTools',
       description: 'Convert, trim, merge, compress, and inspect media locally in your browser. Codec support varies by device.',
     },
     instructions: [
@@ -1616,7 +1616,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: DocumentStudioTool,
     seo: {
-      title: 'Document Studio — Create & Export Word, Markdown & PDF Documents Free | Toolora',
+      title: 'Document Studio — Create & Export Word, Markdown & PDF Documents Free | TuttoTools',
       description: 'Write, import, and export Word (.docx), Markdown, HTML, and PDF documents privately in your browser.',
     },
     instructions: [
@@ -1628,7 +1628,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     faqs: [
       {
         question: 'Are my documents uploaded or saved automatically?',
-        answer: 'No. Editing, preview, import, and export run in your browser. Toolora does not upload your document or save it to localStorage.',
+        answer: 'No. Editing, preview, import, and export run in your browser. TuttoTools does not upload your document or save it to localStorage.',
       },
       {
         question: 'Can I create a PDF?',
@@ -1659,7 +1659,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: AdvancedDataStudioTool,
     seo: {
-      title: 'Advanced Data Studio — Profile, Clean & Analyze Data | Toolora',
+      title: 'Advanced Data Studio — Profile, Clean & Analyze Data | TuttoTools',
       description: 'Analyze CSV, JSON, XML, Excel and SQLite files locally with profiling, duplicate detection, pivot summaries and safe exports.',
     },
     instructions: [
@@ -1698,7 +1698,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: WebsiteSeoStudioTool,
     seo: {
-      title: 'Website & SEO Studio — Free Meta, Sitemap & Schema Tools | Toolora',
+      title: 'Website & SEO Studio — Free Meta, Sitemap & Schema Tools | TuttoTools',
       description: 'Generate meta tags, robots.txt, XML sitemaps, Schema.org JSON-LD and favicons. Audit pasted HTML and analyze keywords privately in your browser.',
     },
     instructions: [
@@ -1710,7 +1710,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     faqs: [
       { question: 'Does this tool check my live website or Google ranking?', answer: 'No. It generates code from the values you enter and audits HTML source you paste. It does not crawl external websites, connect to Google Search Console, or predict rankings.' },
       { question: 'Is the structured-data validator equivalent to Google Rich Results Test?', answer: 'No. It checks JSON syntax and basic JSON-LD context/type fields only. It does not verify every Schema.org property, Google eligibility rule, or rich-result requirement.' },
-      { question: 'Are my website content and URLs uploaded?', answer: 'No. Inputs are processed in the current browser session and are not sent to Toolora servers.' },
+      { question: 'Are my website content and URLs uploaded?', answer: 'No. Inputs are processed in the current browser session and are not sent to TuttoTools servers.' },
     ],
     privacyNote: 'All generators and analyzers run locally in your browser. HTML source, website text, URLs, and metadata are not uploaded or saved automatically.',
     limitationsNote: 'SEO recommendations are general guidance, not ranking guarantees. Search snippet lengths and display vary by search engine and device. The HTML audit checks pasted source only, not rendered pages, JavaScript behavior, backlinks, performance, mobile usability, or live HTTP headers. Keyword density is descriptive, not a target to optimize toward; Flesch readability is an approximate English-only heuristic. JSON-LD validation is structural and is not a replacement for Schema.org or Google Rich Results testing.',
@@ -1731,7 +1731,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfRedactionStudioTool,
     seo: {
-      title: 'PDF Redaction Studio — Permanently Remove Sensitive Content | Toolora',
+      title: 'PDF Redaction Studio — Permanently Remove Sensitive Content | TuttoTools',
       description: 'Redact sensitive PDF content by applying black pixels and rebuilding image-only pages locally. No PDF uploads.',
     },
     instructions: [
@@ -1777,7 +1777,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: MemeMakerTool,
     seo: {
-      title: 'Meme Maker — Telugu & English Photo + Video Memes, Collages & News Cards | Toolora',
+      title: 'Meme Maker — Telugu & English Photo + Video Memes, Collages & News Cards | TuttoTools',
       description: 'Create Facebook & Instagram photo memes, video memes with pre-loaded Telugu templates, scrolling news tickers, collages, and branded posts locally in your browser.',
     },
     instructions: [
@@ -1831,7 +1831,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ExcelToWordTool,
     seo: {
-      title: 'Excel to Word Converter (.xlsx / .csv to .docx) — Free & Local | Toolora',
+      title: 'Excel to Word Converter (.xlsx / .csv to .docx) — Free & Local | TuttoTools',
       description: 'Convert Excel spreadsheets and CSV files into styled Microsoft Word (.docx) tables locally in your browser with zero uploads.',
     },
     instructions: [
@@ -1877,7 +1877,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ExcelCsvToJsonHtmlTool,
     seo: {
-      title: 'Excel / CSV to JSON & HTML Table Converter — Free & Local | Toolora',
+      title: 'Excel / CSV to JSON & HTML Table Converter — Free & Local | TuttoTools',
       description: 'Convert Excel (.xlsx/.xls) and CSV files into clean JSON or styled, responsive HTML tables with live preview locally in your browser.',
     },
     instructions: [
@@ -1922,7 +1922,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: WordImagesToPdfTool,
     seo: {
-      title: 'Word (.docx) & Images to PDF Converter — Free & Local | Toolora',
+      title: 'Word (.docx) & Images to PDF Converter — Free & Local | TuttoTools',
       description: 'Convert Microsoft Word (.docx) documents and PNG/JPG/WebP images into one print-ready PDF locally in your browser with zero uploads.',
     },
     instructions: [
@@ -1934,7 +1934,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     faqs: [
       {
         question: 'Can I combine a Word (.docx) file and several images into one PDF?',
-        answer: 'Yes. Add both .docx documents and images to the queue, reorder them as needed, and Toolora builds one combined multi-page PDF locally.',
+        answer: 'Yes. Add both .docx documents and images to the queue, reorder them as needed, and TuttoTools builds one combined multi-page PDF locally.',
       },
       {
         question: 'Does it support legacy binary .doc files?',
@@ -1968,7 +1968,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PdfToWordTextTool,
     seo: {
-      title: 'PDF to Word (.docx) & Text Converter — Free & Local | Toolora',
+      title: 'PDF to Word (.docx) & Text Converter — Free & Local | TuttoTools',
       description: 'Convert PDF files to editable Microsoft Word (.docx), Plain Text (.txt), or Markdown (.md) locally in your browser with zero uploads.',
     },
     instructions: [
@@ -1980,7 +1980,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     faqs: [
       {
         question: 'What if my PDF is a scanned document with no selectable text?',
-        answer: 'Toolora detects image-only scanned pages and alerts you clearly. For scanned PDFs, use Toolora’s Advanced PDF Studio OCR tool to recognize text from page images.',
+        answer: 'TuttoTools detects image-only scanned pages and alerts you clearly. For scanned PDFs, use TuttoTools’s Advanced PDF Studio OCR tool to recognize text from page images.',
       },
       {
         question: 'Are my confidential PDF documents uploaded anywhere?',
@@ -2017,7 +2017,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: PassportPhotoMakerTool,
     seo: {
-      title: 'Passport & ID Photo Maker — Free 4×6 & A4 Printable Sheet | Toolora',
+      title: 'Passport & ID Photo Maker — Free 4×6 & A4 Printable Sheet | TuttoTools',
       description: 'Make official India, US, UK, Schengen, and Visa passport photos locally with AI background replacement, ≤50KB portal export, and 300 DPI printable sheets.',
     },
     instructions: [
@@ -2066,7 +2066,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: UpiQrGeneratorTool,
     seo: {
-      title: 'Free UPI Payment QR Generator (GPay, PhonePe, Paytm) | Toolora',
+      title: 'Free UPI Payment QR Generator (GPay, PhonePe, Paytm) | TuttoTools',
       description: 'Generate standard NPCI UPI payment QR codes locally with VPA validation, fixed or open INR amount, PNG/SVG download, and printable counter standee.',
     },
     instructions: [
@@ -2076,8 +2076,8 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     faqs: [
       {
-        question: 'Does Toolora process or verify UPI payments?',
-        answer: 'No. Toolora only encodes a standard NPCI upi://pay URI into a QR code locally in your browser. Actual payments happen directly inside the payer’s UPI app.',
+        question: 'Does TuttoTools process or verify UPI payments?',
+        answer: 'No. TuttoTools only encodes a standard NPCI upi://pay URI into a QR code locally in your browser. Actual payments happen directly inside the payer’s UPI app.',
       },
       {
         question: 'Can customers enter their own amount?',
@@ -2112,7 +2112,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: BatchFileRenamerTool,
     seo: {
-      title: 'Batch File Renamer with Live Preview & ZIP Export | Toolora',
+      title: 'Batch File Renamer with Live Preview & ZIP Export | TuttoTools',
       description: 'Rename multiple files locally in your browser with prefix/suffix, find & replace, numbering, date stamps, collision checks, and ZIP or script export.',
     },
     instructions: [

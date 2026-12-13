@@ -52,7 +52,7 @@ export function SeoHead({
     upsertMeta('meta[name="description"]', 'name', 'description', description);
     upsertMeta('meta[name="robots"]', 'name', 'robots', robots);
     upsertMeta('meta[property="og:type"]', 'property', 'og:type', ogType);
-    upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', 'Toolora');
+    upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', 'TuttoTools');
     upsertMeta('meta[property="og:title"]', 'property', 'og:title', title);
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', description);
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);

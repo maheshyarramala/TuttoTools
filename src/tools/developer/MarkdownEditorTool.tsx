@@ -42,7 +42,7 @@ export default function MarkdownEditorTool({ tool }: { tool: ToolDefinition }) {
   };
 
   const handleDownloadHtml = () => {
-    const fullDoc = buildStandaloneHtmlDocument('Toolora Markdown Export', rendered.safeHtml);
+    const fullDoc = buildStandaloneHtmlDocument('TuttoTools Markdown Export', rendered.safeHtml);
     const fileName = downloadBlob(
       new Blob([fullDoc], { type: 'text/html;charset=utf-8' }),
       'document.html',

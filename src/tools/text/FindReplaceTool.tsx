@@ -8,9 +8,9 @@ import { findAndReplaceText } from '../../services/text/textProcessingService';
 import type { FileValidationRule } from '../../types/engine';
 import type { ToolDefinition } from '../../types/tool';
 
-const SAMPLE_FIND_TEXT = `Toolora runs locally in your browser.
-Use Toolora for PDFs, images, spreadsheets, and text.
-Every tool in toolora respects your privacy.`;
+const SAMPLE_FIND_TEXT = `TuttoTools runs locally in your browser.
+Use TuttoTools for PDFs, images, spreadsheets, and text.
+Every tool in tuttotools respects your privacy.`;
 
 const BATCH_TEXT_VALIDATION: FileValidationRule = {
   allowedExtensions: ['.txt', '.md', '.markdown', '.csv', '.tsv', '.json', '.xml', '.html', '.css', '.js', '.ts', '.log'],
@@ -31,8 +31,8 @@ interface FindReplaceBatchConfig {
 export default function FindReplaceTool({ tool }: { tool: ToolDefinition }) {
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   const [text, setText] = useState(SAMPLE_FIND_TEXT);
-  const [query, setQuery] = useState('Toolora');
-  const [replacement, setReplacement] = useState('Toolora Toolkit');
+  const [query, setQuery] = useState('TuttoTools');
+  const [replacement, setReplacement] = useState('TuttoTools Toolkit');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [wholeWord, setWholeWord] = useState(true);
   const [useRegex, setUseRegex] = useState(false);
@@ -84,7 +84,7 @@ export default function FindReplaceTool({ tool }: { tool: ToolDefinition }) {
     validation: BATCH_TEXT_VALIDATION,
     processor: batchProcessor,
     concurrency: 2,
-    zipFileName: 'toolora-find-replace-batch.zip',
+    zipFileName: 'tuttotools-find-replace-batch.zip',
   });
 
   const handleApplyReplace = () => {
@@ -131,8 +131,8 @@ export default function FindReplaceTool({ tool }: { tool: ToolDefinition }) {
           <TextActionToolbar
             onLoadExample={() => {
               setText(SAMPLE_FIND_TEXT);
-              setQuery('Toolora');
-              setReplacement('Toolora Toolkit');
+              setQuery('TuttoTools');
+              setReplacement('TuttoTools Toolkit');
               setAppliedNotice(null);
             }}
             onUploadText={(content) => {

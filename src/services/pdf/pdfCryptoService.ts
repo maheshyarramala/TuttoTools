@@ -1013,7 +1013,7 @@ export async function unlockPdfWithPassword(
     return {
       ok: false,
       code: 'WRONG_PASSWORD',
-      message: 'Incorrect password. Toolora does not bypass or crack unknown PDF passwords.',
+      message: 'Incorrect password. TuttoTools does not bypass or crack unknown PDF passwords.',
     };
   }
 
@@ -1268,7 +1268,7 @@ export async function inspectPdfSecurity(
     encryptionAlgorithm: 'unknown',
     encryptionLabel: filterName ? `${filterName} (V=${v || '?'}/R=${r || '?'})` : 'Custom / DRM encryption',
     canUnlockLocally: false,
-    guidance: `This PDF uses an unsupported security handler (${filterName || 'custom/DRM'}). Remove protection in its original viewer before editing in Toolora.`,
+    guidance: `This PDF uses an unsupported security handler (${filterName || 'custom/DRM'}). Remove protection in its original viewer before editing in TuttoTools.`,
   };
 }
 

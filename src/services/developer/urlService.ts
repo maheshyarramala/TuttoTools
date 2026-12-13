@@ -21,12 +21,12 @@ export const URL_EXAMPLES: UrlExample[] = [
   {
     label: 'Full URL with spaces & UTF-8',
     mode: 'full-url',
-    value: 'https://toolora.app/tools/search?query=café résumé&page=2#results',
+    value: 'https://tuttotools.app/tools/search?query=café résumé&page=2#results',
   },
   {
     label: 'Percent-encoded query',
     mode: 'component',
-    value: 'https%3A%2F%2Ftoolora.app%2Ftools%3Fcategory%3Ddeveloper%26free%3Dtrue',
+    value: 'https%3A%2F%2Ftuttotools.app%2Ftools%3Fcategory%3Ddeveloper%26free%3Dtrue',
   },
 ];
 

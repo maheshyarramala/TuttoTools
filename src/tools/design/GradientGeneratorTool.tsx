@@ -111,7 +111,7 @@ export default function GradientGeneratorTool({ tool }: { tool: ToolDefinition }
 
   const handleExportSvg = () => {
     const svg = buildGradientSvg({ ...state, width: exportW, height: exportH });
-    downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'toolora-gradient.svg');
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'tuttotools-gradient.svg');
   };
 
   const handleExportPng = () => {
@@ -146,7 +146,7 @@ export default function GradientGeneratorTool({ tool }: { tool: ToolDefinition }
     ctx.fillRect(0, 0, w, h);
 
     canvas.toBlob((blob) => {
-      if (blob) downloadBlob(blob, `toolora-gradient-${w}x${h}.png`);
+      if (blob) downloadBlob(blob, `tuttotools-gradient-${w}x${h}.png`);
       canvas.width = 0;
       canvas.height = 0;
     }, 'image/png');

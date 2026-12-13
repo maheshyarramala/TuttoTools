@@ -120,7 +120,7 @@ export const DailyPlannerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const handleExportJson = () => {
     const json = JSON.stringify(plan, null, 2);
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    downloadBlob(blob, `toolora-daily-plan-${plan.dateIso}.json`);
+    downloadBlob(blob, `tuttotools-daily-plan-${plan.dateIso}.json`);
   };
 
   const handleImportJsonFile = async (file: File | undefined) => {

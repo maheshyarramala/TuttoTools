@@ -22,8 +22,8 @@ export function SearchResultsPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title={query ? `Search: "${query}" | Toolora` : 'Search Tools | Toolora'}
-        description={`Search across all ${TOTAL_TOOLS_COUNT} free browser-based tools on Toolora.`}
+        title={query ? `Search: "${query}" | TuttoTools` : 'Search Tools | TuttoTools'}
+        description={`Search across all ${TOTAL_TOOLS_COUNT} free browser-based tools on TuttoTools.`}
         canonicalPath="/search"
         robots="noindex, follow"
       />
@@ -32,7 +32,7 @@ export function SearchResultsPage() {
 
       <div className="max-w-2xl">
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-          {query ? `Results for “${query}”` : 'Search Toolora'}
+          {query ? `Results for “${query}”` : 'Search TuttoTools'}
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           {query
@@ -52,8 +52,8 @@ export function SearchResultsPage() {
           onClick={() => setSelectedCategory('all')}
           className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
             selectedCategory === 'all'
-              ? 'bg-indigo-700 text-white dark:bg-indigo-600'
-              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              ? 'bg-blue-600 text-white dark:bg-blue-600'
+              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0D172E] dark:text-slate-300'
           }`}
         >
           All Categories
@@ -65,8 +65,8 @@ export function SearchResultsPage() {
             onClick={() => setSelectedCategory(category.id)}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               selectedCategory === category.id
-                ? 'bg-indigo-700 text-white dark:bg-indigo-600'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                ? 'bg-blue-600 text-white dark:bg-blue-600'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0D172E] dark:text-slate-300'
             }`}
           >
             {category.shortName}
@@ -102,7 +102,7 @@ export function SearchResultsPage() {
               )}
               <Link
                 to="/tools"
-                className="inline-flex h-10 items-center rounded-lg bg-indigo-700 px-5 text-sm font-semibold text-white hover:bg-indigo-800 dark:bg-indigo-600"
+                className="inline-flex h-10 items-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700 dark:bg-blue-600"
               >
                 Browse All Tools
               </Link>

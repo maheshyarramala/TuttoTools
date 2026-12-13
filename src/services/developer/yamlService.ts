@@ -16,7 +16,7 @@ export interface YamlProcessResult {
 
 const MAX_YAML_BYTES = 5 * 1024 * 1024; // 5 MB safe limit
 
-export const SAMPLE_YAML = `service: toolora-web
+export const SAMPLE_YAML = `service: tuttotools-web
 version: 0.5.0
 privacy:
   uploads: false

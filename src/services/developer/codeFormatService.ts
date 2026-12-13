@@ -17,7 +17,7 @@ export interface CodeFormatResult {
 const MAX_CODE_BYTES = 5 * 1024 * 1024; // 5 MB safe browser limit
 
 export const SAMPLE_HTML = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Toolora Sample</title></head><body><main class="container"><h1>Hello Toolora</h1><p>Format and minify HTML locally in your browser.</p><pre>  preserved   whitespace  </pre></main></body></html>`;
+<html lang="en"><head><meta charset="utf-8"><title>TuttoTools Sample</title></head><body><main class="container"><h1>Hello TuttoTools</h1><p>Format and minify HTML locally in your browser.</p><pre>  preserved   whitespace  </pre></main></body></html>`;
 
 export const SAMPLE_CSS = `.card{display:flex;flex-direction:column;gap:1rem;padding:calc(1rem + 4px);background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;}
 @media (max-width: 768px){.card{padding:0.75rem;}}`;

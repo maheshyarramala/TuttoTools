@@ -85,7 +85,7 @@ export default function AudioConverterTool({ tool }: ToolWorkspaceProps) {
   const batch = useBatchProcessor({
     validation: AUDIO_VALIDATION,
     concurrency: 1,
-    zipFileName: 'toolora-converted-audio.zip',
+    zipFileName: 'tuttotools-converted-audio.zip',
     processor: async ({ item, signal, reportProgress }) => {
       if (!selectedFormat) {
         throw new Error('Select an output audio format.');
@@ -151,7 +151,7 @@ export default function AudioConverterTool({ tool }: ToolWorkspaceProps) {
       const previewUrl = urlManager.create(blob);
       setMergedOutput({
         blob,
-        fileName: 'toolora-merged-audio.wav',
+        fileName: 'tuttotools-merged-audio.wav',
         durationSeconds: finalDuration,
         sampleRate: merged.sampleRate,
         channels: merged.numberOfChannels,
@@ -197,7 +197,7 @@ export default function AudioConverterTool({ tool }: ToolWorkspaceProps) {
                     .join(', ') || 'WAV only in this browser',
               },
             ]}
-            warning="Toolora performs real audio decoding, gain/fade/speed/silence DSP, reorderable multi-track merging, and re-encoding locally—never fake file renaming. WAV exports run instantaneously offline. MP3 encoding is intentionally omitted here because native browser MediaRecorder does not provide an MP3 encoder (use Media Studio for MP3 via worker)."
+            warning="TuttoTools performs real audio decoding, gain/fade/speed/silence DSP, reorderable multi-track merging, and re-encoding locally—never fake file renaming. WAV exports run instantaneously offline. MP3 encoding is intentionally omitted here because native browser MediaRecorder does not provide an MP3 encoder (use Media Studio for MP3 via worker)."
           />
 
           <FileUploader

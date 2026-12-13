@@ -8,7 +8,7 @@ export interface MarkdownRenderResult {
   lineCount: number;
 }
 
-export const SAMPLE_MARKDOWN = `# Toolora Markdown Preview
+export const SAMPLE_MARKDOWN = `# TuttoTools Markdown Preview
 
 Write **GitHub-Flavored Markdown** on the left and inspect the sanitized live preview on the right.
 
@@ -145,7 +145,7 @@ function escapeHtmlText(text: string): string {
 }
 
 export function buildStandaloneHtmlDocument(title: string, safeBodyHtml: string): string {
-  const safeTitle = escapeHtmlText(title || 'Toolora Markdown Document');
+  const safeTitle = escapeHtmlText(title || 'TuttoTools Markdown Document');
   return `<!doctype html>
 <html lang="en">
 <head>

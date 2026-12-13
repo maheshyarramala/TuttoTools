@@ -123,7 +123,7 @@ describe('Phase 5 Developer Tools — Interactive UI Verification (All 15 Tools)
 
     await user.click(screen.getByRole('button', { name: /Test Regex/i }));
     expect(await screen.findByText(/2 matches found/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/support@toolora\.app/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/support@tuttotools\.app/i).length).toBeGreaterThanOrEqual(2);
   });
 
   it('#32 UUID Generator generates fresh bulk RFC 4122 v4 UUIDs', async () => {

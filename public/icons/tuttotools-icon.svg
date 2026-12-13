@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="tt-icon-bg" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#081226" />
+      <stop offset="100%" stop-color="#132952" />
+    </linearGradient>
+    <linearGradient id="tt-icon-accent" x1="20" y1="10" x2="34" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="10" fill="url(#tt-icon-bg)" />
+  <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.25" stroke="#3B82F6" stroke-opacity="0.34" stroke-width="1.25" />
+  <path d="M21.75 11.25H32.25" stroke="url(#tt-icon-accent)" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M26.75 11.25V17.5C30.1 17.5 32.75 20.15 32.75 23.5C32.75 26.85 30.1 29.5 26.75 29.5C23.5 29.5 21.8 26.9 20 23.5C18.2 20.1 16.5 17.5 13.25 17.5" stroke="url(#tt-icon-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M17.2 27.2C18.5 26 19.3 24.8 20 23.5C20.7 22.2 21.5 21 22.8 19.8" stroke="#0D1D3B" stroke-width="5.4" stroke-linecap="round" />
+  <path d="M7.75 11.25H18.25" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M13.25 11.25V17.5C9.9 17.5 7.25 20.15 7.25 23.5C7.25 26.85 9.9 29.5 13.25 29.5C16.5 29.5 18.2 26.9 20 23.5C21.8 20.1 23.5 17.5 26.75 17.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

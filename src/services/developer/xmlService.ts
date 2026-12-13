@@ -17,7 +17,7 @@ export interface XmlProcessResult {
 const MAX_XML_INPUT_BYTES = 10 * 1024 * 1024; // 10 MB safe browser cap
 
 export const SAMPLE_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<catalog xmlns:meta="https://toolora.app/ns/meta" version="1.0">
+<catalog xmlns:meta="https://tuttotools.app/ns/meta" version="1.0">
   <!-- Sample browser-local XML payload -->
   <tool id="xml-formatter" meta:phase="5">
     <name>XML Formatter &amp; Validator</name>

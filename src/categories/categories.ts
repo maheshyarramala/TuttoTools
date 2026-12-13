@@ -13,7 +13,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50',
     plannedPhase: 'Phase 3',
     seo: {
-      title: 'Free Online PDF Tools — Merge, Split & Edit PDFs | Toolora',
+      title: 'Free Online PDF Tools — Merge, Split & Edit PDFs | TuttoTools',
       description:
         'Browser-based PDF utilities to merge, split, compress, rotate, watermark, and inspect PDF documents without uploading files.',
     },
@@ -30,7 +30,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50',
     plannedPhase: 'Phase 4',
     seo: {
-      title: 'Free Online Image Tools — Compress, Resize & Convert | Toolora',
+      title: 'Free Online Image Tools — Compress, Resize & Convert | TuttoTools',
       description:
         'Edit layered photos, resize, compress, crop, convert formats, extract colors, and inspect image metadata directly inside your browser.',
     },
@@ -47,7 +47,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50',
     plannedPhase: 'Phase 5',
     seo: {
-      title: 'Free Online Developer Tools — Formatters, Regex & JWT | Toolora',
+      title: 'Free Online Developer Tools — Formatters, Regex & JWT | TuttoTools',
       description:
         'Fast browser-based utilities for software developers: JSON formatter, regex tester, Base64, JWT decoder, UUID, and Markdown previewer.',
     },
@@ -64,7 +64,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
     plannedPhase: 'Phase 6',
     seo: {
-      title: 'Free Online Data & CSV Spreadsheet Tools | Toolora',
+      title: 'Free Online Data & CSV Spreadsheet Tools | TuttoTools',
       description:
         'Inspect, edit, clean, convert, and analyze CSV, JSON, and Excel spreadsheets locally with complete data privacy.',
     },
@@ -81,7 +81,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
     plannedPhase: 'Phase 7',
     seo: {
-      title: 'Free Online Business & GST Billing Tools | Toolora',
+      title: 'Free Online Business & GST Billing Tools | TuttoTools',
       description:
         'Generate invoices, receipts, quotations, Indian GST breakdowns, and profit & loss reports free in your browser.',
     },
@@ -98,7 +98,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/50',
     plannedPhase: 'Phase 7',
     seo: {
-      title: 'Free Online Financial & Everyday Calculators | Toolora',
+      title: 'Free Online Financial & Everyday Calculators | TuttoTools',
       description:
         'Calculate EMI, loans, percentages, discounts, margins, GST, compound interest, age, and date differences with precision.',
     },
@@ -115,7 +115,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/50',
     plannedPhase: 'Phase 7',
     seo: {
-      title: 'Free Online Text Tools — Word Counter, Diff & Formatting | Toolora',
+      title: 'Free Online Text Tools — Word Counter, Diff & Formatting | TuttoTools',
       description:
         'Clean, count, compare, sort, transform, and generate text instantly with free browser-based writing utilities.',
     },
@@ -132,7 +132,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-fuchsia-600 dark:text-fuchsia-400 bg-fuchsia-50 dark:bg-fuchsia-950/50',
     plannedPhase: 'Phase 8',
     seo: {
-      title: 'Free Online Design & CSS Generator Tools | Toolora',
+      title: 'Free Online Design & CSS Generator Tools | TuttoTools',
       description:
         'Color pickers, palette builders, WCAG contrast checkers, and visual CSS generators for gradients, shadows, and buttons.',
     },
@@ -149,7 +149,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50',
     plannedPhase: 'Phase 8',
     seo: {
-      title: 'Free Online QR Code & Barcode Tools | Toolora',
+      title: 'Free Online QR Code & Barcode Tools | TuttoTools',
       description:
         'Create and scan QR codes, Wi-Fi QR cards, vCards, and linear barcodes directly in your browser without tracking.',
     },
@@ -166,7 +166,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50',
     plannedPhase: 'Phase 9',
     seo: {
-      title: 'Free Online Audio & Video Media Tools | Toolora',
+      title: 'Free Online Audio & Video Media Tools | TuttoTools',
       description:
         'Convert, trim, merge, compress, transform, and inspect media privately with browser-local audio and video tools.',
     },
@@ -183,7 +183,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50',
     plannedPhase: 'Phase 9',
     seo: {
-      title: 'Free Online Security & Cryptography Tools | Toolora',
+      title: 'Free Online Security & Cryptography Tools | TuttoTools',
       description:
         'Generate strong passwords, compute SHA-256 checksums, and create cryptographically secure random values locally via Web Crypto.',
     },
@@ -200,7 +200,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     accentClass: 'text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800',
     plannedPhase: 'Phase 8',
     seo: {
-      title: 'Free Online Productivity & Time Tools | Toolora',
+      title: 'Free Online Productivity & Time Tools | TuttoTools',
       description:
         'Unit converters, timers, world clocks, printable calendars, date calculators, and daily planners for distraction-free work.',
     },

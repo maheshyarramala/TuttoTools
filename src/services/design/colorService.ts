@@ -472,7 +472,7 @@ export function buildPaletteSvg(swatches: { name: string; hex: string }[]): stri
     })
     .join('\n');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Toolora Color Palette">\n${rects}\n</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="TuttoTools Color Palette">\n${rects}\n</svg>`;
 }
 
 // ---------------------------------------------------------------------------

@@ -405,7 +405,7 @@ export default function MediaStudioTool({ tool }: ToolWorkspaceProps) {
           blob: new Blob([output.buffer], { type: output.mimeType }),
           sizeBytes: output.buffer.byteLength,
         })),
-        'toolora-media-studio-outputs.zip',
+        'tuttotools-media-studio-outputs.zip',
       );
       downloadBlob(zip.blob, zip.fileName);
     } catch (err) {

@@ -200,7 +200,7 @@ export const PhotoEditorBatchPanel: React.FC = () => {
     }
 
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    downloadBlob(zipBlob, `toolora-batch-images-${Date.now()}.zip`);
+    downloadBlob(zipBlob, `tuttotools-batch-images-${Date.now()}.zip`);
   };
 
   const selectedCount = items.filter((i) => i.selected).length;

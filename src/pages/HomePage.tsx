@@ -33,12 +33,12 @@ const QUICK_SEARCH_LINKS = [
   { label: 'Word Counter', to: '/tools/word-counter' },
 ];
 
-const WHY_TOOLORA_ITEMS = [
+const WHY_TUTTOTOOLS_ITEMS = [
   {
     index: '01',
     title: '100% Free Tools',
     description:
-      'Every utility on Toolora is free to use with no paywalls, trial timers, usage quotas, or subscription tiers.',
+      'Every utility on TuttoTools is free to use with no paywalls, trial timers, usage quotas, or subscription tiers.',
   },
   {
     index: '02',
@@ -68,9 +68,9 @@ const WHY_TOOLORA_ITEMS = [
 
 const HOME_FAQS = [
   {
-    question: 'Are all tools on Toolora really free?',
+    question: 'Are all tools on TuttoTools really free?',
     answer:
-      `Yes. Toolora is designed with zero subscriptions, zero premium locks, and no mandatory sign-up. All ${TOTAL_TOOLS_COUNT} tools are freely accessible.`,
+      `Yes. TuttoTools is designed with zero subscriptions, zero premium locks, and no mandatory sign-up. All ${TOTAL_TOOLS_COUNT} tools are freely accessible.`,
   },
   {
     question: `Are all ${TOTAL_TOOLS_COUNT} tools live today?`,
@@ -80,15 +80,15 @@ const HOME_FAQS = [
   {
     question: 'Are my files uploaded to a remote server?',
     answer:
-      'Toolora follows a strict browser-first architecture. Files stay on your device whenever technically possible, and any future exception or browser limitation will be explicitly disclosed on the tool page before you begin.',
+      'TuttoTools follows a strict browser-first architecture. Files stay on your device whenever technically possible, and any future exception or browser limitation will be explicitly disclosed on the tool page before you begin.',
   },
   {
     question: 'How does the "Recently Used Tools" section work without an account?',
     answer:
-      'Toolora stores a short list of your recently visited tool IDs strictly inside your browser’s localStorage. That list never leaves your device and can be cleared in one click at any time.',
+      'TuttoTools stores a short list of your recently visited tool IDs strictly inside your browser’s localStorage. That list never leaves your device and can be cleared in one click at any time.',
   },
   {
-    question: 'Will Toolora work on phones and tablets?',
+    question: 'Will TuttoTools work on phones and tablets?',
     answer:
       'Yes. Every page, navigation menu, search flow, and tool workspace is built mobile-first with accessible contrast and touch-friendly controls.',
   },
@@ -123,8 +123,8 @@ export function HomePage() {
   return (
     <>
       <SeoHead
-        title="Toolora — All Your Everyday Tools. In One Place."
-        description="Free, simple and powerful online tools for PDFs, images, developers, spreadsheets, business, calculators, text, design, QR codes, media, security, and productivity."
+        title="TuttoTools — All Tools. One Destination."
+        description="Everything you need to create, convert, edit and simplify your digital work — all in one place. Free, privacy-first browser-based tools across 12 categories."
         canonicalPath="/"
         structuredData={[
           buildOrganizationSchema(resolveSiteOrigin()),
@@ -139,19 +139,24 @@ export function HomePage() {
       />
 
       {/* Hero Section */}
-      <section className="relative border-b border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-24 lg:px-8">
+      <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-blue-50/70 via-white to-slate-50/60 dark:border-slate-800/90 dark:from-[#0B1733] dark:via-[#081226] dark:to-[#070E1D]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.12),transparent_68%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.16),transparent_65%)]"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-24 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-medium text-indigo-700 dark:text-indigo-400">
-              Everything You Need. One Simple Toolkit.
+            <p className="text-sm font-semibold tracking-wide text-blue-700 dark:text-sky-400">
+              Create · Convert · Edit · Simplify
             </p>
 
-            <h1 className="font-display text-balance mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:mt-4 sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1] dark:text-white">
-              All Your Everyday Tools. In One Place.
+            <h1 className="font-display text-balance mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:mt-4 sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08] dark:text-white">
+              All Tools. One Destination.
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
-              Free, simple and powerful online tools to make your everyday work easier.
+              Everything you need to create, convert, edit and simplify your digital work — all in
+              one place.
             </p>
 
             {/* Primary Search Box */}
@@ -168,7 +173,7 @@ export function HomePage() {
                 <span key={item.to} className="inline-flex shrink-0 items-center gap-3 whitespace-nowrap">
                   <Link
                     to={item.to}
-                    className="inline-flex min-h-9 items-center transition-colors hover:text-indigo-700 hover:underline dark:hover:text-indigo-400"
+                    className="inline-flex min-h-9 items-center transition-colors hover:text-blue-700 hover:underline dark:hover:text-blue-400"
                   >
                     {item.label}
                   </Link>
@@ -181,35 +186,35 @@ export function HomePage() {
               ))}
             </div>
 
-            {/* Primary CTA & Honest Phase Summary */}
+            {/* Primary CTA & Honest Suite Summary */}
             <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:mt-9 sm:flex-row sm:items-center">
               <Link
                 to="/tools"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 Explore All {TOTAL_TOOLS_COUNT} Tools
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 to="/categories"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-300 hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100 dark:hover:border-blue-500/60 dark:hover:bg-slate-800"
               >
                 Browse {TOTAL_CATEGORIES_COUNT} Categories
               </Link>
             </div>
 
-            {/* Transparent Platform Progress Summary */}
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-6 text-xs text-slate-500 tabular-nums dark:border-slate-800 dark:text-slate-400">
+            {/* Transparent Platform Summary */}
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-6 text-xs text-slate-600 tabular-nums dark:border-slate-800/90 dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                <ShieldCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Browser-first privacy
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Lock className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                <Lock className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 No sign-up or paywalls
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Zap className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                <Zap className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 All {statusCounts.available} Tools Live · 12 Suites Complete
               </span>
             </div>
@@ -222,7 +227,7 @@ export function HomePage() {
         <section
           id="favorite-tools"
           aria-labelledby="favorite-tools-heading"
-          className="border-b border-slate-200 bg-amber-50/30 dark:border-slate-800 dark:bg-amber-950/10"
+          className="border-b border-slate-200 bg-amber-50/30 dark:border-slate-800/90 dark:bg-amber-950/10"
         >
           <div className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -241,7 +246,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={handleClearFavorites}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Clear favorites
@@ -290,7 +295,7 @@ export function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900/40">
+          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-[#0D172E]/50">
             <div className="flex items-start gap-3.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                 <Clock className="h-5 w-5" aria-hidden="true" />
@@ -306,7 +311,7 @@ export function HomePage() {
             </div>
             <Link
               to="/tools"
-              className="text-sm font-semibold text-indigo-700 hover:underline whitespace-nowrap shrink-0 dark:text-indigo-400"
+              className="text-sm font-semibold text-blue-700 hover:underline whitespace-nowrap shrink-0 dark:text-blue-400"
             >
               Browse directory →
             </Link>
@@ -317,7 +322,7 @@ export function HomePage() {
       {/* Popular Tools Section */}
       <section
         aria-labelledby="popular-tools-heading"
-        className="border-t border-slate-200 bg-slate-50/50 dark:border-slate-800/80 dark:bg-slate-950/40"
+        className="border-t border-slate-200 bg-slate-50/50 dark:border-slate-800/80 dark:bg-[#050A16]/70"
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -334,7 +339,7 @@ export function HomePage() {
             </div>
             <Link
               to="/tools"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:text-indigo-900 whitespace-nowrap shrink-0 dark:text-indigo-400 dark:hover:text-indigo-300"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 transition-colors hover:text-blue-900 whitespace-nowrap shrink-0 dark:text-blue-400 dark:hover:text-blue-300"
             >
               View all {TOTAL_TOOLS_COUNT} tools
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -366,7 +371,7 @@ export function HomePage() {
             </div>
             <Link
               to="/categories"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:text-indigo-900 whitespace-nowrap shrink-0 dark:text-indigo-400 dark:hover:text-indigo-300"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 transition-colors hover:text-blue-900 whitespace-nowrap shrink-0 dark:text-blue-400 dark:hover:text-blue-300"
             >
               Category overview
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -380,7 +385,7 @@ export function HomePage() {
                 <Link
                   key={category.id}
                   to={category.route}
-                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-all duration-150 hover:border-indigo-300 hover:bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-indigo-500/60 dark:hover:bg-slate-900"
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-all duration-150 hover:border-blue-300 hover:bg-slate-50/70 dark:border-slate-800 dark:bg-[#0D172E]/80 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]"
                 >
                   <div>
                     <div
@@ -388,7 +393,7 @@ export function HomePage() {
                     >
                       <ToolIcon name={category.iconName} className="h-5 w-5" />
                     </div>
-                    <h3 className="font-display text-base font-semibold text-slate-900 transition-colors group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-400">
+                    <h3 className="font-display text-base font-semibold text-slate-900 transition-colors group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-400">
                       {category.name}
                     </h3>
                     <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -400,7 +405,7 @@ export function HomePage() {
                       {count} tools · All live
                     </span>
                     <ArrowRight
-                      className="h-3.5 w-3.5 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400"
+                      className="h-3.5 w-3.5 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
                       aria-hidden="true"
                     />
                   </div>
@@ -411,18 +416,18 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Why Toolora Section */}
+      {/* Why TuttoTools Section */}
       <section
-        aria-labelledby="why-toolora-heading"
-        className="border-t border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/50"
+        aria-labelledby="why-tuttotools-heading"
+        className="border-t border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-[#050A16]/70"
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <h2
-              id="why-toolora-heading"
+              id="why-tuttotools-heading"
               className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
             >
-              Why Toolora
+              Why TuttoTools
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
               Built around straightforward engineering principles: genuine utility, honest disclosures,
@@ -431,12 +436,12 @@ export function HomePage() {
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {WHY_TOOLORA_ITEMS.map((item) => (
+            {WHY_TUTTOTOOLS_ITEMS.map((item) => (
               <div
                 key={item.index}
-                className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900/70"
+                className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D172E]/80"
               >
-                <p className="font-mono text-xs font-semibold text-indigo-700 tabular-nums dark:text-indigo-400">
+                <p className="font-mono text-xs font-semibold text-blue-700 tabular-nums dark:text-blue-400">
                   {item.index}.
                 </p>
                 <h3 className="font-display mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
@@ -463,12 +468,12 @@ export function HomePage() {
                 Frequently Asked Questions
               </h2>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-                Clear answers on pricing, privacy, and our phased rollout.
+                Clear answers on pricing, privacy, and how TuttoTools works.
               </p>
             </div>
             <Link
               to="/faq"
-              className="text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
+              className="text-sm font-semibold text-blue-700 hover:underline dark:text-blue-400"
             >
               All FAQs →
             </Link>
@@ -492,7 +497,7 @@ export function HomePage() {
                     </span>
                     <ChevronDown
                       className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-150 ${
-                        isExpanded ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''
+                        isExpanded ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
                       }`}
                       aria-hidden="true"
                     />

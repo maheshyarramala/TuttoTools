@@ -49,7 +49,7 @@ export function registerServiceWorker() {
       })
       .catch((error: unknown) => {
         // Service worker failure must never prevent the website from working.
-        if (import.meta.env.DEV) console.warn('Toolora offline support could not start:', error);
+        if (import.meta.env.DEV) console.warn('TuttoTools offline support could not start:', error);
       });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {

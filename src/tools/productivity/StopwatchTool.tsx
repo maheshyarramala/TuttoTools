@@ -110,7 +110,7 @@ export const StopwatchTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
       ['Lap #', 'Lap Split', 'Total Elapsed', 'Lap Milliseconds', 'Total Milliseconds'],
       rows,
     );
-    downloadBlob(createCsvBlob(csv), 'toolora-stopwatch-laps.csv');
+    downloadBlob(createCsvBlob(csv), 'tuttotools-stopwatch-laps.csv');
   };
 
   const fastestLapMs =

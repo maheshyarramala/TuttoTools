@@ -265,13 +265,13 @@ export function buildRenameScript(
 ): string {
   const changed = items.filter((item) => item.changed && !item.hasConflict);
   if (platform === 'windows') {
-    const lines = ['@echo off', 'REM Generated locally by Toolora Batch File Renamer'];
+    const lines = ['@echo off', 'REM Generated locally by TuttoTools Batch File Renamer'];
     for (const item of changed) {
       lines.push(`ren ${escapeWindowsDoubleQuote(item.originalName)} ${escapeWindowsDoubleQuote(item.proposedName)}`);
     }
     return lines.join('\r\n');
   }
-  const lines = ['#!/usr/bin/env bash', '# Generated locally by Toolora Batch File Renamer', 'set -euo pipefail'];
+  const lines = ['#!/usr/bin/env bash', '# Generated locally by TuttoTools Batch File Renamer', 'set -euo pipefail'];
   for (const item of changed) {
     lines.push(`mv -n -- ${escapePosixSingleQuote(item.originalName)} ${escapePosixSingleQuote(item.proposedName)}`);
   }

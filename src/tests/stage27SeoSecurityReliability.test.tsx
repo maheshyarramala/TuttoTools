@@ -217,7 +217,7 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
       );
 
       const alert = screen.getByRole('alert');
-      expect(within(alert).getByText(/Something went wrong in Toolora/i)).toBeInTheDocument();
+      expect(within(alert).getByText(/Something went wrong in TuttoTools/i)).toBeInTheDocument();
       expect(within(alert).getByText(/Your files stayed on your device/i)).toBeInTheDocument();
 
       shouldThrow = false;

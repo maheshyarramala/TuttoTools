@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="og-bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050A16" />
+      <stop offset="52%" stop-color="#081226" />
+      <stop offset="100%" stop-color="#10254D" />
+    </linearGradient>
+    <radialGradient id="og-glow-right" cx="0.82" cy="0.22" r="0.62">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#1D4ED8" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#081226" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="og-glow-left" cx="0.16" cy="0.84" r="0.52">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#081226" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="og-emblem-bg" x1="0" y1="0" x2="184" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1936" />
+      <stop offset="100%" stop-color="#163366" />
+    </linearGradient>
+    <linearGradient id="og-accent" x1="20" y1="10" x2="34" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="og-divider" x1="96" y1="0" x2="1104" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#2563EB" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.08" />
+    </linearGradient>
+  </defs>
+
+  <!-- Deep navy layered canvas -->
+  <rect width="1200" height="630" fill="url(#og-bg)" />
+  <rect width="1200" height="630" fill="url(#og-glow-right)" />
+  <rect width="1200" height="630" fill="url(#og-glow-left)" />
+
+  <!-- Subtle architectural grid lines -->
+  <g stroke="#3B82F6" stroke-opacity="0.07" stroke-width="1">
+    <line x1="0" y1="126" x2="1200" y2="126" />
+    <line x1="0" y1="252" x2="1200" y2="252" />
+    <line x1="0" y1="378" x2="1200" y2="378" />
+    <line x1="0" y1="504" x2="1200" y2="504" />
+    <line x1="200" y1="0" x2="200" y2="630" />
+    <line x1="400" y1="0" x2="400" y2="630" />
+    <line x1="600" y1="0" x2="600" y2="630" />
+    <line x1="800" y1="0" x2="800" y2="630" />
+    <line x1="1000" y1="0" x2="1000" y2="630" />
+  </g>
+
+  <!-- Safe-margin outer frame accent -->
+  <rect x="36" y="36" width="1128" height="558" rx="28" stroke="#3B82F6" stroke-opacity="0.22" stroke-width="1.5" />
+
+  <!-- Top eyebrow message -->
+  <rect x="96" y="88" width="442" height="44" rx="22" fill="#0E2044" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.5" />
+  <circle cx="124" cy="110" r="5" fill="#38BDF8" />
+  <text x="144" y="117" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" letter-spacing="1.4" fill="#BAE6FD">CREATE · CONVERT · EDIT · SIMPLIFY</text>
+
+  <!-- Main horizontal brand lockup: TT Infinity Emblem + TuttoTools Wordmark -->
+  <g transform="translate(96 174)">
+    <rect width="184" height="184" rx="44" fill="url(#og-emblem-bg)" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="3" />
+    <g transform="translate(0 0) scale(4.6)">
+      <path d="M21.75 11.25H32.25" stroke="url(#og-accent)" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M26.75 11.25V17.5C30.1 17.5 32.75 20.15 32.75 23.5C32.75 26.85 30.1 29.5 26.75 29.5C23.5 29.5 21.8 26.9 20 23.5C18.2 20.1 16.5 17.5 13.25 17.5" stroke="url(#og-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M17.2 27.2C18.5 26 19.3 24.8 20 23.5C20.7 22.2 21.5 21 22.8 19.8" stroke="#0D1D3B" stroke-width="5.4" stroke-linecap="round" />
+      <path d="M7.75 11.25H18.25" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M13.25 11.25V17.5C9.9 17.5 7.25 20.15 7.25 23.5C7.25 26.85 9.9 29.5 13.25 29.5C16.5 29.5 18.2 26.9 20 23.5C21.8 20.1 23.5 17.5 26.75 17.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <text x="224" y="88" font-family="DejaVu Sans, sans-serif" font-size="88" font-weight="700" letter-spacing="-2">
+      <tspan fill="#FFFFFF">Tutto</tspan><tspan fill="#38BDF8">Tools</tspan>
+    </text>
+    <text x="226" y="152" font-family="DejaVu Sans, sans-serif" font-size="38" font-weight="700" fill="#E2E8F0">All Tools. One Destination.</text>
+  </g>
+
+  <!-- Supporting subtitle -->
+  <text x="96" y="426" font-family="DejaVu Sans, sans-serif" font-size="24" fill="#94A3B8">Free browser-based tools for PDF, image, video, audio, documents, developer &amp; productivity workflows.</text>
+
+  <!-- Bottom divider and category bar -->
+  <rect x="96" y="472" width="1008" height="2" fill="url(#og-divider)" />
+  <text x="96" y="528" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" fill="#CBD5E1">121 Tools  ·  12 Categories  ·  Browser-Local Processing  ·  No Sign-Up Required</text>
+</svg>

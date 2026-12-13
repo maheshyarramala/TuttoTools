@@ -173,9 +173,10 @@ export function ToolDetailPage() {
                   Coming Soon — Scheduled for Phase {tool.phase}
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                  {tool.name} is connected to Toolora&apos;s Tool Engine and scheduled for genuine,
-                  tested browser-based implementation in Phase {tool.phase}. Toolora never shows fake
-                  processing buttons or simulated results before a utility is built and verified.
+                  {tool.name} is connected to TuttoTools&apos;s Tool Engine and scheduled for
+                  genuine, tested browser-based implementation in Phase {tool.phase}. TuttoTools
+                  never shows fake processing buttons or simulated results before a utility is built
+                  and verified.
                 </p>
 
                 {(formatsSummary || maxSizeSummary) && (
@@ -191,7 +192,7 @@ export function ToolDetailPage() {
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                   <Link
                     to={category.route}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-indigo-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
                   >
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     Back to {category.name}

@@ -189,7 +189,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
       recordRecentToolId('json-formatter');
 
       const home = renderAppAt('/');
-      const searchInput = screen.getByRole('combobox', { name: /Search Toolora tools/i });
+      const searchInput = screen.getByRole('combobox', { name: /Search TuttoTools tools/i });
       await user.click(searchInput);
 
       const listbox = await screen.findByRole('listbox');
@@ -204,7 +204,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
         </MemoryRouter>,
       );
 
-      const dialog = screen.getByRole('dialog', { name: /Search Toolora/i });
+      const dialog = screen.getByRole('dialog', { name: /Search TuttoTools/i });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(within(dialog).getByText(/Saved Favorites/i)).toBeInTheDocument();
       expect(within(dialog).getByText(/Recently Used/i)).toBeInTheDocument();
@@ -243,7 +243,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
       const user = userEvent.setup();
       const home = renderAppAt('/');
       const firstFaq = screen.getByRole('button', {
-        name: /Are all tools on Toolora really free/i,
+        name: /Are all tools on TuttoTools really free/i,
       });
       const panelId = firstFaq.getAttribute('aria-controls');
       expect(panelId).toBeTruthy();
@@ -381,7 +381,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
       // Back online + SW update prompt
       fireEvent(window, new Event('online'));
       fireEvent(window, new Event(SW_UPDATE_EVENT));
-      expect(screen.getByRole('status')).toHaveTextContent(/newer version of Toolora is ready/i);
+      expect(screen.getByRole('status')).toHaveTextContent(/newer version of TuttoTools is ready/i);
       await user.click(screen.getByRole('button', { name: /Dismiss update notification/i }));
 
       // Chromium beforeinstallprompt flow
@@ -392,7 +392,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
       });
       fireEvent(window, installEvent);
 
-      const installBtn = screen.getByRole('button', { name: /Install Toolora/i });
+      const installBtn = screen.getByRole('button', { name: /Install TuttoTools/i });
       await user.click(installBtn);
       expect(promptMock).toHaveBeenCalledTimes(1);
     });

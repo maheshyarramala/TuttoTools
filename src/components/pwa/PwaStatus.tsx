@@ -131,7 +131,7 @@ export function PwaStatus() {
           ) : updateAvailable ? (
             <>
               <span className="min-w-0 flex-1">
-                A newer version of Toolora is ready. Refresh to load the latest tools.
+                A newer version of TuttoTools is ready. Refresh to load the latest tools.
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -154,7 +154,7 @@ export function PwaStatus() {
             </>
           ) : showInstallBanner ? (
             <>
-              <span className="min-w-0 flex-1">Install Toolora for faster offline-ready access.</span>
+              <span className="min-w-0 flex-1">Install TuttoTools for faster offline-ready access.</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -163,7 +163,7 @@ export function PwaStatus() {
                   className="inline-flex items-center gap-1.5"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  {isInstalling ? 'Opening…' : 'Install Toolora'}
+                  {isInstalling ? 'Opening…' : 'Install TuttoTools'}
                 </button>
                 <button
                   type="button"
@@ -177,7 +177,7 @@ export function PwaStatus() {
             </>
           ) : showIosPrompt ? (
             <>
-              <span className="min-w-0 flex-1">Add Toolora to your Home Screen for app-style access.</span>
+              <span className="min-w-0 flex-1">Add TuttoTools to your Home Screen for app-style access.</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -220,7 +220,7 @@ export function PwaStatus() {
                 id="ios-install-guide-title"
                 className="font-display text-base font-bold text-slate-950 dark:text-white"
               >
-                Install Toolora on iPhone / iPad
+                Install TuttoTools on iPhone / iPad
               </h2>
               <button
                 type="button"
@@ -239,13 +239,13 @@ export function PwaStatus() {
                 2. Scroll down and choose <strong>Add to Home Screen</strong>.
               </li>
               <li>
-                3. Tap <strong>Add</strong> to launch Toolora like a standalone app.
+                3. Tap <strong>Add</strong> to launch TuttoTools like a standalone app.
               </li>
             </ol>
             <button
               type="button"
               onClick={() => setShowIosGuide(false)}
-              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-indigo-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               Got it
             </button>

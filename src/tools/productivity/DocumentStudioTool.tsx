@@ -205,7 +205,7 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
   };
 
   const exportHtml = () => {
-    const safeTitle = title.trim() || 'Toolora Document';
+    const safeTitle = title.trim() || 'TuttoTools Document';
     const html = buildStandaloneHtmlDocument(safeTitle, rendered.safeHtml).replace(
       '</head>',
       `<style>@page{size:${pageSize};margin:22mm}body{font-family:${fontFamily},sans-serif;font-size:${fontSize}pt;line-height:1.65;color:#172033}h1,h2,h3{break-after:avoid}table{break-inside:avoid}pre{white-space:pre-wrap}</style></head>`,
@@ -359,7 +359,7 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
       const blocks = markdownToDocxBlocks(safeTitle, markdown);
       const blob = await buildDocxBlob({
         title: safeTitle,
-        author: 'Toolora Document Studio',
+        author: 'TuttoTools Document Studio',
         theme: 'slate',
         blocks,
       });
@@ -382,7 +382,7 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
   };
 
   const printDocument = () => {
-    const safeTitle = title.trim() || 'Toolora Document';
+    const safeTitle = title.trim() || 'TuttoTools Document';
     const html = buildStandaloneHtmlDocument(safeTitle, rendered.safeHtml).replace(
       '</head>',
       `<style>@page{size:${pageSize};margin:22mm}body{font-family:${fontFamily},sans-serif;font-size:${fontSize}pt;line-height:1.65;color:#172033}h1,h2,h3{break-after:avoid}table{border-collapse:collapse;width:100%;break-inside:avoid}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}pre{white-space:pre-wrap}</style></head>`,

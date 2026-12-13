@@ -5,8 +5,8 @@ export function PrivacyPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title="Privacy Policy | Toolora"
-        description="Read Toolora's privacy-first commitments: local browser processing, zero mandatory accounts, and transparent localStorage usage."
+        title="Privacy Policy | TuttoTools"
+        description="Read TuttoTools's privacy-first commitments: local browser processing, zero mandatory accounts, and transparent localStorage usage."
         canonicalPath="/privacy"
       />
 
@@ -25,10 +25,10 @@ export function PrivacyPage() {
             1. Browser-First Local Processing
           </h2>
           <p className="mt-2">
-            Toolora is designed from the ground up to run file processing, formatting, conversions,
-            calculations, and cryptographic hashing locally inside your web browser. By default,
-            documents, images, spreadsheets, passwords, and text inputs stay on your device and are
-            never uploaded to Toolora servers.
+            TuttoTools is designed from the ground up to run file processing, formatting,
+            conversions, calculations, and cryptographic hashing locally inside your web browser. By
+            default, documents, images, spreadsheets, passwords, and text inputs stay on your device
+            and are never uploaded to TuttoTools servers.
           </p>
         </section>
 
@@ -37,8 +37,8 @@ export function PrivacyPage() {
             2. No Mandatory Accounts or Personal Profiling
           </h2>
           <p className="mt-2">
-            You can browse and use Toolora without creating an account, providing an email address,
-            or submitting payment details. We do not sell personal data.
+            You can browse and use TuttoTools without creating an account, providing an email
+            address, or submitting payment details. We do not sell personal data.
           </p>
         </section>
 
@@ -47,8 +47,9 @@ export function PrivacyPage() {
             3. Local Browser Storage (localStorage)
           </h2>
           <p className="mt-2">
-            Toolora uses your browser&apos;s built-in <code className="font-mono text-xs">localStorage</code>{' '}
-            strictly for three optional convenience features:
+            TuttoTools uses your browser&apos;s built-in <code className="font-mono text-xs">localStorage</code>{' '}
+            strictly for three optional convenience features (legacy key prefixes are preserved for
+            existing user continuity):
           </p>
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
             <li>
@@ -80,7 +81,7 @@ export function PrivacyPage() {
             4. Disclosure of Any Future External Processing or Advertising
           </h2>
           <p className="mt-2">
-            If any future feature ever requires external processing, Toolora will explicitly label
+            If any future feature ever requires external processing, TuttoTools will explicitly label
             that requirement before you submit any input. Optional privacy-respecting advertising may
             be introduced in the future to support free hosting costs, and this policy will be
             updated transparently before any such change occurs.

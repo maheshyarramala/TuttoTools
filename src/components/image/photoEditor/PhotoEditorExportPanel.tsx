@@ -70,7 +70,7 @@ export const PhotoEditorExportPanel: React.FC<PhotoEditorExportPanelProps> = ({
   const [lockAspect, setLockAspect] = useState(true);
   const [transparentBg, setTransparentBg] = useState(canvasBackgroundColor === 'transparent');
   const [bgColor, setBgColor] = useState(canvasBackgroundColor === 'transparent' ? '#ffffff' : canvasBackgroundColor);
-  const [fileName, setFileName] = useState('toolora-photo-studio');
+  const [fileName, setFileName] = useState('tuttotools-photo-studio');
   const [estimatedBytes, setEstimatedBytes] = useState<number | null>(null);
   const [estimating, setEstimating] = useState(false);
 
@@ -157,7 +157,7 @@ export const PhotoEditorExportPanel: React.FC<PhotoEditorExportPanelProps> = ({
   };
 
   const handlePrimaryExport = async () => {
-    const cleanName = fileName.trim() || 'toolora-photo-studio';
+    const cleanName = fileName.trim() || 'tuttotools-photo-studio';
     if (format === 'application/json') {
       onExportProjectJson(cleanName);
       return;

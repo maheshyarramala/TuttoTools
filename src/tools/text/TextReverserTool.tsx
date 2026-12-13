@@ -7,7 +7,7 @@ import {
 } from '../../services/text/textProcessingService';
 import type { ToolDefinition } from '../../types/tool';
 
-const SAMPLE_REVERSE = `Toolora keeps Unicode emoji intact 🚀👨‍👩‍👧‍👦
+const SAMPLE_REVERSE = `TuttoTools keeps Unicode emoji intact 🚀👨‍👩‍👧‍👦
 Second line ready for clean reversal!`;
 
 export default function TextReverserTool({ tool }: { tool: ToolDefinition }) {

@@ -41,7 +41,7 @@ export const WifiQrGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
           <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
           <p>
             <strong>Private by Design:</strong> Your Wi-Fi network name and password stay strictly
-            in your current browser tab memory. Toolora never transmits or stores Wi-Fi credentials
+            in your current browser tab memory. TuttoTools never transmits or stores Wi-Fi credentials
             in localStorage or on any server.
           </p>
         </div>

@@ -35,7 +35,7 @@ const POSITIONS: { id: ImageWatermarkPosition; label: string }[] = [
 export default function ImageWatermarkTool({ tool }: { tool: ToolDefinition }) {
   const formats = useMemo(() => getSupportedExportFormats(), []);
   const [kind, setKind] = useState<'text' | 'image'>('text');
-  const [text, setText] = useState<string>('© Toolora');
+  const [text, setText] = useState<string>('© TuttoTools');
   const [fontSize, setFontSize] = useState<number>(42);
   const [colorHex, setColorHex] = useState<string>('#ffffff');
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -590,7 +590,7 @@ export default function ImageWatermarkTool({ tool }: { tool: ToolDefinition }) {
       primaryActionDisabled={!canProcess}
       supportsCancel={true}
       supportsZipDownload={true}
-      zipFileName="toolora-watermarked-images.zip"
+      zipFileName="tuttotools-watermarked-images.zip"
       onPrimaryAction={handleApplyWatermark}
       onCancel={lifecycle.cancelProcessing}
       onRetry={handleApplyWatermark}

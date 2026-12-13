@@ -432,7 +432,7 @@ export function parsePhotoEditorProject(raw: string): PhotoEditorProject {
   try {
     value = JSON.parse(raw);
   } catch (error) {
-    throw new Error('This is not a valid Toolora Photo Editor project.', { cause: error });
+    throw new Error('This is not a valid TuttoTools Photo Editor project.', { cause: error });
   }
 
   if (
@@ -440,7 +440,7 @@ export function parsePhotoEditorProject(raw: string): PhotoEditorProject {
     || value.format !== PHOTO_EDITOR_PROJECT_FORMAT
     || (value.version !== PHOTO_EDITOR_PROJECT_VERSION && value.version !== PHOTO_EDITOR_PROJECT_V2)
   ) {
-    throw new Error('This project is not a supported Toolora Photo Editor project.');
+    throw new Error('This project is not a supported TuttoTools Photo Editor project.');
   }
 
   if (!Number.isInteger(value.width) || !Number.isInteger(value.height)) {
@@ -547,7 +547,7 @@ export function checkCanvasSvgExportEligibility(canvas: Canvas): PhotoEditorSvgE
   if (rasterCount > 0) {
     return {
       eligible: false,
-      reason: `SVG export is available for vector-only compositions (text, shapes, and paths). This document contains ${rasterCount} raster image layer${rasterCount === 1 ? '' : 's'}—export as PNG, WebP, JPEG, or Toolora Project JSON instead.`,
+      reason: `SVG export is available for vector-only compositions (text, shapes, and paths). This document contains ${rasterCount} raster image layer${rasterCount === 1 ? '' : 's'}—export as PNG, WebP, JPEG, or TuttoTools Project JSON instead.`,
       rasterLayerCount: rasterCount,
       vectorLayerCount: vectorCount,
     };

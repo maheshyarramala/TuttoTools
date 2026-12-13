@@ -64,7 +64,7 @@ export const CalendarGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) =>
     const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
     downloadBlob(
       blob,
-      `toolora-calendar-${year}-${String(month).padStart(2, '0')}.svg`,
+      `tuttotools-calendar-${year}-${String(month).padStart(2, '0')}.svg`,
     );
   };
 

@@ -60,11 +60,11 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     }
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900 dark:bg-[#070E1D] dark:text-slate-100">
         <div
           role="alert"
           aria-live="assertive"
-          className="w-full max-w-lg rounded-2xl border border-rose-200 bg-white p-6 shadow-sm sm:p-8 dark:border-rose-900/60 dark:bg-slate-900"
+          className="w-full max-w-lg rounded-2xl border border-rose-200 bg-white p-6 shadow-sm sm:p-8 dark:border-rose-900/60 dark:bg-[#0D172E]"
         >
           <div className="flex items-start gap-3.5">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
@@ -72,14 +72,14 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                Something went wrong in Toolora
+                Something went wrong in TuttoTools
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 Your files stayed on your device and were not uploaded. Reload the page or return to
                 the homepage to continue safely.
               </p>
               {this.state.message && (
-                <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs break-words text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+                <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs break-words text-slate-700 dark:border-slate-800 dark:bg-[#070E1D] dark:text-slate-300">
                   {this.state.message}
                 </p>
               )}
@@ -87,10 +87,10 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
                 <button
                   type="button"
                   onClick={this.handleReload}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  Reload Toolora
+                  Reload TuttoTools
                 </button>
                 <button
                   type="button"

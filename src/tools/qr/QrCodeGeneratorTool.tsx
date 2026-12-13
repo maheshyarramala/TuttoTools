@@ -36,7 +36,7 @@ const MODE_TABS: Array<{ id: QrMode; label: string; icon: React.ComponentType<{ 
 
 export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [mode, setMode] = useState<QrMode>('text');
-  const [textValue, setTextValue] = useState('https://toolora.app');
+  const [textValue, setTextValue] = useState('https://tuttotools.app');
   const [upiId, setUpiId] = useState('merchant@okaxis');
   const [upiName, setUpiName] = useState('Northstar Studio');
   const [upiAmount, setUpiAmount] = useState('');
@@ -48,9 +48,9 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [emailBody, setEmailBody] = useState('');
   const [phoneValue, setPhoneValue] = useState('+14155550199');
   const [smsPhone, setSmsPhone] = useState('+14155550199');
-  const [smsBody, setSmsBody] = useState('Hello from Toolora!');
+  const [smsBody, setSmsBody] = useState('Hello from TuttoTools!');
   const [bulkInput, setBulkInput] = useState(
-    'Table-01, https://toolora.app/menu?table=1\nTable-02, https://toolora.app/menu?table=2\nTable-03, https://toolora.app/menu?table=3',
+    'Table-01, https://tuttotools.app/menu?table=1\nTable-02, https://tuttotools.app/menu?table=2\nTable-03, https://tuttotools.app/menu?table=3',
   );
   const [bulkFormat, setBulkFormat] = useState<'png' | 'svg'>('png');
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -114,7 +114,7 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
           );
         }
       }
-      const zip = await createZipFromOutputs(outputs, `toolora-bulk-qr-${bulkFormat}.zip`);
+      const zip = await createZipFromOutputs(outputs, `tuttotools-bulk-qr-${bulkFormat}.zip`);
       downloadBlob(zip.blob, zip.fileName);
       setBulkStatus(
         `Exported ${outputs.length} ${bulkFormat.toUpperCase()} QR code${outputs.length === 1 ? '' : 's'} into ${zip.fileName}.`,
@@ -207,7 +207,7 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
 
   const handleReset = () => {
     setMode('text');
-    setTextValue('https://toolora.app');
+    setTextValue('https://tuttotools.app');
     setUpiId('merchant@okaxis');
     setUpiName('Northstar Studio');
     setUpiAmount('');
@@ -219,7 +219,7 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     setEmailBody('');
     setPhoneValue('+14155550199');
     setSmsPhone('+14155550199');
-    setSmsBody('Hello from Toolora!');
+    setSmsBody('Hello from TuttoTools!');
     setQrOptions(DEFAULT_QR_OPTIONS);
   };
 
@@ -586,7 +586,7 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
           <QrPreviewPanel
             payload={computed.payload}
             validationError={computed.error}
-            fileStem={`toolora-qr-${mode}`}
+            fileStem={`tuttotools-qr-${mode}`}
             options={qrOptions}
             onOptionsChange={setQrOptions}
           />

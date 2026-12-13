@@ -25,7 +25,7 @@ export interface JsonProcessResult {
 const MAX_JSON_INPUT_BYTES = 15 * 1024 * 1024; // 15 MB browser-safe ceiling
 
 export const SAMPLE_JSON = `{
-  "platform": "Toolora",
+  "platform": "TuttoTools",
   "version": "0.5.0",
   "localProcessing": true,
   "categories": ["PDF", "Image", "Developer"],

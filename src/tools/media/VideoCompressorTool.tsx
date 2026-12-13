@@ -159,7 +159,7 @@ export default function VideoCompressorTool({ tool }: ToolWorkspaceProps) {
   const batch = useBatchProcessor({
     validation: VIDEO_BATCH_RULE,
     concurrency: 1,
-    zipFileName: 'toolora-compressed-videos.zip',
+    zipFileName: 'tuttotools-compressed-videos.zip',
     processor: async ({ item, signal, reportProgress }) => {
       if (!canEncodeVideo || !selectedFormat) {
         throw new Error('This browser does not expose a supported MediaRecorder video codec.');

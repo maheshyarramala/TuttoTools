@@ -316,7 +316,7 @@ export default function ImageRotatorTool({ tool }: { tool: ToolDefinition }) {
       primaryActionDisabled={lifecycle.files.length === 0}
       supportsCancel={true}
       supportsZipDownload={true}
-      zipFileName="toolora-rotated-images.zip"
+      zipFileName="tuttotools-rotated-images.zip"
       onPrimaryAction={handleApply}
       onCancel={lifecycle.cancelProcessing}
       onRetry={handleApply}

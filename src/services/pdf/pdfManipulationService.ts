@@ -432,7 +432,7 @@ export function estimatePdfCompression(
     isLossy: safeBytes > targetBytes,
     warning:
       safeBytes > targetBytes
-        ? 'If lossless repacking cannot meet your KB target, Toolora will step down DPI and JPEG quality automatically (flattening selectable text).'
+        ? 'If lossless repacking cannot meet your KB target, TuttoTools will step down DPI and JPEG quality automatically (flattening selectable text).'
         : null,
   };
 }

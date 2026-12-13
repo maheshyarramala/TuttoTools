@@ -340,7 +340,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
               <p>
                 No embedded text layer was found on page(s){' '}
                 <strong>{extracted.scannedPages.slice(0, 12).join(', ')}</strong>
-                {extracted.scannedPages.length > 12 ? '…' : ''}. Those pages may be scanned images — use Toolora’s{' '}
+                {extracted.scannedPages.length > 12 ? '…' : ''}. Those pages may be scanned images — use TuttoTools’s{' '}
                 <strong>Advanced PDF Studio</strong> OCR mode if you need text recognition from scanned pages.
               </p>
             </div>
