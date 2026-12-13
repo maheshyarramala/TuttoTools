@@ -65,6 +65,17 @@ describe('Phase 6 — Data & Spreadsheet Suite UI Tests (Tools #40–#47)', () =
     expect(screen.getByDisplayValue('Aarav Patel')).toBeInTheDocument();
   });
 
+
+  it('caps pasted CSV input at the browser-safe 25 MB limit', async () => {
+    const user = userEvent.setup();
+    const tool = getToolBySlug('csv-viewer-editor')!;
+    wrap(<CsvViewerEditorTool tool={tool} />);
+
+    await user.click(screen.getByRole('button', { name: /Paste CSV Text/i }));
+    const pasteInput = screen.getByLabelText(/Paste CSV text/i) as HTMLTextAreaElement;
+    expect(pasteInput.maxLength).toBe(25 * 1024 * 1024);
+  });
+
   it('#41 CSV to JSON Converter converts example CSV while preserving leading zeros', async () => {
     const user = userEvent.setup();
     const tool = getToolBySlug('csv-to-json')!;
