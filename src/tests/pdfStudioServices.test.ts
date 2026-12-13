@@ -52,6 +52,17 @@ describe('PDF visual comparison memory bounds', () => {
     expect(width * height * scale * scale).toBeLessThanOrEqual(PDF_VISUAL_DIFF_MAX_PIXELS);
   });
 
+  it('keeps an exact pixel-budget boundary safely below the limit', () => {
+    const width = 2000;
+    const height = 2000;
+    const scale = getPdfVisualDiffScale(width, height);
+    const outputPixels = width * height * scale * scale;
+
+    expect(outputPixels).toBeLessThan(PDF_VISUAL_DIFF_MAX_PIXELS);
+    expect(Math.ceil(width * scale) * Math.ceil(height * scale))
+      .toBeLessThanOrEqual(PDF_VISUAL_DIFF_MAX_PIXELS);
+  });
+
   it('rejects invalid page dimensions before canvas allocation', () => {
     expect(() => getPdfVisualDiffScale(0, 100)).toThrow(/positive finite/i);
     expect(() => getPdfVisualDiffScale(100, Number.POSITIVE_INFINITY)).toThrow(/positive finite/i);

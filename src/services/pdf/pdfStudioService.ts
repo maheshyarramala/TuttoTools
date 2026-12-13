@@ -127,7 +127,15 @@ export function getPdfVisualDiffScale(
   ) {
     throw new Error('PDF comparison page dimensions must be positive finite numbers.');
   }
-  return Math.min(maxScale, maxWidth / width, Math.sqrt(maxPixels / (width * height)));
+  const widthScale = maxWidth / width;
+  const pixelScale = Math.sqrt(maxPixels / (width * height));
+  const requestedScale = Math.min(maxScale, widthScale, pixelScale);
+
+  // Keep a tiny safety margin so floating-point rounding and integer canvas
+  // dimensions cannot push the raster above the configured pixel budget.
+  return pixelScale <= requestedScale
+    ? pixelScale * (1 - 1e-10)
+    : requestedScale;
 }
 
 export interface PdfVisualDiffResult {
