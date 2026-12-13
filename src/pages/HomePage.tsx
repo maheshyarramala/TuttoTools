@@ -125,13 +125,13 @@ export function HomePage() {
 
       {/* Hero Section */}
       <section className="relative border-b border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-24 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-sm font-medium text-indigo-700 dark:text-indigo-400">
               Everything You Need. One Simple Toolkit.
             </p>
 
-            <h1 className="font-display text-balance mt-4 text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1] dark:text-white">
+            <h1 className="font-display text-balance mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:mt-4 sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1] dark:text-white">
               All Your Everyday Tools. In One Place.
             </h1>
 
@@ -140,12 +140,12 @@ export function HomePage() {
             </p>
 
             {/* Primary Search Box */}
-            <div className="mx-auto mt-9 max-w-2xl text-left">
+            <div className="mx-auto mt-6 max-w-2xl text-left sm:mt-9">
               <SearchBox size="lg" />
             </div>
 
             {/* Quick Search Suggestions */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-4 flex flex-nowrap items-center justify-start gap-x-3 overflow-x-auto pb-2 text-xs text-slate-500 sm:flex-wrap sm:justify-center sm:overflow-visible dark:text-slate-400">
               <span className="font-medium text-slate-700 dark:text-slate-300">Popular:</span>
               {QUICK_SEARCH_LINKS.map((item, idx) => (
                 <span key={item.to} className="inline-flex items-center gap-3">
@@ -165,17 +165,17 @@ export function HomePage() {
             </div>
 
             {/* Primary CTA & Honest Phase Summary */}
-            <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:mt-9 sm:flex-row sm:items-center">
               <Link
                 to="/tools"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-indigo-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
               >
                 Explore All {TOTAL_TOOLS_COUNT} Tools
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 to="/categories"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
               >
                 Browse {TOTAL_CATEGORIES_COUNT} Categories
               </Link>
@@ -201,7 +201,7 @@ export function HomePage() {
       </section>
 
       {/* Recently Used Tools Section */}
-      <section aria-labelledby="recent-tools-heading" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section id="recent-tools" aria-labelledby="recent-tools-heading" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2
