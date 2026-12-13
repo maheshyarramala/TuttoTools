@@ -158,6 +158,8 @@ describe('Phase 4 Image Processing Engine', () => {
   it('releases HTML image resources after successful use and failed dimension validation', async () => {
     const originalImage = globalThis.Image;
     const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    let imageWidth = 400;
+    let imageHeight = 200;
     let latestImage: {
       src: string;
       onload: ((event: Event) => void) | null;
@@ -166,8 +168,8 @@ describe('Phase 4 Image Processing Engine', () => {
 
     class FakeImage {
       decoding = '';
-      naturalWidth = 400;
-      naturalHeight = 200;
+      get naturalWidth() { return imageWidth; }
+      get naturalHeight() { return imageHeight; }
       width = 400;
       height = 200;
       onload: ((event: Event) => void) | null = null;
@@ -192,8 +194,8 @@ describe('Phase 4 Image Processing Engine', () => {
       expect(latestImage?.src).toBe('');
 
       // A decoded image rejected by the pixel safety limit must also release its source.
-      FakeImage.prototype.naturalWidth = 10_000;
-      FakeImage.prototype.naturalHeight = 10_000;
+      imageWidth = 10_000;
+      imageHeight = 10_000;
       await expect(loadImageSource(svg)).rejects.toThrow(/40 megapixels|exceed|dimensions/i);
       expect(latestImage?.src).toBe('');
       expect(revokeSpy).toHaveBeenCalledTimes(2);
