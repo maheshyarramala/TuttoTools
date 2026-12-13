@@ -14,6 +14,7 @@ import {
   formatMediaTime,
   getSupportedAudioExportFormats,
   MEDIA_LIMITS,
+  estimateGifFrameBufferBytes,
   validateTrimRange,
 } from '../services/media/codecSupportService';
 import {
@@ -357,6 +358,30 @@ describe('Phase 9 Media Services (JSDOM pure-logic + mocked browser API paths)',
   });
 
   describe('Video to GIF encoder & safety caps', () => {
+    it('rejects an already-cancelled GIF extraction before allocating media resources', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const createUrl = vi.spyOn(URL, 'createObjectURL');
+      const file = new File([new Uint8Array(10)], 'cancelled.mp4', { type: 'video/mp4' });
+      const meta: VideoMetadata = {
+        width: 640,
+        height: 360,
+        duration: 5,
+        sizeBytes: 10,
+        fileName: 'cancelled.mp4',
+        mimeType: 'video/mp4',
+      };
+      await expect(extractVideoFramesForGif(file, meta, {
+        startSec: 0,
+        endSec: 2,
+        fps: 10,
+        targetWidth: 320,
+        signal: controller.signal,
+      })).rejects.toThrow(/cancelled/i);
+      expect(createUrl).not.toHaveBeenCalled();
+      createUrl.mockRestore();
+    });
+
     it('encodes RGBA frames into a genuine binary GIF89a with valid header and frame count', () => {
       const width = 32;
       const height = 24;
@@ -394,6 +419,14 @@ describe('Phase 9 Media Services (JSDOM pure-logic + mocked browser API paths)',
       const view = new DataView(result.bytes.buffer);
       expect(view.getUint16(6, true)).toBe(width);
       expect(view.getUint16(8, true)).toBe(height);
+    });
+
+    it('estimates retained RGBA frame memory and enforces the GIF memory budget', () => {
+      expect(estimateGifFrameBufferBytes(480, 270, 50)).toBe(480 * 270 * 4 * 50);
+      expect(estimateGifFrameBufferBytes(960, 540, 300)).toBeGreaterThan(
+        MEDIA_LIMITS.MAX_GIF_FRAME_BUFFER_BYTES,
+      );
+      expect(estimateGifFrameBufferBytes(0, 540, 300)).toBe(Number.POSITIVE_INFINITY);
     });
 
     it('rejects empty frame arrays and enforces GIF duration safety caps', async () => {

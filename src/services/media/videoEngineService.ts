@@ -3,6 +3,7 @@ import {
   getAudioContextConstructor,
   isMediaRecorderTypeSupported,
   MEDIA_LIMITS,
+  estimateGifFrameBufferBytes,
   validateTrimRange,
   type VideoExportFormatOption,
 } from './codecSupportService';
@@ -519,6 +520,9 @@ export async function extractVideoFramesForGif(
     onProgress?: (percent: number, message: string) => void;
   },
 ): Promise<ExtractedGifFrames> {
+  if (options.signal?.aborted) {
+    throw new Error('GIF creation was cancelled.');
+  }
   const rangeCheck = validateTrimRange(options.startSec, options.endSec, metadata.duration, {
     minSegmentSec: 0.2,
     maxSegmentSec: MEDIA_LIMITS.MAX_GIF_DURATION_SECONDS,
@@ -544,6 +548,14 @@ export async function extractVideoFramesForGif(
       `Requested GIF requires ${rawFrameCount} frames, exceeding the ${MEDIA_LIMITS.MAX_GIF_FRAMES}-frame browser memory limit. Lower the FPS or shorten the clip.`,
     );
   }
+  const frameBufferBytes = estimateGifFrameBufferBytes(width, height, rawFrameCount);
+  if (frameBufferBytes > MEDIA_LIMITS.MAX_GIF_FRAME_BUFFER_BYTES) {
+    const requiredMb = Math.ceil(frameBufferBytes / (1024 * 1024));
+    const limitMb = Math.floor(MEDIA_LIMITS.MAX_GIF_FRAME_BUFFER_BYTES / (1024 * 1024));
+    throw new Error(
+      `This GIF would require about ${requiredMb} MB of raw frame memory, above the ${limitMb} MB browser safety limit. Reduce the output width, lower FPS, or shorten the clip.`,
+    );
+  }
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -562,18 +574,34 @@ export async function extractVideoFramesForGif(
 
   try {
     await new Promise<void>((resolve, reject) => {
-      const onLoaded = () => {
+      let settled = false;
+      const cleanupListeners = () => {
+        window.clearTimeout(timeoutId);
         video.removeEventListener('loadeddata', onLoaded);
         video.removeEventListener('error', onError);
-        resolve();
+        options.signal?.removeEventListener('abort', onAbort);
       };
-      const onError = () => {
-        video.removeEventListener('loadeddata', onLoaded);
-        video.removeEventListener('error', onError);
-        reject(new Error(`Unable to decode "${file.name}" for GIF extraction.`));
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanupListeners();
+        if (error) reject(error);
+        else resolve();
       };
+      const onLoaded = () => finish();
+      const onError = () => finish(new Error(`Unable to decode "${file.name}" for GIF extraction.`));
+      const onAbort = () => finish(new Error('GIF creation was cancelled.'));
+      const timeoutId = window.setTimeout(
+        () => finish(new Error('Timed out loading the source video for GIF extraction. Try a smaller or browser-compatible video.')),
+        15_000,
+      );
       video.addEventListener('loadeddata', onLoaded, { once: true });
       video.addEventListener('error', onError, { once: true });
+      options.signal?.addEventListener('abort', onAbort, { once: true });
+      if (options.signal?.aborted) {
+        onAbort();
+        return;
+      }
       video.load();
     });
 

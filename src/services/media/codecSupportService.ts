@@ -39,6 +39,8 @@ export const MEDIA_LIMITS = {
   MAX_VIDEO_COMPRESS_SECONDS: 240, // 4 minutes (real-time re-encode)
   MAX_GIF_DURATION_SECONDS: 15,
   MAX_GIF_FRAMES: 300,
+  // Raw RGBA frames remain resident until GIF encoding finishes; cap this buffer explicitly.
+  MAX_GIF_FRAME_BUFFER_BYTES: 192 * MB,
   MAX_GIF_WIDTH: 960,
   MIN_GIF_WIDTH: 64,
   MAX_VIDEO_WIDTH: 1920,
@@ -323,4 +325,12 @@ export function validateTrimRange(
   }
 
   return { valid: true, segmentDuration: segment };
+}
+
+/** Estimates the raw RGBA memory retained by extracted GIF frames. */
+export function estimateGifFrameBufferBytes(width: number, height: number, frameCount: number): number {
+  if (![width, height, frameCount].every(Number.isFinite) || width <= 0 || height <= 0 || frameCount <= 0) {
+    return Number.POSITIVE_INFINITY;
+  }
+  return Math.ceil(width) * Math.ceil(height) * 4 * Math.ceil(frameCount);
 }
