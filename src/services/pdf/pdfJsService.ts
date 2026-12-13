@@ -79,6 +79,20 @@ export async function loadPdfJsDocument(
   }
 }
 
+/** Reads page dimensions and releases the temporary PDF.js page proxy immediately. */
+export async function getPdfPageSize(
+  doc: PDFDocumentProxy,
+  pageNumber: number,
+): Promise<{ width: number; height: number }> {
+  const page = await doc.getPage(pageNumber);
+  try {
+    const viewport = page.getViewport({ scale: 1 });
+    return { width: viewport.width, height: viewport.height };
+  } finally {
+    page.cleanup();
+  }
+}
+
 export async function renderPdfPageToCanvas(
   doc: PDFDocumentProxy,
   pageNumber: number,
