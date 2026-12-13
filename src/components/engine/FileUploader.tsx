@@ -250,7 +250,7 @@ export function FileUploader({
               type="button"
               disabled={disabled}
               onClick={onClearAll}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-rose-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-rose-400"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-rose-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-rose-400"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Clear all
@@ -287,7 +287,7 @@ export function FileUploader({
                           disabled={disabled || index === 0}
                           onClick={() => onReorderFiles(index, index - 1)}
                           aria-label={`Move ${item.name} up`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                         >
                           <ArrowUp className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -296,7 +296,7 @@ export function FileUploader({
                           disabled={disabled || index === files.length - 1}
                           onClick={() => onReorderFiles(index, index + 1)}
                           aria-label={`Move ${item.name} down`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                         >
                           <ArrowDown className="h-4 w-4" aria-hidden="true" />
                         </button>
