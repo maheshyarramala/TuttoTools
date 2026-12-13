@@ -225,6 +225,9 @@ export async function reencodeVideoSegment(
   metadata: VideoMetadata,
   options: VideoReencodeOptions,
 ): Promise<VideoReencodeResult> {
+  if (options.signal?.aborted) {
+    throw new Error('Video processing was cancelled.');
+  }
   if (!isMediaRecorderTypeSupported(options.format.mimeType)) {
     throw new Error(
       `This browser does not support MediaRecorder encoding for ${options.format.label} (${options.format.mimeType}).`,
@@ -305,18 +308,33 @@ export async function reencodeVideoSegment(
   try {
     options.onProgress?.(5, 'Loading source video stream...');
     await new Promise<void>((resolve, reject) => {
-      const onCanPlay = () => {
+      let settled = false;
+      const timeoutId = window.setTimeout(() => {
+        finish(new Error('Timed out loading the source video. The codec may be unsupported or the file may be too large for this browser.'));
+      }, 15_000);
+      const cleanupListeners = () => {
+        window.clearTimeout(timeoutId);
         video.removeEventListener('canplay', onCanPlay);
         video.removeEventListener('error', onError);
-        resolve();
+        options.signal?.removeEventListener('abort', onAbort);
       };
-      const onError = () => {
-        video.removeEventListener('canplay', onCanPlay);
-        video.removeEventListener('error', onError);
-        reject(new Error(`Unable to decode video stream for "${file.name}".`));
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanupListeners();
+        if (error) reject(error);
+        else resolve();
       };
+      const onCanPlay = () => finish();
+      const onError = () => finish(new Error(`Unable to decode video stream for "${file.name}".`));
+      const onAbort = () => finish(new Error('Video processing was cancelled.'));
       video.addEventListener('canplay', onCanPlay, { once: true });
       video.addEventListener('error', onError, { once: true });
+      options.signal?.addEventListener('abort', onAbort, { once: true });
+      if (options.signal?.aborted) {
+        onAbort();
+        return;
+      }
       video.load();
     });
 
