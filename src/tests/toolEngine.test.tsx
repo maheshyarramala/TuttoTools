@@ -243,6 +243,8 @@ describe('Tool Engine Components & Lifecycle', () => {
     expect(browseButton.className).toContain('min-h-[44px]');
 
     const actionButton = screen.getByRole('button', { name: /Run Test Processor/i });
-    expect(actionButton.className).toContain('min-h-[44px]');
+    expect(actionButton.className).toContain('min-h-11');
+    expect(actionButton.className).toContain('w-full');
+    expect(screen.getByRole('region', { name: /Tool workspace/i }).parentElement?.className).toContain('toolora-tool-workspace');
   });
 });
