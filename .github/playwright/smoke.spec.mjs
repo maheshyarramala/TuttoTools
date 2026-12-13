@@ -141,3 +141,34 @@ test('mobile viewport stays within screen on representative tools across categor
   }
 });
 
+test('mobile bottom navigation does not cover the final page content', async ({ page }) => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto('/tools');
+    const quickNav = page.getByRole('navigation', { name: 'Quick navigation' });
+    await expect(quickNav).toBeVisible();
+
+    const finalToolLink = page.locator('main a[href^="/tools/"]').last();
+    await expect(finalToolLink).toBeVisible();
+    await finalToolLink.scrollIntoViewIfNeeded();
+
+    const layout = await page.evaluate(() => {
+      const nav = document.querySelector('.toolora-mobile-nav');
+      const target = document.querySelector('main a[href^="/tools/"]:last-of-type');
+      if (!nav || !target) return null;
+      const navRect = nav.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      return {
+        navTop: navRect.top,
+        targetBottom: targetRect.bottom,
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+      };
+    });
+
+    expect(layout, 'Expected navigation and final tool link to exist').not.toBeNull();
+    expect(layout.targetBottom, `Final tool link is obscured by bottom navigation at ${width}px: ${JSON.stringify(layout)}`)
+      .toBeLessThanOrEqual(layout.navTop);
+    expect(layout.document).toBeLessThanOrEqual(layout.viewport + 1);
+  }
+});
