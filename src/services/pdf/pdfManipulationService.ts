@@ -283,6 +283,7 @@ async function rebuildRasterizedPdf(
     destroyPdfJsDocument,
     loadPdfJsDocument,
     renderPdfPageToBlob,
+    getPdfPageSize,
     yieldToMainThread,
   } = await import('./pdfJsService');
 
@@ -301,8 +302,8 @@ async function rebuildRasterizedPdf(
         message: `Recompressing page ${pageNum} of ${pageCount} (${dpi} DPI, ${Math.round(jpegQuality * 100)}% JPEG)...`,
       });
 
-      const pdfPage = await pdfJsDoc.getPage(pageNum);
-      const baseViewport = pdfPage.getViewport({ scale: 1 });
+      // Read dimensions through a helper that always cleans up its temporary page proxy.
+      const basePageSize = await getPdfPageSize(pdfJsDoc, pageNum);
       const { blob } = await renderPdfPageToBlob(pdfJsDoc, pageNum, {
         scale,
         format: 'image/jpeg',
@@ -310,12 +311,12 @@ async function rebuildRasterizedPdf(
       });
       const jpgBytes = new Uint8Array(await blob.arrayBuffer());
       const embeddedJpg = await outDoc.embedJpg(jpgBytes);
-      const newPage = outDoc.addPage([baseViewport.width, baseViewport.height]);
+      const newPage = outDoc.addPage([basePageSize.width, basePageSize.height]);
       newPage.drawImage(embeddedJpg, {
         x: 0,
         y: 0,
-        width: baseViewport.width,
-        height: baseViewport.height,
+        width: basePageSize.width,
+        height: basePageSize.height,
       });
       await yieldToMainThread();
     }
