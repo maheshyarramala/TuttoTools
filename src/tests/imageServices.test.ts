@@ -203,7 +203,7 @@ describe('Phase 4 Image Processing Engine', () => {
       imageWidth = 10_000;
       imageHeight = 10_000;
       await expect(loadImageSource(svg)).rejects.toThrow(/40 megapixels|exceed|dimensions/i);
-      expect(latestImage?.src).toBe('');
+      expect(getLatestImage()?.src).toBe('');
       expect(revokeSpy).toHaveBeenCalledTimes(2);
     } finally {
       vi.stubGlobal('Image', originalImage);
