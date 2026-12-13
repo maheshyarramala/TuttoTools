@@ -361,6 +361,7 @@ export default function AudioConverterTool({ tool }: ToolWorkspaceProps) {
             onRetryItem={(id) => void batch.retryItem(id)}
             onRetryFailed={() => void batch.retryFailed()}
             onRemoveItem={batch.removeItem}
+            onMoveItem={batch.moveItem}
             onClearAll={batch.clearAll}
             onDownloadItem={batch.downloadItem}
             onDownloadAllZip={() => void batch.downloadAllZip()}
