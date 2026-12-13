@@ -57,6 +57,7 @@ import {
 } from '../../services/image/memeTemplates';
 import {
   computeSlotPixelRects,
+  disposeMemeImageCache,
   exportMemeCanvas,
   renderMemeDocumentToCanvas,
   validateAndDecodeMemeImage,
@@ -249,6 +250,7 @@ const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
         }
       }
       videoCache.clear();
+      disposeMemeImageCache(imageCacheRef.current);
       if (bgAudioRef.current) {
         bgAudioRef.current.pause();
         bgAudioRef.current.removeAttribute('src');
