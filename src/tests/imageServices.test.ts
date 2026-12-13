@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { detectMimeFromSignature } from '../services/fileService';
 import { removeBackgroundLocally } from '../services/image/imageBackgroundRemoval';
 import { decodeBase64ToImage, encodeImageFileToBase64 } from '../services/image/imageBase64';
-import { releaseCanvas, releaseCanvasCollection } from '../services/image/imageCanvas';
+import { canvasToBlob, releaseCanvas, releaseCanvasCollection } from '../services/image/imageCanvas';
 import { loadImageSource } from '../services/image/imageLoader';
 import {
   extractDominantColorsFromPixels,
@@ -145,6 +145,7 @@ describe('Phase 4 Image Processing Engine', () => {
     window.createImageBitmap = originalCreateImageBitmap as typeof window.createImageBitmap;
     HTMLCanvasElement.prototype.getContext = originalGetContext;
     HTMLCanvasElement.prototype.toBlob = originalToBlob;
+    vi.unstubAllGlobals();
   });
 
   it('validates output dimensions strictly and blocks excessive memory allocations', () => {
@@ -593,6 +594,22 @@ describe('Phase 4 Image Processing Engine', () => {
     expect(second.width).toBe(0);
     expect(second.height).toBe(0);
     expect(retained.size).toBe(0);
+  });
+
+  it('uses browser Blob decoding instead of allocating Base64 and binary-string copies when toBlob fails', async () => {
+    const canvas = {
+      toBlob: (callback: BlobCallback) => callback(null),
+      toDataURL: vi.fn(() => 'data:image/png;base64,AA=='),
+    } as unknown as HTMLCanvasElement;
+    const expectedBlob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: async () => expectedBlob });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await canvasToBlob(canvas, 'image/png');
+
+    expect(result).toBe(expectedBlob);
+    expect(fetchMock).toHaveBeenCalledWith('data:image/png;base64,AA==');
+    expect(canvas.toDataURL).toHaveBeenCalledWith('image/png', undefined);
   });
 
 });
