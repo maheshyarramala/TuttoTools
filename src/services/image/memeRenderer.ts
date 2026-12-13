@@ -329,12 +329,30 @@ async function loadCachedImage(
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => {
+      img.onload = null;
+      img.onerror = null;
       cache?.set(dataUrl, img);
       resolve(img);
     };
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      img.onload = null;
+      img.onerror = null;
+      img.removeAttribute('src');
+      resolve(null);
+    };
     img.src = dataUrl;
   });
+}
+
+/** Releases decoded image elements retained by a Meme Maker workspace cache. */
+export function disposeMemeImageCache(cache?: Map<string, HTMLImageElement>): void {
+  if (!cache) return;
+  for (const image of cache.values()) {
+    image.onload = null;
+    image.onerror = null;
+    image.removeAttribute('src');
+  }
+  cache.clear();
 }
 
 function buildFontString(
