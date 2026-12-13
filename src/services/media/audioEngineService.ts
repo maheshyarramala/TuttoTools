@@ -73,6 +73,13 @@ export async function decodeAudioFile(file: File): Promise<DecodedAudioData> {
     if (!decoded || decoded.length === 0 || decoded.duration <= 0) {
       throw new Error(`Decoded audio for "${file.name}" contains zero samples.`);
     }
+    // Check decoded duration before copying channel buffers: compressed files can
+    // expand into very large PCM allocations even when the source file is small.
+    if (decoded.duration > MEDIA_LIMITS.MAX_AUDIO_WAV_SECONDS) {
+      throw new Error(
+        `Audio clip duration (${Math.round(decoded.duration / 60)} min) exceeds the 30-minute browser memory safeguard.`,
+      );
+    }
 
     const channelData: Float32Array[] = [];
     for (let ch = 0; ch < decoded.numberOfChannels; ch += 1) {

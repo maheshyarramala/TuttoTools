@@ -251,6 +251,31 @@ describe('Phase 9 Media Services (JSDOM pure-logic + mocked browser API paths)',
       }
     });
 
+    it('rejects oversized decoded duration before copying PCM channel buffers and still closes AudioContext', async () => {
+      const close = vi.fn().mockResolvedValue(undefined);
+      const getChannelData = vi.fn(() => new Float32Array(1));
+      class LongAudioContext {
+        decodeAudioData = vi.fn().mockResolvedValue({
+          sampleRate: 48000,
+          numberOfChannels: 2,
+          duration: 31 * 60,
+          length: 48000 * 31 * 60,
+          getChannelData,
+        });
+        close = close;
+      }
+      const originalAudioCtx = (globalThis as { AudioContext?: unknown }).AudioContext;
+      (globalThis as { AudioContext?: unknown }).AudioContext = LongAudioContext;
+      try {
+        const file = new File([new Uint8Array(128)], 'long-audio.mp3', { type: 'audio/mpeg' });
+        await expect(decodeAudioFile(file)).rejects.toThrow(/30-minute browser memory safeguard/i);
+        expect(getChannelData).not.toHaveBeenCalled();
+        expect(close).toHaveBeenCalledTimes(1);
+      } finally {
+        (globalThis as { AudioContext?: unknown }).AudioContext = originalAudioCtx;
+      }
+    });
+
     it('rejects empty audio files cleanly before opening AudioContext', async () => {
       const empty = new File([], 'empty.wav', { type: 'audio/wav' });
       await expect(decodeAudioFile(empty)).rejects.toThrow(/empty/i);
