@@ -187,7 +187,7 @@ export function DataTablePreview({
                 }}
                 placeholder="Search rows…"
                 aria-label="Search table rows"
-                className="min-h-11 w-full rounded-lg sm:w-56" border border-slate-200 bg-white pl-8 pr-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-56"
+                className="min-h-11 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-56"
               />
             </div>
           )}
