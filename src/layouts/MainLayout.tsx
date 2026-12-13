@@ -5,6 +5,7 @@ import { ToastContainer } from '../components/ui/ToastContainer';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { MobileBottomNav } from './MobileBottomNav';
+import { PwaStatus } from '../components/pwa/PwaStatus';
 
 export function MainLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -35,6 +36,7 @@ export function MainLayout() {
       </a>
 
       <Header onOpenSearch={() => setSearchOpen(true)} />
+      <PwaStatus />
 
       <main id="main-content" className="flex-1">
         <Outlet />
