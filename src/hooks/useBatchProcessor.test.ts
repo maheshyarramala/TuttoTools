@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { reorderBatchQueueItems, type BatchQueueItem } from './useBatchProcessor';
 
 function item(id: string): BatchQueueItem {
-  return { id, fileItem: { id, file: new File(['x'], id + '.txt', { type: 'text/plain' }), name: id + '.txt', size: 1, formattedSize: '1 B', detectedFormat: 'txt' }, status: 'queued', progressPercent: 0 };
+  return { id, fileItem: { id, file: new File(['x'], id + '.txt', { type: 'text/plain' }), name: id + '.txt', size: 1, formattedSize: '1 B', mimeType: 'text/plain', extension: '.txt', detectedFormat: 'txt', addedAt: 1 }, status: 'queued', progressPercent: 0 };
 }
 
 describe('reorderBatchQueueItems', () => {
