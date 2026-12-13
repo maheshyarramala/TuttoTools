@@ -37,7 +37,7 @@ import {
   type StudioViewMode,
 } from '../../components/image/photoEditor/types';
 import { downloadBlob, formatFileSize, readFileAsText } from '../../services/fileService';
-import { createManagedCanvas, releaseCanvas, releaseCanvasCollection } from '../../services/image/imageCanvas';
+import { canvasToBlob, createManagedCanvas, releaseCanvas, releaseCanvasCollection } from '../../services/image/imageCanvas';
 import {
   DEFAULT_IMAGE_FILTERS,
   PHOTO_EFFECT_PRESETS,
@@ -1170,8 +1170,14 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       if (isImageObject(obj)) {
         const original = captureOriginalSource(obj);
         if (original) {
-          const dataUrl = original.toDataURL('image/png');
-          const imgClone = await fabric.FabricImage.fromURL(dataUrl);
+          const imageBlob = await canvasToBlob(original, 'image/png');
+          const imageUrl = URL.createObjectURL(imageBlob);
+          let imgClone: FabricImage;
+          try {
+            imgClone = await fabric.FabricImage.fromURL(imageUrl);
+          } finally {
+            URL.revokeObjectURL(imageUrl);
+          }
           imgClone.set({
             left: (obj.left ?? 0) + 24,
             top: (obj.top ?? 0) + 24,
