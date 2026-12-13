@@ -184,6 +184,12 @@ describe('Phase 4 Image Processing Engine', () => {
     }
 
     vi.stubGlobal('Image', FakeImage as unknown as typeof Image);
+    const getLatestImage = () => latestImage as {
+      src: string;
+      onload: ((event: Event) => void) | null;
+      onerror: ((event: Event) => void) | null;
+    } | null;
+
     try {
       const svg = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>'], {
         type: 'image/svg+xml',
@@ -191,7 +197,7 @@ describe('Phase 4 Image Processing Engine', () => {
       const loaded = await loadImageSource(svg);
       expect(revokeSpy).toHaveBeenCalledTimes(1);
       loaded.dispose();
-      expect(latestImage?.src).toBe('');
+      expect(getLatestImage()?.src).toBe('');
 
       // A decoded image rejected by the pixel safety limit must also release its source.
       imageWidth = 10_000;
