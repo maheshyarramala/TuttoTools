@@ -3,6 +3,7 @@ import { detectMimeFromSignature } from '../services/fileService';
 import { removeBackgroundLocally } from '../services/image/imageBackgroundRemoval';
 import { decodeBase64ToImage, encodeImageFileToBase64 } from '../services/image/imageBase64';
 import { releaseCanvas } from '../services/image/imageCanvas';
+import { loadImageSource } from '../services/image/imageLoader';
 import {
   extractDominantColorsFromPixels,
   formatPaletteExport,
@@ -152,6 +153,54 @@ describe('Phase 4 Image Processing Engine', () => {
     expect(validateOutputDimensions(-10, 500).valid).toBe(false);
     expect(validateOutputDimensions(MAX_SAFE_IMAGE_DIMENSION + 1, 500).valid).toBe(false);
     expect(validateOutputDimensions(7500, 7500).valid).toBe(false); // 56.25MP > 40MP cap
+  });
+
+  it('releases HTML image resources after successful use and failed dimension validation', async () => {
+    const originalImage = globalThis.Image;
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    let latestImage: {
+      src: string;
+      onload: ((event: Event) => void) | null;
+      onerror: ((event: Event) => void) | null;
+    } | null = null;
+
+    class FakeImage {
+      decoding = '';
+      naturalWidth = 400;
+      naturalHeight = 200;
+      width = 400;
+      height = 200;
+      onload: ((event: Event) => void) | null = null;
+      onerror: ((event: Event) => void) | null = null;
+      private currentSrc = '';
+      constructor() { latestImage = this; }
+      set src(value: string) {
+        this.currentSrc = value;
+        if (value) queueMicrotask(() => this.onload?.(new Event('load')));
+      }
+      get src() { return this.currentSrc; }
+    }
+
+    vi.stubGlobal('Image', FakeImage as unknown as typeof Image);
+    try {
+      const svg = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>'], {
+        type: 'image/svg+xml',
+      });
+      const loaded = await loadImageSource(svg);
+      expect(revokeSpy).toHaveBeenCalledTimes(1);
+      loaded.dispose();
+      expect(latestImage?.src).toBe('');
+
+      // A decoded image rejected by the pixel safety limit must also release its source.
+      FakeImage.prototype.naturalWidth = 10_000;
+      FakeImage.prototype.naturalHeight = 10_000;
+      await expect(loadImageSource(svg)).rejects.toThrow(/40 megapixels|exceed|dimensions/i);
+      expect(latestImage?.src).toBe('');
+      expect(revokeSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.stubGlobal('Image', originalImage);
+      revokeSpy.mockRestore();
+    }
   });
 
   it('strictly sanitizes malicious SVG scripts, event handlers, and javascript: URIs', () => {
