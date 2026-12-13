@@ -2,6 +2,16 @@ import Papa from 'papaparse';
 
 export const ADVANCED_CSV_MAX_BYTES = 50 * 1024 * 1024;
 export const ADVANCED_CSV_MAX_ROWS = 100_000;
+export const ADVANCED_CSV_MAX_CELLS = 1_000_000;
+export const ADVANCED_CSV_MAX_COLUMNS = 500;
+
+/** Returns the maximum data rows that fit the CSV cell budget at the detected width. */
+export function getAdvancedCsvRowLimit(columnCount: number): number {
+  if (!Number.isInteger(columnCount) || columnCount < 1 || columnCount > ADVANCED_CSV_MAX_COLUMNS) {
+    throw new Error(`CSV files must contain between 1 and ${ADVANCED_CSV_MAX_COLUMNS} columns.`);
+  }
+  return Math.min(ADVANCED_CSV_MAX_ROWS, Math.floor(ADVANCED_CSV_MAX_CELLS / columnCount));
+}
 export const ADVANCED_CSV_PREVIEW_ROWS = 2_000;
 export const ADVANCED_EXCEL_MAX_SHEETS = 20;
 export const ADVANCED_EXCEL_MAX_CELLS = 1_000_000;

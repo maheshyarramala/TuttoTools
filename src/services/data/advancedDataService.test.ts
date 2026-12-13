@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanDataset, exportDatasetCsv, filterDataset, findDuplicateRows, limitAdvancedExcelRange, normalizeDataset, protectSpreadsheetCell } from './advancedDataService';
+import { cleanDataset, exportDatasetCsv, filterDataset, findDuplicateRows, getAdvancedCsvRowLimit, limitAdvancedExcelRange, normalizeDataset, protectSpreadsheetCell } from './advancedDataService';
 
 const dataset = normalizeDataset([
   ['Name', 'Amount'],
@@ -10,6 +10,15 @@ const dataset = normalizeDataset([
 ]);
 
 describe('Advanced Data Studio dataset operations', () => {
+  it('limits CSV row retention by both the row cap and total cell budget', () => {
+    expect(getAdvancedCsvRowLimit(10)).toBe(100_000);
+    expect(getAdvancedCsvRowLimit(500)).toBe(2_000);
+  });
+
+  it('rejects CSV widths outside the supported range before retaining rows', () => {
+    expect(() => getAdvancedCsvRowLimit(501)).toThrow(/between 1 and 500 columns/i);
+    expect(() => getAdvancedCsvRowLimit(0)).toThrow(/between 1 and 500 columns/i);
+  });
   it('bounds Excel worksheet dimensions to the remaining workbook cell budget', () => {
     const bounded = limitAdvancedExcelRange({ s: { r: 0, c: 0 }, e: { r: 99_999, c: 999 } }, 250_000);
     expect(bounded.range).toEqual({ s: { r: 0, c: 0 }, e: { r: 499, c: 499 } });

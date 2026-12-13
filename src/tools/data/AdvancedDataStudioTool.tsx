@@ -6,6 +6,9 @@ import { DataTablePreview } from '../../components/data/DataTablePreview';
 import {
   ADVANCED_CSV_MAX_BYTES,
   ADVANCED_CSV_MAX_ROWS,
+  ADVANCED_CSV_MAX_COLUMNS,
+  ADVANCED_CSV_MAX_CELLS,
+  getAdvancedCsvRowLimit,
   ADVANCED_EXCEL_MAX_CELLS,
   ADVANCED_EXCEL_MAX_SHEETS,
   limitAdvancedExcelRange,
@@ -161,21 +164,50 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
     setBusy(true);
     try {
       if (file.size > ADVANCED_CSV_MAX_BYTES) throw new Error('This CSV exceeds the 50 MB safety limit. Split it into smaller files.');
-      const parsed = await new Promise<string[][]>((resolve, reject) => {
+      const parsed = await new Promise<{ rows: string[][]; truncated: boolean }>((resolve, reject) => {
         const retained: string[][] = [];
+        let maxDataRows = ADVANCED_CSV_MAX_ROWS;
+        let retainedCells = 0;
+        let truncated = false;
+        let validationError: Error | null = null;
         Papa.parse<string[]>(file, {
           worker: true,
           skipEmptyLines: 'greedy',
           dynamicTyping: false,
           step: (result, parser) => {
-            retained.push(result.data);
-            if (retained.length >= ADVANCED_CSV_MAX_ROWS + 2) parser.abort();
+            const row = result.data;
+            if (row.length > ADVANCED_CSV_MAX_COLUMNS) {
+              validationError = new Error(`This CSV has more than ${ADVANCED_CSV_MAX_COLUMNS} columns in a row. Split or simplify the file and try again.`);
+              parser.abort();
+              return;
+            }
+            if (retained.length === 0) {
+              if (row.length === 0) {
+                validationError = new Error('No columns were detected in this file.');
+                parser.abort();
+                return;
+              }
+              maxDataRows = getAdvancedCsvRowLimit(row.length);
+            } else if (retained.length - 1 >= maxDataRows || retainedCells + row.length > ADVANCED_CSV_MAX_CELLS) {
+              truncated = true;
+              parser.abort();
+              return;
+            }
+            retained.push(row);
+            retainedCells += row.length;
           },
-          complete: () => resolve(retained),
+          complete: () => {
+            if (validationError) reject(validationError);
+            else resolve({ rows: retained, truncated });
+          },
           error: (err) => reject(err),
         });
       });
-      const next = normalizeDataset(parsed, ADVANCED_CSV_MAX_ROWS);
+      const next = normalizeDataset(parsed.rows, ADVANCED_CSV_MAX_ROWS);
+      if (parsed.truncated) {
+        next.truncated = true;
+        setNotice(`Preview limited to ${next.rows.length.toLocaleString()} rows / ${ADVANCED_CSV_MAX_CELLS.toLocaleString()} cells to protect browser memory. Use a smaller file to work with the complete dataset.`);
+      }
       if (!next.headers.length) throw new Error('No columns were detected in this file.');
       setDataset(next);
       setFileName(file.name);
