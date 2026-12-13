@@ -6,6 +6,7 @@ import {
   exportPdfStudioDocument,
   extractPdfText,
   inspectPdfStudioFormFields,
+  parsePdfPageSelection,
 } from '../services/pdf/pdfStudioService';
 import { validateFiles } from '../services/fileValidationService';
 
@@ -36,6 +37,18 @@ async function createStudioPdf(): Promise<Uint8Array> {
 }
 
 describe('Advanced PDF Studio services', () => {
+  it('parses page numbers and inclusive ranges, preserving order and removing duplicates', () => {
+    expect(parsePdfPageSelection('3, 1-2, 2, 5-6', 8)).toEqual([3, 1, 2, 5, 6]);
+    expect(parsePdfPageSelection(' 4 ', 4)).toEqual([4]);
+  });
+
+  it('rejects malformed, reversed, out-of-bounds and excessive page selections', () => {
+    expect(() => parsePdfPageSelection('', 5)).toThrow(/enter at least one/i);
+    expect(() => parsePdfPageSelection('1, two', 5)).toThrow(/page numbers and ranges/i);
+    expect(() => parsePdfPageSelection('4-2', 5)).toThrow(/invalid/i);
+    expect(() => parsePdfPageSelection('1-6', 5)).toThrow(/invalid/i);
+    expect(() => parsePdfPageSelection('1-501', 501)).toThrow(/up to 500/i);
+  });
   it('detects AcroForm fields and exports a new multipage copy with metadata, form values, crop and page annotations', async () => {
     const source = await createStudioPdf();
     const fields = await inspectPdfStudioFormFields(source);

@@ -1,6 +1,8 @@
 import {
   AlertCircle,
   Archive,
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
   Clock,
   Download,
@@ -36,6 +38,7 @@ export interface BatchQueuePanelProps {
   onRetryItem: (id: string) => void;
   onRetryFailed: () => void;
   onRemoveItem: (id: string) => void;
+  onMoveItem?: (id: string, direction: -1 | 1) => void;
   onClearAll: () => void;
   onDownloadItem: (id: string) => void;
   onDownloadAllZip: () => void;
@@ -55,6 +58,7 @@ export function BatchQueuePanel({
   onRetryItem,
   onRetryFailed,
   onRemoveItem,
+  onMoveItem,
   onClearAll,
   onDownloadItem,
   onDownloadAllZip,
@@ -189,7 +193,7 @@ export function BatchQueuePanel({
       {/* Per-File Table */}
       <div className="max-h-80 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800">
         <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-          {items.map((item) => (
+          {items.map((item, index) => (
             <li
               key={item.id}
               className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-xs"
@@ -223,6 +227,12 @@ export function BatchQueuePanel({
               </div>
 
               <div className="flex items-center gap-1.5">
+                {onMoveItem && (
+                  <div className="flex items-center">
+                    <button type="button" disabled={isRunning || index === 0} onClick={() => onMoveItem(item.id, -1)} aria-label={"Move " + item.fileItem.name + " up"} className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800"><ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                    <button type="button" disabled={isRunning || index === items.length - 1} onClick={() => onMoveItem(item.id, 1)} aria-label={"Move " + item.fileItem.name + " down"} className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800"><ArrowDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                  </div>
+                )}
                 {item.status === 'processing' && (
                   <span className="font-mono text-[11px] font-semibold text-indigo-700 tabular-nums dark:text-indigo-300">
                     {item.progressPercent}%

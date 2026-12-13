@@ -504,6 +504,25 @@ export async function exportPdfStudioDocument(
   return output;
 }
 
+export function parsePdfPageSelection(input: string, totalPages: number): number[] {
+  if (!Number.isInteger(totalPages) || totalPages < 1) throw new Error('This PDF does not contain any pages.');
+  if (!input.trim()) throw new Error('Enter at least one page number or range.');
+  const selected: number[] = [];
+  const seen = new Set<number>();
+  for (const raw of input.split(',')) {
+    const part = raw.trim();
+    const pieces = part.split('-').map((value) => value.trim());
+    if (pieces.length > 2 || pieces.some((value) => !/^[0-9]+$/.test(value))) throw new Error('Use page numbers and ranges such as 1-3, 5, 8-9.');
+    const start = Number(pieces[0]);
+    const end = Number(pieces[1] ?? pieces[0]);
+    if (start < 1 || end < start || end > totalPages) throw new Error('Page range "' + part + '" is invalid. Choose pages from 1 to ' + totalPages + '.');
+    for (let page = start; page <= end; page += 1) {
+      if (!seen.has(page)) { seen.add(page); selected.push(page); if (selected.length > 500) throw new Error('You can extract up to 500 pages at a time.'); }
+    }
+  }
+  return selected;
+}
+
 export async function extractPdfStudioPageRange(
   bytes: Uint8Array | ArrayBuffer,
   pageNumbers: number[],

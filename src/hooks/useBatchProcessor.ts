@@ -57,6 +57,17 @@ export interface UseBatchProcessorOptions<TConfig = Record<string, unknown>> {
   zipFileName?: string;
 }
 
+export function reorderBatchQueueItems(items: BatchQueueItem[], itemId: string, direction: -1 | 1): BatchQueueItem[] {
+  const index = items.findIndex((item) => item.id === itemId);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= items.length) return items;
+  const next = [...items];
+  const moved = next.splice(index, 1)[0];
+  if (!moved) return items;
+  next.splice(target, 0, moved);
+  return next;
+}
+
 export function deduplicateBatchFileName(rawName: string, usedNames: Set<string>): string {
   const safe = sanitizeFilename(rawName, 'toolora-output');
   const lower = safe.toLowerCase();
@@ -157,6 +168,10 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
     },
     [validation],
   );
+
+  const moveItem = useCallback((id: string, direction: -1 | 1) => {
+    setItems((prev) => reorderBatchQueueItems(prev, id, direction));
+  }, []);
 
   const removeItem = useCallback((id: string) => {
     setItems((prev) => {
@@ -465,6 +480,7 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
     batchError,
     summary,
     addFiles,
+    moveItem,
     removeItem,
     clearAll,
     runQueue,
