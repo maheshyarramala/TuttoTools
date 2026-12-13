@@ -18,6 +18,7 @@ import { DataTablePreview } from '../../components/data/DataTablePreview';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import {
   countFormulaTriggerCells,
+  CSV_MAX_FILE_SIZE_BYTES,
   createCsvBlob,
   formatDelimiterLabel,
   parseCsvText,
@@ -66,6 +67,12 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
     nextHasHeader: boolean = hasHeaderRow,
   ) => {
     setErrorMessage(null);
+    // File uploads are validated before reading, but pasted text bypasses that
+    // path. Guard here as well so every entry route has the same memory ceiling.
+    if (rawText.length > CSV_MAX_FILE_SIZE_BYTES) {
+      setErrorMessage('This CSV text is too large for safe browser editing (25 MB limit). Split it into smaller files and try again.');
+      return;
+    }
     const parsed = parseCsvText(rawText, {
       delimiter: nextDelimiter,
       hasHeaderRow: nextHasHeader,
@@ -340,6 +347,7 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
                 <textarea
                   id="csv-paste-input"
                   rows={6}
+                  maxLength={CSV_MAX_FILE_SIZE_BYTES}
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder={'id,name,email\n001,Aarav Patel,aarav@example.com'}
