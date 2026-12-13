@@ -2041,7 +2041,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
   const scaledH = Math.round(canvasHeight * stageScale);
 
   return (
-    <div className="mx-auto max-w-[1600px] px-3 py-5 sm:px-5 lg:px-6">
+    <div className="toolora-photo-editor mx-auto max-w-[1600px] px-3 py-5 sm:px-5 lg:px-6">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl dark:text-white">
