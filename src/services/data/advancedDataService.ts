@@ -3,6 +3,37 @@ import Papa from 'papaparse';
 export const ADVANCED_CSV_MAX_BYTES = 50 * 1024 * 1024;
 export const ADVANCED_CSV_MAX_ROWS = 100_000;
 export const ADVANCED_CSV_PREVIEW_ROWS = 2_000;
+export const ADVANCED_EXCEL_MAX_SHEETS = 20;
+export const ADVANCED_EXCEL_MAX_CELLS = 1_000_000;
+export const ADVANCED_EXCEL_MAX_COLUMNS = 500;
+
+export interface BoundedExcelRange {
+  range: { s: { r: number; c: number }; e: { r: number; c: number } };
+  truncatedRows: number;
+  truncatedColumns: number;
+  retainedCells: number;
+}
+
+/** Bounds the rectangular area retained from each Excel sheet to a shared workbook cell budget. */
+export function limitAdvancedExcelRange(
+  source: { s: { r: number; c: number }; e: { r: number; c: number } },
+  remainingCells: number,
+): BoundedExcelRange {
+  const totalRows = Math.max(0, source.e.r - source.s.r + 1);
+  const totalColumns = Math.max(0, source.e.c - source.s.c + 1);
+  const budget = Math.max(0, Math.floor(remainingCells));
+  const columns = budget > 0 ? Math.min(totalColumns, ADVANCED_EXCEL_MAX_COLUMNS, budget) : 0;
+  const rows = columns > 0 ? Math.min(totalRows, Math.floor(budget / columns)) : 0;
+  return {
+    range: {
+      s: { r: source.s.r, c: source.s.c },
+      e: { r: source.s.r + rows - 1, c: source.s.c + columns - 1 },
+    },
+    truncatedRows: Math.max(0, totalRows - rows),
+    truncatedColumns: Math.max(0, totalColumns - columns),
+    retainedCells: rows * columns,
+  };
+}
 
 export interface AdvancedDataset {
   headers: string[];

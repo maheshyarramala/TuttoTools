@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { getPdfPageSize } from './pdfJsService';
+import { getPdfPageSize, renderPdfPageToCanvas } from './pdfJsService';
 
 describe('PDF.js page resource lifecycle', () => {
   it('cleans up the temporary page proxy after reading its dimensions', async () => {
@@ -23,6 +23,25 @@ describe('PDF.js page resource lifecycle', () => {
     } as unknown as PDFDocumentProxy;
 
     await expect(getPdfPageSize(doc, 1)).rejects.toThrow('viewport failed');
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+  it('rejects oversized PDF page renders before allocating a canvas backing buffer', async () => {
+    const cleanup = vi.fn();
+    const render = vi.fn();
+    const canvas = { width: 0, height: 0, getContext: vi.fn() } as unknown as HTMLCanvasElement;
+    const doc = {
+      getPage: vi.fn().mockResolvedValue({
+        rotate: 0,
+        getViewport: vi.fn(() => ({ width: 9000, height: 9000 })),
+        render,
+        cleanup,
+      }),
+    } as unknown as PDFDocumentProxy;
+
+    await expect(renderPdfPageToCanvas(doc, 1, canvas, 1)).rejects.toThrow(/too large to render safely/i);
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
+    expect(render).not.toHaveBeenCalled();
     expect(cleanup).toHaveBeenCalledTimes(1);
   });
 });

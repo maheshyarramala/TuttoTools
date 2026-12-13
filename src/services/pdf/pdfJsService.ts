@@ -3,6 +3,7 @@
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import pdfjsWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { validateOutputDimensions } from '../image/imageValidation';
 
 let workerConfigured = false;
 
@@ -104,13 +105,22 @@ export async function renderPdfPageToCanvas(
   try {
     const totalRotation = (page.rotate + rotationOffset + 360) % 360;
     const viewport = page.getViewport({ scale, rotation: totalRotation });
+    const width = Math.max(1, Math.floor(viewport.width));
+    const height = Math.max(1, Math.floor(viewport.height));
+    const dimensionCheck = validateOutputDimensions(width, height);
+    if (!dimensionCheck.valid) {
+      throw new Error(
+        `PDF page ${pageNumber} is too large to render safely: ${dimensionCheck.error} Reduce the render scale or export fewer pages.`,
+      );
+    }
+
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Could not acquire 2D canvas context for PDF rendering.');
     }
 
-    canvas.width = Math.max(1, Math.floor(viewport.width));
-    canvas.height = Math.max(1, Math.floor(viewport.height));
+    canvas.width = width;
+    canvas.height = height;
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);

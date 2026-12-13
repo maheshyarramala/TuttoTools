@@ -6,6 +6,9 @@ import { DataTablePreview } from '../../components/data/DataTablePreview';
 import {
   ADVANCED_CSV_MAX_BYTES,
   ADVANCED_CSV_MAX_ROWS,
+  ADVANCED_EXCEL_MAX_CELLS,
+  ADVANCED_EXCEL_MAX_SHEETS,
+  limitAdvancedExcelRange,
   addComputedColumn,
   applyMultiFiltersAndSort,
   cleanDataset,
@@ -197,23 +200,58 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
       if (file.size > ADVANCED_CSV_MAX_BYTES) throw new Error('Workbook exceeds the 50 MB safety limit.');
       const bytes = await file.arrayBuffer();
       const workbook = XLSX.read(bytes, { type: 'array', bookVBA: false, cellFormula: true, cellHTML: false, cellNF: true });
-      const report = workbook.SheetNames.map((name) => {
+      let remainingCells = ADVANCED_EXCEL_MAX_CELLS;
+      const selectedSheetNames = workbook.SheetNames.slice(0, ADVANCED_EXCEL_MAX_SHEETS);
+      const report = selectedSheetNames.map((name) => {
         const sheet = workbook.Sheets[name];
-        const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: '' });
-        const formulas = Object.entries(sheet).flatMap(([cell, value]) => {
-          if (!value || typeof value !== 'object' || cell.startsWith('!')) return [];
-          const typed = value as XLSX.CellObject;
-          if (!typed.f && !typed.z) return [];
-          return [{ cell, formula: String(typed.f ?? ''), value: String(typed.v ?? ''), numFmt: String(typed.z ?? 'General') }];
-        });
-        return { name, rows, formulas };
+        const sourceRange = sheet?.['!ref'] ? XLSX.utils.decode_range(sheet['!ref']) : null;
+        if (!sourceRange || remainingCells <= 0) {
+          return { name, rows: [] as unknown[][], formulas: [] as Array<{ cell: string; formula: string; value: string; numFmt: string }>, truncatedRows: 0, truncatedColumns: 0 };
+        }
+        const bounded = limitAdvancedExcelRange(sourceRange, remainingCells);
+        remainingCells -= bounded.retainedCells;
+        const rows = bounded.retainedCells > 0
+          ? XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+              header: 1,
+              raw: false,
+              defval: '',
+              range: bounded.range,
+            })
+          : [];
+        const formulas: Array<{ cell: string; formula: string; value: string; numFmt: string }> = [];
+        for (let row = bounded.range.s.r; row <= bounded.range.e.r; row += 1) {
+          for (let column = bounded.range.s.c; column <= bounded.range.e.c; column += 1) {
+            const cell = XLSX.utils.encode_cell({ r: row, c: column });
+            const value = sheet[cell] as XLSX.CellObject | undefined;
+            if (!value || (!value.f && !value.z)) continue;
+            formulas.push({
+              cell,
+              formula: String(value.f ?? ''),
+              value: String(value.v ?? ''),
+              numFmt: String(value.z ?? 'General'),
+            });
+          }
+        }
+        return {
+          name,
+          rows,
+          formulas,
+          truncatedRows: bounded.truncatedRows,
+          truncatedColumns: bounded.truncatedColumns,
+        };
       });
       setExcelSheets(report);
-      setExcelSummary(
-        report
-          .map((sheet) => `${sheet.name}: ${sheet.rows.length} rows · ${sheet.formulas.filter((f) => f.formula).length} formulas · ${sheet.formulas.length} formatted/formula cells`)
-          .join('\n'),
-      );
+      const excelSummaryLines = report.map((sheet) => {
+        const truncation = sheet.truncatedRows || sheet.truncatedColumns
+          ? ` · limited for browser memory (omitted ${sheet.truncatedRows.toLocaleString()} rows, ${sheet.truncatedColumns} columns)`
+          : '';
+        return `${sheet.name}: ${sheet.rows.length} rows · ${sheet.formulas.filter((f) => f.formula).length} formulas · ${sheet.formulas.length} formatted/formula cells${truncation}`;
+      });
+      if (workbook.SheetNames.length > ADVANCED_EXCEL_MAX_SHEETS) {
+        excelSummaryLines.push(`Only the first ${ADVANCED_EXCEL_MAX_SHEETS} worksheets are shown.`);
+      }
+      excelSummaryLines.push(`Workbook preview is capped at ${ADVANCED_EXCEL_MAX_CELLS.toLocaleString()} cells total to protect browser memory.`);
+      setExcelSummary(excelSummaryLines.join('\n'));
       const first = report[0];
       if (first) {
         const normalized = normalizeDataset(first.rows);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanDataset, exportDatasetCsv, filterDataset, findDuplicateRows, normalizeDataset, protectSpreadsheetCell } from './advancedDataService';
+import { cleanDataset, exportDatasetCsv, filterDataset, findDuplicateRows, limitAdvancedExcelRange, normalizeDataset, protectSpreadsheetCell } from './advancedDataService';
 
 const dataset = normalizeDataset([
   ['Name', 'Amount'],
@@ -10,6 +10,20 @@ const dataset = normalizeDataset([
 ]);
 
 describe('Advanced Data Studio dataset operations', () => {
+  it('bounds Excel worksheet dimensions to the remaining workbook cell budget', () => {
+    const bounded = limitAdvancedExcelRange({ s: { r: 0, c: 0 }, e: { r: 99_999, c: 999 } }, 250_000);
+    expect(bounded.range).toEqual({ s: { r: 0, c: 0 }, e: { r: 499, c: 499 } });
+    expect(bounded.retainedCells).toBe(250_000);
+    expect(bounded.truncatedRows).toBe(99_500);
+    expect(bounded.truncatedColumns).toBe(500);
+  });
+
+  it('returns an empty retained range when the workbook cell budget is exhausted', () => {
+    const bounded = limitAdvancedExcelRange({ s: { r: 4, c: 2 }, e: { r: 9, c: 5 } }, 0);
+    expect(bounded.retainedCells).toBe(0);
+    expect(bounded.truncatedRows).toBe(6);
+    expect(bounded.truncatedColumns).toBe(4);
+  });
   it('profiles and removes exact duplicate rows without removing the first copy', () => {
     const duplicates = findDuplicateRows(dataset);
     expect(duplicates.duplicateIndexes).toEqual([2]);
