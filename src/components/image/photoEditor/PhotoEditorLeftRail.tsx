@@ -55,7 +55,7 @@ export const PhotoEditorLeftRail: React.FC<PhotoEditorLeftRailProps> = ({
             aria-pressed={isActive}
             title={`${item.label} (${item.shortcut})`}
             onClick={() => onSelectTool(item.id)}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors ${
               isActive
                 ? 'border-blue-500 bg-blue-600 text-white shadow-xs dark:border-blue-400 dark:bg-blue-500'
                 : 'border-transparent text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
@@ -73,7 +73,7 @@ export const PhotoEditorLeftRail: React.FC<PhotoEditorLeftRailProps> = ({
         aria-label="Add adjustment layer"
         title="Add non-destructive Adjustment Layer"
         onClick={onAddAdjustmentLayer}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
       </button>
