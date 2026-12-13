@@ -208,3 +208,95 @@
 }
 
 
+
+
+/* Mobile-first navigation and viewport ergonomics */
+@layer components {
+  .toolora-mobile-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.125rem;
+    padding: 0.4rem 0.35rem max(0.4rem, env(safe-area-inset-bottom));
+    border-top: 1px solid rgb(226 232 240 / 0.9);
+    background: rgb(255 255 255 / 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .dark .toolora-mobile-nav {
+    border-top-color: rgb(51 65 85 / 0.9);
+    background: rgb(11 17 32 / 0.96);
+  }
+
+  .toolora-mobile-nav-item {
+    display: flex;
+    min-width: 0;
+    min-height: 3.25rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border: 0;
+    border-radius: 0.75rem;
+    color: #64748b;
+    background: transparent;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .toolora-mobile-nav-item.is-active {
+    color: #4338ca;
+    background: #eef2ff;
+  }
+
+  .dark .toolora-mobile-nav-item {
+    color: #94a3b8;
+  }
+
+  .dark .toolora-mobile-nav-item.is-active {
+    color: #c7d2fe;
+    background: rgb(49 46 129 / 0.35);
+  }
+
+  .toolora-mobile-nav-item:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 5.5rem;
+  }
+
+  body {
+    padding-bottom: calc(4.45rem + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust: 100%;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 380px) {
+  .toolora-mobile-nav {
+    padding-inline: 0.2rem;
+  }
+
+  .toolora-mobile-nav-item {
+    font-size: 0.6rem;
+  }
+}
