@@ -55,7 +55,7 @@ export function CategoriesPage() {
                     <ToolIcon name={category.iconName} className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
-                    {tools.length} tools · {category.plannedPhase}
+                    {tools.length} tools · All live
                   </span>
                 </div>
 

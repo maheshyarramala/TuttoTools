@@ -90,7 +90,7 @@ const HOME_FAQS = [
   {
     question: 'Will Toolora work on phones and tablets?',
     answer:
-      'Yes. Every page, navigation menu, search flow, and planned tool workspace is built mobile-first with accessible contrast and touch-friendly controls.',
+      'Yes. Every page, navigation menu, search flow, and tool workspace is built mobile-first with accessible contrast and touch-friendly controls.',
   },
 ];
 
@@ -397,7 +397,7 @@ export function HomePage() {
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 tabular-nums dark:border-slate-800/80 dark:text-slate-400">
                     <span>
-                      {count} tools · {category.plannedPhase}
+                      {count} tools · All live
                     </span>
                     <ArrowRight
                       className="h-3.5 w-3.5 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400"

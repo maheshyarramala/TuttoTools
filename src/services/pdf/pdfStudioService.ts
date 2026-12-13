@@ -1,8 +1,11 @@
 import {
   degrees,
+  PDFArray,
   PDFCheckBox,
   PDFDocument,
   PDFDropdown,
+  PDFHexString,
+  PDFName,
   PDFOptionList,
   PDFRadioGroup,
   PDFTextField,
@@ -234,14 +237,55 @@ function hexToRgbColor(hex: string | undefined, fallback = rgb(0.25, 0.28, 0.35)
   return rgb(r, g, b);
 }
 
-function toAsciiWinAnsiSafe(input: string): string {
+function normalizeCommonSymbolsToWinAnsi(input: string): string {
   return input
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/\u2013|\u2014/g, '-')
     .replace(/\u2026/g, '...')
+    .replace(/\u20B9/g, 'Rs.')
+    .replace(/\u20AC/g, 'EUR ')
+    .replace(/\u2022/g, '-')
+    .replace(/\u2122/g, '(TM)');
+}
+
+function toAsciiWinAnsiSafe(input: string): string {
+  return normalizeCommonSymbolsToWinAnsi(input)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ')
     .trim();
+}
+
+function toAsciiWinAnsiMultiline(input: string): string {
+  return input
+    .split(/\r?\n/)
+    .map((line) => toAsciiWinAnsiSafe(line))
+    .join('\n')
+    .trim();
+}
+
+export function analyzeOcrPdfUnicodeCompatibility(
+  ocrPages: Array<{ pageNumber: number; text: string }>,
+): { hasNonLatinText: boolean; nonLatinCharCount: number } {
+  let nonLatinCharCount = 0;
+  for (const entry of ocrPages) {
+    const normalized = normalizeCommonSymbolsToWinAnsi(entry.text)
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '');
+    for (let i = 0; i < normalized.length; i += 1) {
+      const code = normalized.charCodeAt(i);
+      const isControlWhitespace = code === 0x09 || code === 0x0a || code === 0x0d;
+      const isWinAnsiRange = (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff);
+      if (!isControlWhitespace && !isWinAnsiRange) {
+        nonLatinCharCount += 1;
+      }
+    }
+  }
+  return {
+    hasNonLatinText: nonLatinCharCount > 0,
+    nonLatinCharCount,
+  };
 }
 
 async function loadEditablePdf(bytes: Uint8Array | ArrayBuffer): Promise<PDFDocument> {
@@ -369,68 +413,104 @@ export async function exportPdfStudioDocument(
   const sourceDoc = await loadEditablePdf(bytes);
 
   const hasCustomPagePlan = Array.isArray(options.pagePlan) && options.pagePlan.length > 0;
-  let document = sourceDoc;
-
-  if (hasCustomPagePlan && options.pagePlan) {
-    // Preserve AcroForms when page order is unmodified and no blank/duplicate/external pages exist
-    const isIdentityPlan =
-      options.pagePlan.length === sourceDoc.getPageCount() &&
+  const isIdentityPlan =
+    !hasCustomPagePlan ||
+    !options.pagePlan ||
+    (options.pagePlan.length === sourceDoc.getPageCount() &&
       options.pagePlan.every(
         (item, index) =>
           item.kind === 'source' &&
           item.sourcePageNumber === index + 1 &&
           ((item.rotationDelta ?? 0) % 360) === 0,
-      );
+      ));
 
-    if (!isIdentityPlan) {
-      const rebuilt = await PDFDocument.create();
-      const loadedExternals = new Map<string, PDFDocument>();
-
-      for (const planItem of options.pagePlan) {
-        throwIfAborted(signal);
-        if (planItem.kind === 'blank') {
-          rebuilt.addPage([
-            Math.max(72, Math.min(4000, planItem.width || 595)),
-            Math.max(72, Math.min(4000, planItem.height || 842)),
-          ]);
-        } else if (planItem.kind === 'external') {
-          let extDoc = loadedExternals.get(planItem.externalDocId);
-          if (!extDoc) {
-            const rawExt = options.externalDocuments?.[planItem.externalDocId];
-            if (!rawExt) {
-              throw new Error(`Inserted PDF "${planItem.externalDocName}" is no longer available in memory.`);
+  // Apply form values on sourceDoc BEFORE any page rebuild so filled values survive
+  // page reordering, rotation, duplication, deletion, or external page insertion.
+  const hasFormValues = Boolean(options.formValues && Object.keys(options.formValues).length > 0);
+  if (hasFormValues || options.flattenForm) {
+    try {
+      const form = sourceDoc.getForm();
+      if (options.formValues) {
+        for (const [name, value] of Object.entries(options.formValues)) {
+          throwIfAborted(signal);
+          try {
+            const field = form.getField(name);
+            if (field instanceof PDFTextField) {
+              field.setText(value);
+            } else if (field instanceof PDFCheckBox) {
+              if (value === 'true') field.check();
+              else field.uncheck();
+            } else if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
+              if (value) field.select(value);
+              else field.clear();
+            } else if (field instanceof PDFRadioGroup) {
+              if (value) field.select(value);
             }
-            extDoc = await loadEditablePdf(rawExt);
-            loadedExternals.set(planItem.externalDocId, extDoc);
+          } catch {
+            // Ignore fields removed or absent in modified documents
           }
-          const extIndex = planItem.sourcePageNumber - 1;
-          if (extIndex < 0 || extIndex >= extDoc.getPageCount()) {
-            throw new Error(
-              `Page ${planItem.sourcePageNumber} does not exist in "${planItem.externalDocName}".`,
-            );
-          }
-          const [copied] = await rebuilt.copyPages(extDoc, [extIndex]);
-          const delta = ((planItem.rotationDelta ?? 0) % 360 + 360) % 360;
-          if (delta !== 0) {
-            copied.setRotation(degrees((copied.getRotation().angle + delta) % 360));
-          }
-          rebuilt.addPage(copied);
-        } else {
-          const sourceIndex = planItem.sourcePageNumber - 1;
-          if (sourceIndex < 0 || sourceIndex >= sourceDoc.getPageCount()) {
-            throw new Error(`Source page ${planItem.sourcePageNumber} does not exist.`);
-          }
-          const [copied] = await rebuilt.copyPages(sourceDoc, [sourceIndex]);
-          const delta = ((planItem.rotationDelta ?? 0) % 360 + 360) % 360;
-          if (delta !== 0) {
-            const currentAngle = copied.getRotation().angle;
-            copied.setRotation(degrees((currentAngle + delta) % 360));
-          }
-          rebuilt.addPage(copied);
         }
       }
-      document = rebuilt;
+      // When rebuilding pages into a new document, pdf-lib copyPages drops interactive
+      // AcroForm widgets unless appearances are flattened onto the page streams first.
+      if (options.flattenForm || (!isIdentityPlan && hasFormValues)) {
+        form.flatten();
+      }
+    } catch {
+      // Ignore documents without an AcroForm dictionary
     }
+  }
+
+  let document = sourceDoc;
+
+  if (hasCustomPagePlan && options.pagePlan && !isIdentityPlan) {
+    const rebuilt = await PDFDocument.create();
+    const loadedExternals = new Map<string, PDFDocument>();
+
+    for (const planItem of options.pagePlan) {
+      throwIfAborted(signal);
+      if (planItem.kind === 'blank') {
+        rebuilt.addPage([
+          Math.max(72, Math.min(4000, planItem.width || 595)),
+          Math.max(72, Math.min(4000, planItem.height || 842)),
+        ]);
+      } else if (planItem.kind === 'external') {
+        let extDoc = loadedExternals.get(planItem.externalDocId);
+        if (!extDoc) {
+          const rawExt = options.externalDocuments?.[planItem.externalDocId];
+          if (!rawExt) {
+            throw new Error(`Inserted PDF "${planItem.externalDocName}" is no longer available in memory.`);
+          }
+          extDoc = await loadEditablePdf(rawExt);
+          loadedExternals.set(planItem.externalDocId, extDoc);
+        }
+        const extIndex = planItem.sourcePageNumber - 1;
+        if (extIndex < 0 || extIndex >= extDoc.getPageCount()) {
+          throw new Error(
+            `Page ${planItem.sourcePageNumber} does not exist in "${planItem.externalDocName}".`,
+          );
+        }
+        const [copied] = await rebuilt.copyPages(extDoc, [extIndex]);
+        const delta = ((planItem.rotationDelta ?? 0) % 360 + 360) % 360;
+        if (delta !== 0) {
+          copied.setRotation(degrees((copied.getRotation().angle + delta) % 360));
+        }
+        rebuilt.addPage(copied);
+      } else {
+        const sourceIndex = planItem.sourcePageNumber - 1;
+        if (sourceIndex < 0 || sourceIndex >= sourceDoc.getPageCount()) {
+          throw new Error(`Source page ${planItem.sourcePageNumber} does not exist.`);
+        }
+        const [copied] = await rebuilt.copyPages(sourceDoc, [sourceIndex]);
+        const delta = ((planItem.rotationDelta ?? 0) % 360 + 360) % 360;
+        if (delta !== 0) {
+          const currentAngle = copied.getRotation().angle;
+          copied.setRotation(degrees((currentAngle + delta) % 360));
+        }
+        rebuilt.addPage(copied);
+      }
+    }
+    document = rebuilt;
   }
 
   const pages = document.getPages();
@@ -454,32 +534,6 @@ export async function exportPdfStudioDocument(
     }
     if (metadata.creator !== undefined) document.setCreator(metadata.creator);
     if (metadata.producer !== undefined) document.setProducer(metadata.producer);
-  }
-
-  if (options.formValues && Object.keys(options.formValues).length > 0 && document === sourceDoc) {
-    const form = document.getForm();
-    for (const [name, value] of Object.entries(options.formValues)) {
-      throwIfAborted(signal);
-      try {
-        const field = form.getField(name);
-        if (field instanceof PDFTextField) {
-          field.setText(value);
-        } else if (field instanceof PDFCheckBox) {
-          if (value === 'true') field.check();
-          else field.uncheck();
-        } else if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
-          if (value) field.select(value);
-          else field.clear();
-        } else if (field instanceof PDFRadioGroup) {
-          if (value) field.select(value);
-        }
-      } catch {
-        // Ignore fields removed or absent in modified documents
-      }
-    }
-    if (options.flattenForm) {
-      form.flatten();
-    }
   }
 
   if (options.crop) {
@@ -789,6 +843,40 @@ export function reorderPagePlan(
   const [moved] = next.splice(fromIndex, 1);
   next.splice(toIndex, 0, moved);
   return next;
+}
+
+/**
+ * Remaps 1-based visual page numbers on annotations and sticky notes so they stay
+ * attached to their logical page whenever the page plan is reordered, deleted,
+ * duplicated, or has blank/external pages inserted.
+ */
+export function remapPageNumbersForPlanChange<T extends { pageNumber: number }>(
+  prevPlan: PdfStudioPagePlanItem[],
+  nextPlan: PdfStudioPagePlanItem[],
+  items: T[],
+): T[] {
+  if (items.length === 0) return items;
+  const nextIndexById = new Map<string, number>();
+  nextPlan.forEach((planItem, idx) => {
+    nextIndexById.set(planItem.id, idx + 1);
+  });
+
+  const remapped: T[] = [];
+  for (const item of items) {
+    const prevPlanItem = prevPlan[item.pageNumber - 1];
+    if (!prevPlanItem) continue;
+    const newPageNumber = nextIndexById.get(prevPlanItem.id);
+    if (newPageNumber === undefined) {
+      // Page was deleted from the plan
+      continue;
+    }
+    if (newPageNumber === item.pageNumber) {
+      remapped.push(item);
+    } else {
+      remapped.push({ ...item, pageNumber: newPageNumber });
+    }
+  }
+  return remapped;
 }
 
 export function rotatePagePlanItems(
@@ -1150,36 +1238,75 @@ export async function createSearchablePdfFromOcr(
   const document = await loadEditablePdf(bytes);
   const font = await document.embedFont(StandardFonts.Helvetica);
   const pages = document.getPages();
+  const unicodeCheck = analyzeOcrPdfUnicodeCompatibility(ocrPages);
 
   for (const entry of ocrPages) {
     throwIfAborted(signal);
     const page = pages[entry.pageNumber - 1];
     if (!page) continue;
-    const clean = toAsciiWinAnsiSafe(entry.text);
-    if (!clean) continue;
 
-    const { width, height } = page.getSize();
-    const lines = clean.split(/\r?\n/).flatMap((line) => {
-      const trimmed = line.trim();
-      if (!trimmed) return [];
-      return trimmed.match(/.{1,95}(\s|$)/g)?.map((chunk) => chunk.trim()).filter(Boolean) ?? [trimmed];
-    });
-
-    const fontSize = 9;
-    const step = Math.max(9, Math.min(13, (height - 40) / Math.max(1, lines.length)));
-    let y = height - 28;
-    for (const line of lines) {
-      if (y < 16) break;
-      page.drawText(line, {
-        x: 20,
-        y,
-        size: fontSize,
-        font,
-        color: rgb(0, 0, 0),
-        opacity: 0.001,
-        maxWidth: Math.max(100, width - 40),
+    // 1. Embed WinAnsi-compatible invisible selectable text layer preserving line breaks
+    const clean = toAsciiWinAnsiMultiline(entry.text);
+    if (clean) {
+      const { width, height } = page.getSize();
+      const lines = clean.split(/\r?\n/).flatMap((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return [];
+        return trimmed.match(/.{1,95}(\s|$)/g)?.map((chunk) => chunk.trim()).filter(Boolean) ?? [trimmed];
       });
-      y -= step;
+
+      const fontSize = 9;
+      const step = Math.max(9, Math.min(13, (height - 40) / Math.max(1, lines.length)));
+      let y = height - 28;
+      for (const line of lines) {
+        if (y < 16) break;
+        page.drawText(line, {
+          x: 20,
+          y,
+          size: fontSize,
+          font,
+          color: rgb(0, 0, 0),
+          opacity: 0.001,
+          maxWidth: Math.max(100, width - 40),
+        });
+        y -= step;
+      }
+    }
+
+    // 2. For non-Latin scripts (e.g. Hindi, Japanese, Telugu, CJK, Arabic), preserve the full
+    // unmodified UTF-16BE Unicode OCR text as a searchable PDF page Text annotation so viewers
+    // can search and copy it without Type-1 WinAnsi character loss.
+    if (unicodeCheck.hasNonLatinText && entry.text.trim()) {
+      const annotDict = document.context.obj({
+        Type: PDFName.of('Annot'),
+        Subtype: PDFName.of('Text'),
+        Rect: [0, 0, 1, 1],
+        Contents: PDFHexString.fromText(entry.text.trim()),
+        T: PDFHexString.fromText(`OCR Page ${entry.pageNumber}`),
+        F: 2, // Hidden flag so it does not clutter visual layout while remaining searchable/accessible
+      });
+      const annotRef = document.context.register(annotDict);
+      const existingAnnots = page.node.lookup(PDFName.of('Annots'));
+      if (existingAnnots instanceof PDFArray) {
+        existingAnnots.push(annotRef);
+      } else {
+        page.node.set(PDFName.of('Annots'), document.context.obj([annotRef]));
+      }
+    }
+  }
+
+  // 3. Also attach the full UTF-8 OCR transcript when non-Latin characters are present
+  if (unicodeCheck.hasNonLatinText) {
+    const fullUtf8Transcript = ocrPages
+      .filter((entry) => entry.text.trim())
+      .map((entry) => `--- Page ${entry.pageNumber} ---\n${entry.text.trim()}`)
+      .join('\n\n');
+    if (fullUtf8Transcript) {
+      const encodedBytes = Uint8Array.from(new TextEncoder().encode(fullUtf8Transcript));
+      await document.attach(encodedBytes, 'ocr-text-utf8.txt', {
+        mimeType: 'text/plain; charset=utf-8',
+        description: 'Full UTF-8 OCR recognized text (preserves non-Latin scripts)',
+      });
     }
   }
 

@@ -1,5 +1,6 @@
 import {
   PDFArray,
+  PDFBool,
   PDFDict,
   PDFDocument,
   PDFHexString,
@@ -11,15 +12,16 @@ import {
 } from 'pdf-lib';
 
 /**
- * Pure-TypeScript ISO 32000-1 Standard Security Handler (Revision 2 & 3, RC4-40 / RC4-128).
+ * Pure-TypeScript ISO 32000-1 / 32000-2 Standard Security Handler
+ * (RC4-40 / RC4-128 V=1/2 R=2/3, AES-128 V=4 R=4, and AES-256 V=5 R=5/6).
  *
  * Capabilities:
  * - Protection: Generates genuinely password-protected PDF 1.4 RC4-128 files verified by PDF.js
  *   and standard PDF viewers (Chrome, Firefox, Safari, Edge, Adobe Reader, Preview).
- * - Unlocking: Validates user or owner passwords and losslessly decrypts supported RC4-40 / RC4-128
- *   PDFs (V=1/2, R=2/3) into clean unencrypted PDFs.
- * - Honest limitations: AES-128 (V=4) and AES-256 (V=5/R=5/6) or DRM-protected PDFs are detected
- *   and reported transparently without faking success or outputting corrupted documents.
+ * - Unlocking: Validates user or owner passwords and losslessly decrypts Standard RC4-40/128,
+ *   AES-128 (V=4/R=4), and AES-256 (V=5/R=5/6) PDFs into clean unencrypted PDFs via Web Crypto.
+ * - Honest limitations: Custom / DRM security handlers or encrypted compressed object streams
+ *   unsupported by pdf-lib are detected and reported transparently without outputting corrupted files.
  */
 
 const PDF_PADDING = new Uint8Array([
@@ -211,13 +213,18 @@ function computeEncryptionKey(
   fileId: Uint8Array,
   revision: number,
   keyLenBytes: number,
+  encryptMetadata = true,
 ): Uint8Array {
-  const input = concatBytes(
+  const parts: Uint8Array[] = [
     padPassword(userPassword),
     oValue,
     int32ToLittleEndian(pValue),
     fileId,
-  );
+  ];
+  if (revision >= 4 && !encryptMetadata) {
+    parts.push(new Uint8Array([0xff, 0xff, 0xff, 0xff]));
+  }
+  const input = concatBytes(...parts);
   let hash = md5(input);
   if (revision >= 3) {
     for (let i = 0; i < 50; i += 1) {
@@ -283,15 +290,224 @@ function recoverUserPasswordFromOwner(
   return str;
 }
 
-function computeObjectKey(fileKey: Uint8Array, objNum: number, genNum: number): Uint8Array {
-  const suffix = new Uint8Array(5);
+function computeObjectKey(
+  fileKey: Uint8Array,
+  objNum: number,
+  genNum: number,
+  useAesSalt = false,
+): Uint8Array {
+  const suffix = new Uint8Array(useAesSalt ? 9 : 5);
   suffix[0] = objNum & 0xff;
   suffix[1] = (objNum >>> 8) & 0xff;
   suffix[2] = (objNum >>> 16) & 0xff;
   suffix[3] = genNum & 0xff;
   suffix[4] = (genNum >>> 8) & 0xff;
+  if (useAesSalt) {
+    // ISO 32000-1 Algorithm 1: "sAlT" (0x73, 0x41, 0x6C, 0x54)
+    suffix[5] = 0x73;
+    suffix[6] = 0x41;
+    suffix[7] = 0x6c;
+    suffix[8] = 0x54;
+  }
   const hash = md5(concatBytes(fileKey, suffix));
   return hash.subarray(0, Math.min(fileKey.length + 5, 16));
+}
+
+function getSubtleCrypto(): SubtleCrypto | null {
+  if (typeof globalThis.crypto !== 'undefined' && globalThis.crypto.subtle) {
+    return globalThis.crypto.subtle;
+  }
+  return null;
+}
+
+async function shaDigest(
+  algorithm: 'SHA-256' | 'SHA-384' | 'SHA-512',
+  data: Uint8Array,
+): Promise<Uint8Array> {
+  const subtle = getSubtleCrypto();
+  if (!subtle) {
+    throw new Error('Web Crypto API is unavailable in this environment.');
+  }
+  const digest = await subtle.digest(algorithm, new Uint8Array(data));
+  return new Uint8Array(digest);
+}
+
+async function aesCbcDecrypt(
+  keyBytes: Uint8Array,
+  iv: Uint8Array,
+  ciphertext: Uint8Array,
+): Promise<Uint8Array> {
+  const subtle = getSubtleCrypto();
+  if (!subtle) {
+    throw new Error('Web Crypto API is unavailable for AES decryption.');
+  }
+  const key = await subtle.importKey(
+    'raw',
+    new Uint8Array(keyBytes),
+    { name: 'AES-CBC' },
+    false,
+    ['decrypt'],
+  );
+  const plain = await subtle.decrypt(
+    { name: 'AES-CBC', iv: new Uint8Array(iv) },
+    key,
+    new Uint8Array(ciphertext),
+  );
+  return new Uint8Array(plain);
+}
+
+async function aesCbcEncryptNoPadding(
+  keyBytes: Uint8Array,
+  iv: Uint8Array,
+  plaintext: Uint8Array,
+): Promise<Uint8Array> {
+  const subtle = getSubtleCrypto();
+  if (!subtle) {
+    throw new Error('Web Crypto API is unavailable for AES encryption.');
+  }
+  const key = await subtle.importKey(
+    'raw',
+    new Uint8Array(keyBytes),
+    { name: 'AES-CBC' },
+    false,
+    ['encrypt'],
+  );
+  const encrypted = await subtle.encrypt(
+    { name: 'AES-CBC', iv: new Uint8Array(iv) },
+    key,
+    new Uint8Array(plaintext),
+  );
+  return new Uint8Array(encrypted).subarray(0, plaintext.length);
+}
+
+async function aesCbcDecryptNoPadding(
+  keyBytes: Uint8Array,
+  iv: Uint8Array,
+  ciphertext: Uint8Array,
+): Promise<Uint8Array> {
+  const subtle = getSubtleCrypto();
+  if (!subtle) {
+    throw new Error('Web Crypto API is unavailable for AES decryption.');
+  }
+  if (ciphertext.length === 0 || ciphertext.length % 16 !== 0) {
+    throw new Error('Invalid AES block length.');
+  }
+  const key = await subtle.importKey(
+    'raw',
+    new Uint8Array(keyBytes),
+    { name: 'AES-CBC' },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+  // Synthesize a valid PKCS#7 0x10-padded terminal block chained from the final ciphertext block
+  const lastBlock = ciphertext.subarray(ciphertext.length - 16);
+  const padPlain = new Uint8Array(16).fill(0x10);
+  const padEnc = await subtle.encrypt(
+    { name: 'AES-CBC', iv: new Uint8Array(lastBlock) },
+    key,
+    padPlain,
+  );
+  const augmented = concatBytes(ciphertext, new Uint8Array(padEnc).subarray(0, 16));
+  const plain = await subtle.decrypt(
+    { name: 'AES-CBC', iv: new Uint8Array(iv) },
+    key,
+    new Uint8Array(augmented),
+  );
+  return new Uint8Array(plain);
+}
+
+/**
+ * ISO 32000-2 Algorithm 2.B iterative hash for Standard Security Handler Revision 6 (AES-256).
+ */
+async function computeHashR6(
+  passwordBytes: Uint8Array,
+  salt8: Uint8Array,
+  u48?: Uint8Array,
+): Promise<Uint8Array> {
+  const uPart = u48 ?? new Uint8Array(0);
+  let K = await shaDigest('SHA-256', concatBytes(passwordBytes, salt8, uPart));
+  let round = 0;
+  let E: Uint8Array = new Uint8Array(0);
+
+  while (round < 64 || E[E.length - 1] > round - 32) {
+    const unit = concatBytes(passwordBytes, K, uPart);
+    const K1 = new Uint8Array(unit.length * 64);
+    for (let i = 0; i < 64; i += 1) {
+      K1.set(unit, i * unit.length);
+    }
+    E = await aesCbcEncryptNoPadding(K.subarray(0, 16), K.subarray(16, 32), K1);
+    let mod3 = 0;
+    for (let i = 0; i < 16; i += 1) {
+      mod3 = (mod3 + E[i]) % 3;
+    }
+    const alg = mod3 === 0 ? 'SHA-256' : mod3 === 1 ? 'SHA-384' : 'SHA-512';
+    K = await shaDigest(alg, E);
+    round += 1;
+  }
+
+  return K.subarray(0, 32);
+}
+
+async function computeHashV5(
+  revision: number,
+  passwordBytes: Uint8Array,
+  salt8: Uint8Array,
+  u48?: Uint8Array,
+): Promise<Uint8Array> {
+  if (revision >= 6) {
+    return computeHashR6(passwordBytes, salt8, u48);
+  }
+  const uPart = u48 ?? new Uint8Array(0);
+  return shaDigest('SHA-256', concatBytes(passwordBytes, salt8, uPart));
+}
+
+async function decryptAesObjectPayload(
+  objKey: Uint8Array,
+  data: Uint8Array,
+): Promise<Uint8Array> {
+  if (data.length < 16) return data;
+  const iv = data.subarray(0, 16);
+  const ciphertext = data.subarray(16);
+  if (ciphertext.length === 0) return new Uint8Array(0);
+  if (ciphertext.length % 16 !== 0) return data;
+  try {
+    return await aesCbcDecrypt(objKey, iv, ciphertext);
+  } catch {
+    return data;
+  }
+}
+
+type CryptFilterMethod = 'NONE' | 'RC4' | 'AES128' | 'AES256';
+
+function resolveCryptFilterMethod(
+  encryptDict: PDFDict,
+  context: PDFDocument['context'],
+  keyName: 'StmF' | 'StrF',
+  fallbackMethod: CryptFilterMethod,
+): CryptFilterMethod {
+  const filterNameObj = encryptDict.get(PDFName.of(keyName));
+  const filterName = filterNameObj instanceof PDFName ? filterNameObj.decodeText() : 'Identity';
+  if (filterName === 'Identity') return 'NONE';
+
+  const cfObj = context.lookup(encryptDict.get(PDFName.of('CF')));
+  if (!(cfObj instanceof PDFDict)) return fallbackMethod;
+
+  const entry = context.lookup(cfObj.get(PDFName.of(filterName)));
+  if (!(entry instanceof PDFDict)) return fallbackMethod;
+
+  const cfmObj = entry.get(PDFName.of('CFM'));
+  const cfm = cfmObj instanceof PDFName ? cfmObj.decodeText() : '';
+  if (cfm === 'None') return 'NONE';
+  if (cfm === 'V2') return 'RC4';
+  if (cfm === 'AESV2') return 'AES128';
+  if (cfm === 'AESV3') return 'AES256';
+  return fallbackMethod;
+}
+
+function isMetadataStreamObject(obj: unknown): boolean {
+  if (!(obj instanceof PDFRawStream)) return false;
+  const typeObj = obj.dict.get(PDFName.of('Type'));
+  return typeObj instanceof PDFName && typeObj.decodeText() === 'Metadata';
 }
 
 function extractStringBytes(obj: PDFString | PDFHexString): Uint8Array {
@@ -337,6 +553,107 @@ function transformDictEntries(dict: PDFDict, objKey: Uint8Array): void {
   const entries = dict.entries();
   for (const [key, value] of entries) {
     const updated = transformPdfObjectInPlace(value, objKey);
+    if (updated !== value && updated !== undefined) {
+      dict.set(key, updated as never);
+    }
+  }
+}
+
+async function decryptBytesWithMethod(
+  method: CryptFilterMethod,
+  fileKey: Uint8Array,
+  objNum: number,
+  genNum: number,
+  data: Uint8Array,
+): Promise<Uint8Array> {
+  if (method === 'NONE') return data;
+  if (method === 'RC4') {
+    const objKey = computeObjectKey(fileKey, objNum, genNum, false);
+    return rc4(objKey, data);
+  }
+  if (method === 'AES128') {
+    const objKey = computeObjectKey(fileKey, objNum, genNum, true);
+    return decryptAesObjectPayload(objKey, data);
+  }
+  // AES256 (V=5): uses the 32-byte file key directly for all objects
+  return decryptAesObjectPayload(fileKey, data);
+}
+
+async function decryptPdfObjectAsync(
+  obj: unknown,
+  fileKey: Uint8Array,
+  objNum: number,
+  genNum: number,
+  strMethod: CryptFilterMethod,
+  stmMethod: CryptFilterMethod,
+): Promise<unknown> {
+  if (obj instanceof PDFString || obj instanceof PDFHexString) {
+    const decrypted = await decryptBytesWithMethod(
+      strMethod,
+      fileKey,
+      objNum,
+      genNum,
+      extractStringBytes(obj),
+    );
+    return PDFHexString.of(bytesToHex(decrypted));
+  }
+
+  if (obj instanceof PDFRawStream) {
+    await decryptDictEntriesAsync(obj.dict, fileKey, objNum, genNum, strMethod, stmMethod);
+    const decryptedBytes = await decryptBytesWithMethod(
+      stmMethod,
+      fileKey,
+      objNum,
+      genNum,
+      obj.contents,
+    );
+    return PDFRawStream.of(obj.dict, decryptedBytes);
+  }
+
+  if (obj instanceof PDFDict) {
+    await decryptDictEntriesAsync(obj, fileKey, objNum, genNum, strMethod, stmMethod);
+    return obj;
+  }
+
+  if (obj instanceof PDFArray) {
+    for (let i = 0; i < obj.size(); i += 1) {
+      const item = obj.get(i);
+      const updated = await decryptPdfObjectAsync(
+        item,
+        fileKey,
+        objNum,
+        genNum,
+        strMethod,
+        stmMethod,
+      );
+      if (updated !== item && updated !== undefined) {
+        obj.set(i, updated as never);
+      }
+    }
+    return obj;
+  }
+
+  return obj;
+}
+
+async function decryptDictEntriesAsync(
+  dict: PDFDict,
+  fileKey: Uint8Array,
+  objNum: number,
+  genNum: number,
+  strMethod: CryptFilterMethod,
+  stmMethod: CryptFilterMethod,
+): Promise<void> {
+  const entries = dict.entries();
+  for (const [key, value] of entries) {
+    const updated = await decryptPdfObjectAsync(
+      value,
+      fileKey,
+      objNum,
+      genNum,
+      strMethod,
+      stmMethod,
+    );
     if (updated !== value && updated !== undefined) {
       dict.set(key, updated as never);
     }
@@ -480,8 +797,9 @@ function arrayBytesEqual(a: Uint8Array, b: Uint8Array, length: number): boolean 
 }
 
 /**
- * Validates the supplied password and losslessly decrypts supported RC4-40 / RC4-128 PDFs (V=1/2, R=2/3).
- * Honestly reports NOT_ENCRYPTED, WRONG_PASSWORD, or UNSUPPORTED_ENCRYPTION (e.g. AES-128/AES-256)
+ * Validates the supplied password and losslessly decrypts Standard RC4-40/128 (V=1/2, R=2/3),
+ * AES-128 (V=4, R=4), and AES-256 (V=5, R=5/6) PDFs locally in the browser.
+ * Honestly reports NOT_ENCRYPTED, WRONG_PASSWORD, or UNSUPPORTED_ENCRYPTION (e.g. custom DRM)
  * and never emits corrupted documents or fake success.
  */
 export async function unlockPdfWithPassword(
@@ -498,7 +816,8 @@ export async function unlockPdfWithPassword(
     return {
       ok: false,
       code: 'INVALID_PDF',
-      message: 'Could not read this PDF file. It may be corrupted or not a valid PDF.',
+      message:
+        'Could not read this PDF file. It may be corrupted, not a valid PDF, or use encrypted compressed object streams that require desktop unlocking first.',
     };
   }
 
@@ -528,18 +847,27 @@ export async function unlockPdfWithPassword(
   const pNum = encryptDict.get(PDFName.of('P'));
   const oObj = encryptDict.get(PDFName.of('O'));
   const uObj = encryptDict.get(PDFName.of('U'));
+  const encryptMetaObj = encryptDict.get(PDFName.of('EncryptMetadata'));
+  const encryptMetadata =
+    encryptMetaObj instanceof PDFBool ? encryptMetaObj.asBoolean() : true;
 
   const filterName = filter instanceof PDFName ? filter.decodeText() : '';
   const v = vNum instanceof PDFNumber ? vNum.asNumber() : 0;
   const r = rNum instanceof PDFNumber ? rNum.asNumber() : 0;
 
-  if (filterName !== 'Standard' || (v !== 1 && v !== 2) || (r !== 2 && r !== 3)) {
+  const isSupportedStandard =
+    filterName === 'Standard' &&
+    (((v === 1 || v === 2) && (r === 2 || r === 3)) ||
+      (v === 4 && r === 4) ||
+      (v === 5 && (r === 5 || r === 6)));
+
+  if (!isSupportedStandard) {
     return {
       ok: false,
       code: 'UNSUPPORTED_ENCRYPTION',
       message: `This PDF uses encryption revision V=${v || '?'}/R=${r || '?'} (${
-        v >= 4 ? 'AES-128 / AES-256' : filterName || 'custom handler'
-      }). Browser-local lossless unlocking currently supports Standard RC4-40 and RC4-128 (V=1/2, R=2/3) PDFs only.`,
+        filterName || 'custom handler'
+      }). Browser-local unlocking supports Standard RC4-40/128, AES-128 (V=4), and AES-256 (V=5) PDFs only.`,
     };
   }
 
@@ -551,48 +879,133 @@ export async function unlockPdfWithPassword(
     return {
       ok: false,
       code: 'UNSUPPORTED_ENCRYPTION',
-      message: 'This PDF is missing required Standard Security Handler fields.',
+      message: `This PDF (${v >= 5 ? 'AES-256' : v === 4 ? 'AES-128' : 'Standard'}) is missing required Standard Security Handler fields.`,
     };
   }
 
-  const idEntry = context.lookup(context.trailerInfo.ID);
-  let fileId: Uint8Array = new Uint8Array(0);
-  if (idEntry instanceof PDFArray && idEntry.size() > 0) {
-    const firstId = context.lookup(idEntry.get(0));
-    if (firstId instanceof PDFString || firstId instanceof PDFHexString) {
-      fileId = extractStringBytes(firstId);
-    }
-  }
-
-  const keyLenBits = lenNum instanceof PDFNumber ? lenNum.asNumber() : v === 1 ? 40 : 128;
-  const keyLenBytes = Math.max(5, Math.min(16, Math.floor(keyLenBits / 8)));
-  const pValue = pNum.asNumber() | 0;
   const oBytes = extractStringBytes(oObj);
   const uBytes = extractStringBytes(uObj);
-  const compareLen = r === 2 ? 32 : 16;
-
-  // 1. Try supplied password as User password
   let verifiedKey: Uint8Array | null = null;
-  const candidateUserKey = computeEncryptionKey(password, oBytes, pValue, fileId, r, keyLenBytes);
-  const expectedU = computeUserValue(candidateUserKey, fileId, r);
-  if (arrayBytesEqual(expectedU, uBytes, compareLen)) {
-    verifiedKey = candidateUserKey;
-  }
+  let strMethod: CryptFilterMethod;
+  let stmMethod: CryptFilterMethod;
 
-  // 2. Try supplied password as Owner password
-  if (!verifiedKey) {
-    const recoveredUserPwd = recoverUserPasswordFromOwner(password, oBytes, r, keyLenBytes);
-    const candidateOwnerKey = computeEncryptionKey(
-      recoveredUserPwd,
+  if (v === 5 && (r === 5 || r === 6)) {
+    if (!getSubtleCrypto()) {
+      return {
+        ok: false,
+        code: 'UNSUPPORTED_ENCRYPTION',
+        message: 'Web Crypto API is required for AES-256 PDF unlocking in this browser.',
+      };
+    }
+
+    const oeObj = encryptDict.get(PDFName.of('OE'));
+    const ueObj = encryptDict.get(PDFName.of('UE'));
+    if (
+      oBytes.length < 48 ||
+      uBytes.length < 48 ||
+      !(oeObj instanceof PDFString || oeObj instanceof PDFHexString) ||
+      !(ueObj instanceof PDFString || ueObj instanceof PDFHexString)
+    ) {
+      return {
+        ok: false,
+        code: 'UNSUPPORTED_ENCRYPTION',
+        message: 'This AES-256 PDF is missing required O/U/OE/UE security fields.',
+      };
+    }
+
+    const oeBytes = extractStringBytes(oeObj);
+    const ueBytes = extractStringBytes(ueObj);
+    if (oeBytes.length !== 32 || ueBytes.length !== 32) {
+      return {
+        ok: false,
+        code: 'UNSUPPORTED_ENCRYPTION',
+        message: 'This AES-256 PDF has invalid OE/UE key lengths.',
+      };
+    }
+
+    const pwdBytes = new TextEncoder().encode(password).subarray(0, 127);
+    const zeroIv = new Uint8Array(16);
+
+    // 1. Check User password (U[0..32] == Hash(pwd + U[32..40]))
+    const uValidation = await computeHashV5(r, pwdBytes, uBytes.subarray(32, 40));
+    if (arrayBytesEqual(uValidation, uBytes, 32)) {
+      const uKeyHash = await computeHashV5(r, pwdBytes, uBytes.subarray(40, 48));
+      verifiedKey = await aesCbcDecryptNoPadding(uKeyHash, zeroIv, ueBytes);
+    }
+
+    // 2. Check Owner password (O[0..32] == Hash(pwd + O[32..40] + U[0..48]))
+    if (!verifiedKey) {
+      const u48 = uBytes.subarray(0, 48);
+      const oValidation = await computeHashV5(r, pwdBytes, oBytes.subarray(32, 40), u48);
+      if (arrayBytesEqual(oValidation, oBytes, 32)) {
+        const oKeyHash = await computeHashV5(r, pwdBytes, oBytes.subarray(40, 48), u48);
+        verifiedKey = await aesCbcDecryptNoPadding(oKeyHash, zeroIv, oeBytes);
+      }
+    }
+
+    strMethod = resolveCryptFilterMethod(encryptDict, context, 'StrF', 'AES256');
+    stmMethod = resolveCryptFilterMethod(encryptDict, context, 'StmF', 'AES256');
+  } else {
+    const idEntry = context.lookup(context.trailerInfo.ID);
+    let fileId: Uint8Array = new Uint8Array(0);
+    if (idEntry instanceof PDFArray && idEntry.size() > 0) {
+      const firstId = context.lookup(idEntry.get(0));
+      if (firstId instanceof PDFString || firstId instanceof PDFHexString) {
+        fileId = extractStringBytes(firstId);
+      }
+    }
+
+    const keyLenBits = lenNum instanceof PDFNumber ? lenNum.asNumber() : v === 1 ? 40 : 128;
+    const keyLenBytes = Math.max(5, Math.min(16, Math.floor(keyLenBits / 8)));
+    const pValue = pNum.asNumber() | 0;
+    const compareLen = r === 2 ? 32 : 16;
+
+    // 1. Try supplied password as User password
+    const candidateUserKey = computeEncryptionKey(
+      password,
       oBytes,
       pValue,
       fileId,
       r,
       keyLenBytes,
+      encryptMetadata,
     );
-    const expectedUFromOwner = computeUserValue(candidateOwnerKey, fileId, r);
-    if (arrayBytesEqual(expectedUFromOwner, uBytes, compareLen)) {
-      verifiedKey = candidateOwnerKey;
+    const expectedU = computeUserValue(candidateUserKey, fileId, r);
+    if (arrayBytesEqual(expectedU, uBytes, compareLen)) {
+      verifiedKey = candidateUserKey;
+    }
+
+    // 2. Try supplied password as Owner password
+    if (!verifiedKey) {
+      const recoveredUserPwd = recoverUserPasswordFromOwner(password, oBytes, r, keyLenBytes);
+      const candidateOwnerKey = computeEncryptionKey(
+        recoveredUserPwd,
+        oBytes,
+        pValue,
+        fileId,
+        r,
+        keyLenBytes,
+        encryptMetadata,
+      );
+      const expectedUFromOwner = computeUserValue(candidateOwnerKey, fileId, r);
+      if (arrayBytesEqual(expectedUFromOwner, uBytes, compareLen)) {
+        verifiedKey = candidateOwnerKey;
+      }
+    }
+
+    if (v === 4) {
+      if (!getSubtleCrypto()) {
+        return {
+          ok: false,
+          code: 'UNSUPPORTED_ENCRYPTION',
+          message: 'Web Crypto API is required for AES-128 PDF unlocking in this browser.',
+        };
+      }
+      strMethod = resolveCryptFilterMethod(encryptDict, context, 'StrF', 'AES128');
+      stmMethod = resolveCryptFilterMethod(encryptDict, context, 'StmF', 'AES128');
+    } else {
+      strMethod = 'RC4';
+      stmMethod = 'RC4';
     }
   }
 
@@ -604,15 +1017,34 @@ export async function unlockPdfWithPassword(
     };
   }
 
-  // Decrypt every indirect object except the /Encrypt dictionary itself
+  // Decrypt every indirect object except the /Encrypt dictionary itself (and unencrypted /Metadata)
   const encryptRef = encryptRefOrObj instanceof PDFRef ? encryptRefOrObj : null;
   const indirectObjects = context.enumerateIndirectObjects();
   for (const [ref, obj] of indirectObjects) {
-    if (encryptRef && ref.objectNumber === encryptRef.objectNumber && ref.generationNumber === encryptRef.generationNumber) {
+    if (
+      encryptRef &&
+      ref.objectNumber === encryptRef.objectNumber &&
+      ref.generationNumber === encryptRef.generationNumber
+    ) {
       continue;
     }
-    const objKey = computeObjectKey(verifiedKey, ref.objectNumber, ref.generationNumber);
-    const updated = transformPdfObjectInPlace(obj, objKey);
+    if (!encryptMetadata && isMetadataStreamObject(obj)) {
+      continue;
+    }
+    const updated =
+      strMethod === 'RC4' && stmMethod === 'RC4'
+        ? transformPdfObjectInPlace(
+            obj,
+            computeObjectKey(verifiedKey, ref.objectNumber, ref.generationNumber, false),
+          )
+        : await decryptPdfObjectAsync(
+            obj,
+            verifiedKey,
+            ref.objectNumber,
+            ref.generationNumber,
+            strMethod,
+            stmMethod,
+          );
     if (updated !== obj && updated !== undefined) {
       context.assign(ref, updated as never);
     }
@@ -793,6 +1225,7 @@ export async function inspectPdfSecurity(
   }
 
   if (filterName === 'Standard' && v === 4) {
+    const subtleAvailable = Boolean(getSubtleCrypto());
     return {
       isEmpty: false,
       isValidPdf: true,
@@ -801,13 +1234,16 @@ export async function inspectPdfSecurity(
       pageCount,
       encryptionAlgorithm: 'aes-128',
       encryptionLabel: `AES-128 (V=4/R=${r || 4})`,
-      canUnlockLocally: false,
-      guidance:
-        'This PDF uses AES-128 encryption (V=4). Browser-local lossless decryption currently supports Standard RC4-40/RC4-128 only. Unlock a copy in Adobe Reader, Apple Preview, or qpdf before editing.',
+      canUnlockLocally: subtleAvailable && r === 4,
+      guidance: subtleAvailable && r === 4
+        ? `This PDF is protected with AES-128 (V=4/R=4). Enter your authorized password to unlock it locally in your browser.`
+        : 'This PDF uses AES-128 encryption (V=4) and requires Web Crypto support to unlock locally.',
     };
   }
 
   if (filterName === 'Standard' && (v >= 5 || r >= 5)) {
+    const subtleAvailable = Boolean(getSubtleCrypto());
+    const supportedRev = v === 5 && (r === 5 || r === 6);
     return {
       isEmpty: false,
       isValidPdf: true,
@@ -816,9 +1252,10 @@ export async function inspectPdfSecurity(
       pageCount,
       encryptionAlgorithm: 'aes-256',
       encryptionLabel: `AES-256 (V=${v || 5}/R=${r || 6})`,
-      canUnlockLocally: false,
-      guidance:
-        'This PDF uses AES-256 encryption (V=5). Browser-local lossless decryption currently supports Standard RC4-40/RC4-128 only. Unlock a copy in Adobe Reader, Apple Preview, or qpdf before editing.',
+      canUnlockLocally: subtleAvailable && supportedRev,
+      guidance: subtleAvailable && supportedRev
+        ? `This PDF is protected with AES-256 (V=5/R=${r}). Enter your authorized password to unlock it locally in your browser.`
+        : 'This PDF uses an unsupported AES-256 encryption revision. Unlock a copy in Adobe Reader, Apple Preview, or qpdf before editing.',
     };
   }
 

@@ -1,5 +1,6 @@
 const SQLJS_VERSION = '1.13.0';
-const SQLJS_BASE = `https://cdnjs.cloudflare.com/ajax/libs/sql.js/${SQLJS_VERSION}/`;
+const SQLJS_PRIMARY_BASE = `https://cdnjs.cloudflare.com/ajax/libs/sql.js/${SQLJS_VERSION}/`;
+const SQLJS_FALLBACK_BASE = `https://cdn.jsdelivr.net/npm/sql.js@${SQLJS_VERSION}/dist/`;
 
 export type SqliteQueryResult = Array<{
   columns: string[];
@@ -36,16 +37,29 @@ export function quoteSqliteIdentifier(name: string): string {
 const SQLITE_WORKER_SOURCE = `
 let database = null;
 let SQL = null;
-const base = '${SQLJS_BASE}';
+const bases = ['${SQLJS_PRIMARY_BASE}', '${SQLJS_FALLBACK_BASE}'];
+async function loadSqlJs() {
+  let lastErr = null;
+  for (const base of bases) {
+    try {
+      importScripts(base + 'sql-wasm.js');
+      if (typeof self.initSqlJs === 'function') {
+        return await self.initSqlJs({ locateFile: (file) => base + file });
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Failed to load sql.js');
+}
 self.onmessage = async (event) => {
   const { id, type, buffer, sql, maxRows } = event.data || {};
   try {
     if (type === 'open') {
       try {
-        importScripts(base + 'sql-wasm.js');
-        SQL = await self.initSqlJs({ locateFile: (file) => base + file });
+        SQL = await loadSqlJs();
       } catch {
-        throw new Error('Could not load the optional SQLite WebAssembly engine (sql.js). Check your internet connection or content-blocker settings and try again.');
+        throw new Error('Could not load the optional SQLite WebAssembly engine (sql.js) from CDN mirrors. Check your internet connection or content-blocker settings and try again.');
       }
       database = new SQL.Database(new Uint8Array(buffer));
       const found = database.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
@@ -160,6 +174,11 @@ export async function openSqliteReadOnly(file: File): Promise<SqliteSession> {
   if (header !== 'SQLite format 3\u0000') throw new Error('This is not a valid SQLite 3 database file.');
   if (typeof Worker === 'undefined') {
     throw new Error('This browser does not support Web Workers required to inspect SQLite files safely.');
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error(
+      'You appear to be offline. SQLite inspection requires downloading the sql.js WebAssembly runtime once before opening databases.',
+    );
   }
   const workerUrl = URL.createObjectURL(new Blob([SQLITE_WORKER_SOURCE], { type: 'text/javascript' }));
   const worker = new Worker(workerUrl);

@@ -53,6 +53,7 @@ import {
 } from '../../services/pdf/pdfJsService';
 import { estimatePdfCompression } from '../../services/pdf/pdfManipulationService';
 import {
+  analyzeOcrPdfUnicodeCompatibility,
   computeVisualPixelDiff,
   createInitialPagePlan,
   createSearchablePdfFromOcr,
@@ -69,6 +70,7 @@ import {
   optimizePdfStudioBytes,
   parsePdfPageSelection,
   recognizePdfTextDetailed,
+  remapPageNumbersForPlanChange,
   reorderPagePlan,
   rotatePagePlanItems,
   selectPlanIdsByRange,
@@ -667,11 +669,17 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
     }
   };
 
+  const applyPlanTransition = (nextPlan: PdfStudioPagePlanItem[]) => {
+    setPagePlan(nextPlan);
+    setAnnotations((prev) => remapPageNumbersForPlanChange(effectivePlan, nextPlan, prev));
+    setStickyNotes((prev) => remapPageNumbersForPlanChange(effectivePlan, nextPlan, prev));
+  };
+
   const handleReorderPlan = (fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex) return;
     pushHistory();
     const next = reorderPagePlan(effectivePlan, fromIndex, toIndex);
-    setPagePlan(next);
+    applyPlanTransition(next);
     if (safePage - 1 === fromIndex) setActivePage(toIndex + 1);
     setStatusMessage(`Moved page ${fromIndex + 1} to position ${toIndex + 1}.`);
   };
@@ -686,7 +694,8 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
   const handleDuplicatePlanItems = (ids: string[]) => {
     if (ids.length === 0) return;
     pushHistory();
-    setPagePlan(duplicatePagePlanItems(effectivePlan, ids, () => makeId('dup')));
+    const next = duplicatePagePlanItems(effectivePlan, ids, () => makeId('dup'));
+    applyPlanTransition(next);
     setStatusMessage(`Duplicated ${ids.length} page(s).`);
   };
 
@@ -696,7 +705,7 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
     try {
       const next = deletePagePlanItems(effectivePlan, ids);
       pushHistory();
-      setPagePlan(next);
+      applyPlanTransition(next);
       setSelectedPlanIds((prev) => prev.filter((id) => !ids.includes(id)));
       setActivePage((p) => Math.min(p, next.length));
       setStatusMessage(`Removed ${ids.length} page(s) from export plan. Click Undo to restore.`);
@@ -708,7 +717,7 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
   const handleInsertBlankPage = () => {
     pushHistory();
     const next = insertBlankPageInPlan(effectivePlan, safePage - 1, makeId('blank'));
-    setPagePlan(next);
+    applyPlanTransition(next);
     setActivePage(safePage + 1);
     setStatusMessage(`Inserted a blank A4 page after page ${safePage}.`);
   };
@@ -739,7 +748,7 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
         sec.pageCount,
         () => makeId('extpage'),
       );
-      setPagePlan(next);
+      applyPlanTransition(next);
       setActivePage(safePage + 1);
       setStatusMessage(
         `Inserted ${sec.pageCount} page(s) from "${file.name}" after page ${safePage}.`,
@@ -1180,12 +1189,17 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
               text: ocrPages.length === 1 ? ocrText : ocrText.split('\n\n')[idx] ?? entry.text,
             }))
           : [{ pageNumber: safePage, text: ocrText }];
+      const unicodeCheck = analyzeOcrPdfUnicodeCompatibility(pagesPayload);
       const searchable = await createSearchablePdfFromOcr(pdfSource.bytes, pagesPayload);
       downloadBlob(
         new Blob([searchable.slice().buffer], { type: 'application/pdf' }),
         generateOutputFilename(activeFile.name, 'searchable-ocr', '.pdf'),
       );
-      setStatusMessage('Exported searchable PDF with embedded invisible OCR text layer.');
+      setStatusMessage(
+        unicodeCheck.hasNonLatinText
+          ? 'Exported searchable PDF. Non-Latin OCR text was preserved in Unicode page annotations and an embedded UTF-8 attachment (ocr-text-utf8.txt).'
+          : 'Exported searchable PDF with embedded invisible OCR text layer.',
+      );
     } catch (error) {
       setOperationError(messageFromError(error));
     } finally {

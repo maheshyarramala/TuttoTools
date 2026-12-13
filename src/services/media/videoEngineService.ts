@@ -406,11 +406,35 @@ export async function reencodeVideoSegment(
     const shouldIncludeAudio = options.preserveAudio !== false && volumePercent > 0;
     video.playbackRate = speed;
 
-    if (shouldIncludeAudio) {
+    let recorderMimeType = options.format.mimeType;
+    const isExplicitVideoOnlyCodec = (mime: string): boolean => {
+      const match = /codecs=([^;]+)/i.exec(mime);
+      if (!match) return false;
+      const codecs = match[1].toLowerCase();
+      return !/(opus|vorbis|mp4a|aac|mp3|flac)/i.test(codecs);
+    };
+
+    if (shouldIncludeAudio && isExplicitVideoOnlyCodec(recorderMimeType)) {
+      const upgradedCandidate = recorderMimeType.startsWith('video/webm')
+        ? `${recorderMimeType},opus`
+        : recorderMimeType.startsWith('video/mp4')
+          ? `${recorderMimeType},mp4a.40.2`
+          : '';
+      if (upgradedCandidate && isMediaRecorderTypeSupported(upgradedCandidate)) {
+        recorderMimeType = upgradedCandidate;
+      }
+    }
+
+    const formatSupportsAudio = !isExplicitVideoOnlyCodec(recorderMimeType);
+
+    if (shouldIncludeAudio && formatSupportsAudio) {
       const AudioCtx = getAudioContextConstructor();
       if (AudioCtx) {
         try {
           audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            await audioCtx.resume().catch(() => {});
+          }
           const mediaSource = audioCtx.createMediaElementSource(video);
           audioDest = audioCtx.createMediaStreamDestination();
           if (typeof audioCtx.createGain === 'function' && volumePercent !== 100) {
@@ -437,16 +461,37 @@ export async function reencodeVideoSegment(
         video.muted = true;
       }
     } else {
+      if (shouldIncludeAudio && !formatSupportsAudio) {
+        audioNote = `The selected ${options.format.label} codec supports video only; audio was omitted.`;
+      }
       video.muted = true;
     }
 
     combinedStream = new MediaStream(tracks);
     const chunks: Blob[] = [];
-    const recorder = new MediaRecorder(combinedStream, {
-      mimeType: options.format.mimeType,
-      videoBitsPerSecond: options.videoBitsPerSecond,
-      audioBitsPerSecond: audioIncluded ? (options.audioBitsPerSecond ?? 128_000) : undefined,
-    });
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(combinedStream, {
+        mimeType: recorderMimeType,
+        videoBitsPerSecond: options.videoBitsPerSecond,
+        audioBitsPerSecond: audioIncluded ? (options.audioBitsPerSecond ?? 128_000) : undefined,
+      });
+    } catch (recorderErr) {
+      if (!audioIncluded) {
+        throw recorderErr;
+      }
+      // Fallback to video-only stream if MediaRecorder rejects the combined audio+video codec
+      audioDest?.stream.getTracks().forEach((t) => t.stop());
+      audioIncluded = false;
+      video.muted = true;
+      audioNote =
+        'Browser MediaRecorder rejected the audio track for this codec; exported video only.';
+      combinedStream = new MediaStream(canvasStream.getVideoTracks());
+      recorder = new MediaRecorder(combinedStream, {
+        mimeType: options.format.mimeType,
+        videoBitsPerSecond: options.videoBitsPerSecond,
+      });
+    }
 
     const segmentDuration = Math.max(0.1, options.endSec - options.startSec);
 

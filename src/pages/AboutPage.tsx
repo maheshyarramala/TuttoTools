@@ -82,8 +82,8 @@ export function AboutPage() {
             <strong className="font-semibold text-slate-900 dark:text-slate-100">
               Genuine functionality only.
             </strong>{' '}
-            Toolora never presents unfinished tools as working products. Any tool not yet built is
-            transparently marked as Coming Soon along with its planned delivery phase.
+            Every tool listed in Toolora runs real, browser-local processing with verifiable outputs
+            — never placeholder screens, fake progress bars, or unimplemented stubs.
           </p>
           <p>
             <strong className="font-semibold text-slate-900 dark:text-slate-100">

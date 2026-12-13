@@ -35,6 +35,7 @@ import {
 } from '../../services/fileService';
 import { validateFiles } from '../../services/fileValidationService';
 import { decodeAudioFile, encodeWavFromChannels } from '../../services/media/audioEngineService';
+import { runMediaStudioRequest } from '../../services/media/mediaStudioService';
 import {
   detectMediaCapabilities,
   formatMediaTime,
@@ -436,15 +437,38 @@ export default function VideoTrimmerTool({ tool }: ToolWorkspaceProps) {
       setExtractedAudio(null);
     }
     try {
-      const decoded = await decodeAudioFile(files[0].file);
-      const wavBuffer = encodeWavFromChannels(decoded.channelData, decoded.sampleRate, 16);
-      const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+      let blob: Blob;
+      let durationSeconds = metadata?.duration ?? 0;
       const fileName = generateOutputFilename(files[0].name, 'audio', '.wav');
+
+      try {
+        const decoded = await decodeAudioFile(files[0].file);
+        const wavBuffer = encodeWavFromChannels(decoded.channelData, decoded.sampleRate, 16);
+        blob = new Blob([wavBuffer], { type: 'audio/wav' });
+        durationSeconds = decoded.duration;
+      } catch {
+        // Fallback for browsers (e.g. Safari/Firefox) where AudioContext.decodeAudioData
+        // cannot demux raw MP4/MOV/WebM containers directly: demux via Media Studio worker.
+        const workerResult = await runMediaStudioRequest({
+          kind: 'video',
+          operation: 'extract-audio',
+          files: [files[0].file],
+          options: { outputFormat: 'wav' },
+        });
+        const firstOutput = workerResult.outputs[0];
+        if (!firstOutput || firstOutput.buffer.byteLength === 0) {
+          throw new Error(
+            'Could not extract an audio track from this video. The clip may be silent or use an unsupported audio codec.',
+          );
+        }
+        blob = new Blob([firstOutput.buffer], { type: firstOutput.mimeType || 'audio/wav' });
+      }
+
       const previewUrl = urlManager.create(blob);
-      setExtractedAudio({ blob, fileName, durationSeconds: decoded.duration, previewUrl });
+      setExtractedAudio({ blob, fileName, durationSeconds, previewUrl });
       showToast({
         title: 'Audio extracted to WAV',
-        description: `${fileName} (${formatMediaTime(decoded.duration)}, ${formatFileSize(blob.size)}).`,
+        description: `${fileName} (${formatMediaTime(durationSeconds)}, ${formatFileSize(blob.size)}).`,
         variant: 'success',
       });
     } catch (err) {

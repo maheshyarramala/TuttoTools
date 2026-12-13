@@ -281,13 +281,13 @@ describe('Stage 21 — Studio Export, External PDF Insertion, Annotations & Comp
     const aes128Bytes = await createSyntheticEncryptedPdf(4, 4);
     const aes128Info = await inspectPdfSecurity(aes128Bytes);
     expect(aes128Info.encryptionAlgorithm).toBe('aes-128');
-    expect(aes128Info.canUnlockLocally).toBe(false);
+    expect(aes128Info.canUnlockLocally).toBe(true);
     expect(aes128Info.guidance).toMatch(/AES-128/i);
 
     const aes256Bytes = await createSyntheticEncryptedPdf(5, 6);
     const aes256Info = await inspectPdfSecurity(aes256Bytes);
     expect(aes256Info.encryptionAlgorithm).toBe('aes-256');
-    expect(aes256Info.canUnlockLocally).toBe(false);
+    expect(aes256Info.canUnlockLocally).toBe(true);
     expect(aes256Info.guidance).toMatch(/AES-256/i);
 
     // 5. Large 60-page PDF

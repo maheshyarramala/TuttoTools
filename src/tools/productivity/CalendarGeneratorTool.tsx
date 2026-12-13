@@ -13,6 +13,7 @@ import {
 } from '../../services/productivity/productivityService';
 import { downloadBlob } from '../../services/fileService';
 import type { ToolWorkspaceProps } from '../../types/tool';
+import { triggerSafePrint } from '../../utils/print';
 
 type CalendarViewMode = 'month' | 'year';
 
@@ -25,6 +26,7 @@ export const CalendarGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) =>
   const [month, setMonth] = useState(today.month);
   const [weekStart, setWeekStart] = useState<WeekStartDay>('sunday');
   const [showWeekNumbers, setShowWeekNumbers] = useState(false);
+  const [printNotice, setPrintNotice] = useState<string | null>(null);
 
   const weekdayHeaders =
     weekStart === 'monday'
@@ -185,7 +187,10 @@ export const CalendarGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) =>
             )}
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => {
+                const res = triggerSafePrint('Download SVG');
+                setPrintNotice(res.notice ?? null);
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-1.5 transition-colors"
             >
               <Printer className="w-3.5 h-3.5" />
@@ -193,6 +198,15 @@ export const CalendarGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) =>
             </button>
           </div>
         </div>
+
+        {printNotice && (
+          <div
+            role="status"
+            className="print:hidden rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+          >
+            {printNotice}
+          </div>
+        )}
 
         {/* Printable Calendar Sheet */}
         <div className="toolora-print-sheet rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6">

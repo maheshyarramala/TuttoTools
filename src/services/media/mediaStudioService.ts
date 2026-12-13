@@ -140,6 +140,58 @@ export function validateMediaStudioRequest(
   return null;
 }
 
+export interface MediaStudioCapabilities {
+  hasWorker: boolean;
+  hasWebCodecsVideo: boolean;
+  hasWebCodecsAudio: boolean;
+}
+
+export function detectMediaStudioCapabilities(): MediaStudioCapabilities {
+  return {
+    hasWorker: typeof Worker !== 'undefined',
+    hasWebCodecsVideo:
+      typeof VideoDecoder !== 'undefined' && typeof VideoEncoder !== 'undefined',
+    hasWebCodecsAudio:
+      typeof AudioDecoder !== 'undefined' && typeof AudioEncoder !== 'undefined',
+  };
+}
+
+/**
+ * Linearly resamples planar float32 audio frames to adjust playback speed while
+ * keeping the original standard sample rate so WebCodecs / MP3 / Opus / AAC
+ * encoders never receive unsupported sample rates (e.g. 72000 Hz or 96000 Hz).
+ */
+export function resamplePlanarFloat32ForSpeed(
+  planarInput: Float32Array,
+  numberOfChannels: number,
+  numberOfFrames: number,
+  speed: number,
+): { data: Float32Array; numberOfFrames: number } {
+  const safeSpeed = Math.min(2, Math.max(0.5, speed));
+  if (Math.abs(safeSpeed - 1) < 0.001 || numberOfFrames <= 1) {
+    return { data: planarInput, numberOfFrames };
+  }
+
+  const outFrames = Math.max(1, Math.round(numberOfFrames / safeSpeed));
+  const out = new Float32Array(outFrames * numberOfChannels);
+
+  for (let ch = 0; ch < numberOfChannels; ch += 1) {
+    const srcOffset = ch * numberOfFrames;
+    const dstOffset = ch * outFrames;
+    for (let i = 0; i < outFrames; i += 1) {
+      const srcPos = Math.min(numberOfFrames - 1, i * safeSpeed);
+      const idx0 = Math.floor(srcPos);
+      const idx1 = Math.min(numberOfFrames - 1, idx0 + 1);
+      const frac = srcPos - idx0;
+      const s0 = planarInput[srcOffset + idx0];
+      const s1 = planarInput[srcOffset + idx1];
+      out[dstOffset + i] = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+    }
+  }
+
+  return { data: out, numberOfFrames: outFrames };
+}
+
 export async function runMediaStudioRequest(
   request: MediaStudioRequest,
   options: {

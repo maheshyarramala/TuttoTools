@@ -26,10 +26,13 @@ const BINARY_SIGNATURE_EXTENSIONS = new Set([
   '.mp3',
   '.wav',
   '.ogg',
+  '.flac',
+  '.aac',
   '.mp4',
   '.m4a',
   '.mov',
   '.webm',
+  '.mkv',
 ]);
 
 function normalizeExtensions(extensions?: string[]): string[] {
@@ -112,7 +115,7 @@ export async function validateSingleFile(
 
   if (verifySignature && file.size > 0) {
     try {
-      const headerBytes = await readFileHeaderBytes(file, 32);
+      const headerBytes = await readFileHeaderBytes(file, 1024);
       const detected = detectMimeFromSignature(headerBytes);
       detectedFormat = detected?.format ?? null;
 

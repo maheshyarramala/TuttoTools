@@ -9,7 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useRef, type ChangeEvent, type ReactNode } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
   CURRENCY_LIST,
   formatMoneyFromMinor,
@@ -24,6 +24,7 @@ import {
 } from '../../services/business/businessDocTypes';
 import { readFileAsDataUrl } from '../../services/fileService';
 import { validateSingleFile } from '../../services/fileValidationService';
+import { isEmbeddedIframe } from '../../utils/print';
 
 export function CurrencySelect({
   id,
@@ -376,43 +377,63 @@ export function DocumentActionBar({
   busyPdf?: boolean;
   extraActions?: ReactNode;
 }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70 print:hidden">
-      <div className="flex flex-wrap items-center gap-2">
-        {onLoadExample && (
-          <button
-            type="button"
-            onClick={onLoadExample}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300"
-          >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Load Example
-          </button>
-        )}
-        {onReset && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Reset
-          </button>
-        )}
-        {extraActions}
-      </div>
+  const [printNotice, setPrintNotice] = useState<string | null>(null);
 
-      <div className="flex flex-wrap items-center gap-2">
-        {onPrint && (
-          <button
-            type="button"
-            onClick={onPrint}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            Print
-          </button>
-        )}
+  const handlePrintClick = () => {
+    if (!onPrint) return;
+    setPrintNotice(null);
+    try {
+      onPrint();
+      if (isEmbeddedIframe()) {
+        setPrintNotice(
+          'Embedded preview detected. If the print dialog did not open, use Export PDF or open Toolora in a full browser tab.',
+        );
+      }
+    } catch {
+      setPrintNotice(
+        'Direct printing was blocked by this browser or embedded view. Use Export PDF instead or press Ctrl/Cmd + P.',
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-2 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+        <div className="flex flex-wrap items-center gap-2">
+          {onLoadExample && (
+            <button
+              type="button"
+              onClick={onLoadExample}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Load Example
+            </button>
+          )}
+          {onReset && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset
+            </button>
+          )}
+          {extraActions}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {onPrint && (
+            <button
+              type="button"
+              onClick={handlePrintClick}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+              Print
+            </button>
+          )}
         {onExportCsv && (
           <button
             type="button"
@@ -423,16 +444,25 @@ export function DocumentActionBar({
             Export CSV
           </button>
         )}
-        <button
-          type="button"
-          disabled={busyPdf}
-          onClick={onExportPdf}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-        >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          {busyPdf ? 'Generating PDF…' : 'Export PDF'}
-        </button>
+          <button
+            type="button"
+            disabled={busyPdf}
+            onClick={onExportPdf}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            {busyPdf ? 'Generating PDF…' : 'Export PDF'}
+          </button>
+        </div>
       </div>
+      {printNotice && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+        >
+          {printNotice}
+        </div>
+      )}
     </div>
   );
 }

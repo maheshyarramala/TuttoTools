@@ -237,6 +237,7 @@ const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
   // Release all locally created Object URLs and media elements on unmount
   useEffect(() => {
     const videoCache = videoCacheRef.current;
+    const imageCache = imageCacheRef.current;
     const urls = createdObjectUrlsRef.current;
     return () => {
       exportAbortRef.current?.abort();
@@ -250,7 +251,7 @@ const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
         }
       }
       videoCache.clear();
-      disposeMemeImageCache(imageCacheRef.current);
+      disposeMemeImageCache(imageCache);
       if (bgAudioRef.current) {
         bgAudioRef.current.pause();
         bgAudioRef.current.removeAttribute('src');

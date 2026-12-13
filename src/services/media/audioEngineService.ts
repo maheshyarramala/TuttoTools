@@ -833,6 +833,13 @@ async function encodeAudioWithMediaRecorder(
   }
 
   const ctx = new AudioCtx();
+  if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+    try {
+      await ctx.resume();
+    } catch {
+      // Continue if browser manages state transition automatically
+    }
+  }
   const dest = ctx.createMediaStreamDestination();
   const audioBuffer = ctx.createBuffer(channelData.length, channelData[0].length, sampleRate);
   for (let ch = 0; ch < channelData.length; ch += 1) {

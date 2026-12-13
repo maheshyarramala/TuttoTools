@@ -9,6 +9,7 @@ import {
   type QrRenderOptions,
 } from '../../services/qr/qrBarcodeService';
 import type { ToolWorkspaceProps } from '../../types/tool';
+import { triggerSafePrint } from '../../utils/print';
 
 const QUICK_UPI_HANDLES = ['@okaxis', '@okhdfcbank', '@oksbi', '@ybl', '@paytm', '@upi'];
 const QUICK_INR_AMOUNTS = [100, 250, 500, 1000, 2500, 5000];
@@ -28,6 +29,7 @@ export const UpiQrGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [merchantCode, setMerchantCode] = useState('');
   const [qrOptions, setQrOptions] = useState<QrRenderOptions>(DEFAULT_UPI_QR_OPTIONS);
   const [copiedUri, setCopiedUri] = useState(false);
+  const [printNotice, setPrintNotice] = useState<string | null>(null);
 
   const upiResult = useMemo(
     () =>
@@ -284,7 +286,10 @@ export const UpiQrGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
                     <button
                       type="button"
                       disabled={!upiResult.valid}
-                      onClick={() => window.print()}
+                      onClick={() => {
+                        const res = triggerSafePrint('Download PNG/SVG');
+                        setPrintNotice(res.notice ?? null);
+                      }}
                       className="inline-flex min-h-8 items-center gap-1 rounded-md bg-slate-900 px-2.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-indigo-600 dark:hover:bg-indigo-500"
                     >
                       <Printer className="h-3.5 w-3.5" />
@@ -292,6 +297,14 @@ export const UpiQrGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
                     </button>
                   </div>
                 </div>
+                {printNotice && (
+                  <p
+                    role="status"
+                    className="print:hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+                  >
+                    {printNotice}
+                  </p>
+                )}
                 <p
                   data-testid="upi-uri-output"
                   className="mt-1.5 break-all font-mono text-xs text-slate-800 dark:text-slate-200"

@@ -33,11 +33,12 @@ import {
   type VideoCodec,
 } from 'mediabunny';
 import { encodeFramesToGifDirect } from '../services/media/gifEncoderService';
-import type {
-  MediaStudioOperation,
-  MediaStudioOptions,
-  MediaStudioRequest,
-  MediaStudioResult,
+import {
+  resamplePlanarFloat32ForSpeed,
+  type MediaStudioOperation,
+  type MediaStudioOptions,
+  type MediaStudioRequest,
+  type MediaStudioResult,
 } from '../services/media/mediaStudioService';
 import { generateOutputFilename } from '../services/fileService';
 import type { ProcessingProgress } from '../types/engine';
@@ -154,6 +155,11 @@ async function getVideoCodec(
   width: number,
   height: number,
 ): Promise<VideoCodec> {
+  if (typeof VideoEncoder === 'undefined') {
+    throw new Error(
+      'This browser does not support WebCodecs VideoEncoder in Web Workers. Try Chrome, Edge, or Safari 16.4+, or use the dedicated Video Trimmer / Converter tool.',
+    );
+  }
   const candidates: VideoCodec[] =
     format.id === 'webm' ? ['vp9', 'vp8'] : ['avc', 'vp9', 'vp8', 'av1'];
   const supportedCodecs = new Set(format.output.getSupportedVideoCodecs());
@@ -284,11 +290,17 @@ function copyAndTransformAudioSample(
   }
 
   const speed = options.speed;
+  const resampled = resamplePlanarFloat32ForSpeed(
+    samples,
+    numberOfChannels,
+    numberOfFrames,
+    speed,
+  );
   return new AudioSample({
-    data: samples,
+    data: resampled.data,
     format: 'f32-planar',
     numberOfChannels,
-    sampleRate: Math.round(sample.sampleRate * speed),
+    sampleRate: sample.sampleRate,
     timestamp: sampleStart / speed,
   });
 }
@@ -416,7 +428,7 @@ async function runConversion(
       throw new Error('Could not determine media duration or decode the selected file.');
     }
     if (duration > MAX_DURATION_SECONDS) {
-      throw new Error('Media exceeds the 10-minute browser processing limit. Trim it first.');
+      throw new Error('Media exceeds the 5-minute browser processing limit. Trim it first.');
     }
     const [videoTrack, audioTrack] = await Promise.all([
       input.getPrimaryVideoTrack(),
@@ -520,7 +532,7 @@ async function runConversion(
         request.operation === 'compress'
           ? 'Output size is measured from the finished encoded file. Re-encoding does not guarantee a smaller file.'
           : request.operation === 'speed'
-            ? 'Playback speed changes by altering timestamps/sample rate; audio pitch changes with speed.'
+            ? 'Playback speed changes by resampling audio and scaling timestamps; audio pitch changes with speed.'
             : undefined,
     };
   } finally {
@@ -547,7 +559,7 @@ async function validateInputDuration(
     throw new Error('Could not determine media duration or decode the selected file.');
   }
   if (duration > MAX_DURATION_SECONDS) {
-    throw new Error('Media exceeds the 10-minute browser processing limit.');
+    throw new Error('Media exceeds the 5-minute browser processing limit.');
   }
   return duration;
 }

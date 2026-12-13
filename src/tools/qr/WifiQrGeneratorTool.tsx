@@ -9,6 +9,7 @@ import {
   type WifiSecurityType,
 } from '../../services/qr/qrBarcodeService';
 import type { ToolWorkspaceProps } from '../../types/tool';
+import { triggerSafePrint } from '../../utils/print';
 
 export const WifiQrGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [ssid, setSsid] = useState('Guest-Office-WiFi');
@@ -17,6 +18,7 @@ export const WifiQrGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [hidden, setHidden] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [qrOptions, setQrOptions] = useState<QrRenderOptions>(DEFAULT_QR_OPTIONS);
+  const [printNotice, setPrintNotice] = useState<string | null>(null);
 
   const result = useMemo(
     () => buildWifiQrPayload({ ssid, security, password, hidden }),
@@ -137,13 +139,24 @@ export const WifiQrGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
                 <button
                   type="button"
                   disabled={!result.valid}
-                  onClick={() => window.print()}
+                  onClick={() => {
+                    const res = triggerSafePrint('Download PNG/SVG');
+                    setPrintNotice(res.notice ?? null);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 text-xs font-semibold px-3 py-1.5 transition-colors shrink-0"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   Print Wi-Fi Card
                 </button>
               </div>
+              {printNotice && (
+                <p
+                  role="status"
+                  className="print:hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+                >
+                  {printNotice}
+                </p>
+              )}
             </div>
           </div>
 

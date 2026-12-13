@@ -157,6 +157,27 @@ function asciiAt(bytes: Uint8Array, offset: number, length: number): string {
   return result;
 }
 
+function findPdfHeaderOffset(bytes: Uint8Array, maxScan = 1024): number {
+  const limit = Math.min(bytes.length, maxScan) - 5;
+  for (let i = 0; i <= limit; i += 1) {
+    if (
+      bytes[i] === 0x25 &&
+      bytes[i + 1] === 0x50 &&
+      bytes[i + 2] === 0x44 &&
+      bytes[i + 3] === 0x46 &&
+      bytes[i + 4] === 0x2d
+    ) {
+      // Offset 0 matches any "%PDF-"; non-zero offsets require a PDF version digit (e.g. %PDF-1.7)
+      if (i === 0) return 0;
+      const next = bytes[i + 5];
+      if (next !== undefined && next >= 0x30 && next <= 0x39) {
+        return i;
+      }
+    }
+  }
+  return -1;
+}
+
 /**
  * Detects file format from binary magic-byte signatures so validation never relies
  * exclusively on browser MIME strings or user-editable filename extensions.
@@ -164,8 +185,8 @@ function asciiAt(bytes: Uint8Array, offset: number, length: number): string {
 export function detectMimeFromSignature(bytes: Uint8Array): DetectedFileSignature | null {
   if (bytes.length === 0) return null;
 
-  // PDF: "%PDF-" (25 50 44 46 2D)
-  if (startsWithBytes(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
+  // PDF: "%PDF-" anywhere within the first 1,024 bytes per ISO 32000-1
+  if (findPdfHeaderOffset(bytes, 1024) !== -1) {
     return { format: 'PDF', mimeTypes: ['application/pdf'], extensions: ['.pdf'] };
   }
 
@@ -235,12 +256,33 @@ export function detectMimeFromSignature(bytes: Uint8Array): DetectedFileSignatur
     };
   }
 
-  // MP3 (ID3 tag or MPEG audio frame sync)
+  // FLAC: "fLaC"
+  if (asciiAt(bytes, 0, 4) === 'fLaC') {
+    return {
+      format: 'FLAC',
+      mimeTypes: ['audio/flac', 'audio/x-flac'],
+      extensions: ['.flac'],
+    };
+  }
+
+  // AAC (ADTS header: FF F1 or FF F9)
+  if (startsWithBytes(bytes, [0xff, 0xf1]) || startsWithBytes(bytes, [0xff, 0xf9])) {
+    return {
+      format: 'AAC',
+      mimeTypes: ['audio/aac', 'audio/x-aac'],
+      extensions: ['.aac'],
+    };
+  }
+
+  // MP3 (ID3 tag or MPEG1/2/2.5 Layer III audio frame sync)
   if (
     asciiAt(bytes, 0, 3) === 'ID3' ||
     startsWithBytes(bytes, [0xff, 0xfb]) ||
+    startsWithBytes(bytes, [0xff, 0xfa]) ||
     startsWithBytes(bytes, [0xff, 0xf3]) ||
-    startsWithBytes(bytes, [0xff, 0xf2])
+    startsWithBytes(bytes, [0xff, 0xf2]) ||
+    startsWithBytes(bytes, [0xff, 0xe3]) ||
+    startsWithBytes(bytes, [0xff, 0xe2])
   ) {
     return {
       format: 'MP3',
@@ -280,12 +322,12 @@ export function detectMimeFromSignature(bytes: Uint8Array): DetectedFileSignatur
     };
   }
 
-  // EBML (WebM / MKV): 1A 45 DF A3
+  // EBML (WebM / Matroska MKV): 1A 45 DF A3
   if (startsWithBytes(bytes, [0x1a, 0x45, 0xdf, 0xa3])) {
     return {
-      format: 'WebM',
-      mimeTypes: ['video/webm', 'audio/webm'],
-      extensions: ['.webm'],
+      format: 'WebM/MKV',
+      mimeTypes: ['video/webm', 'audio/webm', 'video/x-matroska', 'audio/x-matroska'],
+      extensions: ['.webm', '.mkv'],
     };
   }
 

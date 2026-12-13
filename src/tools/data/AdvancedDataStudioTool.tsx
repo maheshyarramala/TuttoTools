@@ -273,7 +273,8 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
         let truncated = false;
         let validationError: Error | null = null;
         Papa.parse<string[]>(parseSource as File, {
-          worker: typeof parseSource !== 'string',
+          worker: false,
+          chunkSize: 512 * 1024,
           delimiter: csvImportDelimiter || undefined,
           skipEmptyLines: 'greedy',
           dynamicTyping: false,

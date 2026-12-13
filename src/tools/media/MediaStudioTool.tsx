@@ -26,6 +26,7 @@ import { useToast } from '../../hooks/useToast';
 import { createZipFromOutputs, downloadBlob, formatFileSize } from '../../services/fileService';
 import { computeWaveformPeaks, decodeAudioFile } from '../../services/media/audioEngineService';
 import {
+  detectMediaStudioCapabilities,
   MEDIA_STUDIO_OPERATIONS,
   runMediaStudioRequest,
   validateMediaStudioRequest,
@@ -133,6 +134,14 @@ export default function MediaStudioTool({ tool }: ToolWorkspaceProps) {
     () => validateMediaStudioRequest({ kind, operation, files }),
     [files, kind, operation],
   );
+  const studioCapabilities = useMemo(() => detectMediaStudioCapabilities(), []);
+  const showWebCodecsNotice =
+    operation !== 'metadata' &&
+    ((kind === 'video' && !studioCapabilities.hasWebCodecsVideo) ||
+      (kind === 'audio' &&
+        !studioCapabilities.hasWebCodecsAudio &&
+        options.outputFormat !== 'wav' &&
+        operation !== 'to-wav'));
 
   const primaryFile = files[0] ?? null;
 
@@ -677,6 +686,19 @@ export default function MediaStudioTool({ tool }: ToolWorkspaceProps) {
                 Reset
               </button>
             </div>
+
+            {showWebCodecsNotice && (
+              <div
+                role="note"
+                className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+              >
+                This browser does not expose full WebCodecs hardware encoding for{' '}
+                {kind === 'video' ? 'video' : 'compressed audio'} in background workers. Metadata
+                inspection and WAV export work everywhere; for full video/audio re-encoding, use a
+                recent Chromium/Safari browser or the dedicated Video Trimmer / Audio Converter
+                tools.
+              </div>
+            )}
 
             <fieldset
               disabled={busy}
