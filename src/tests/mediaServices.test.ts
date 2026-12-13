@@ -257,6 +257,30 @@ describe('Phase 9 Media Services (JSDOM pure-logic + mocked browser API paths)',
   });
 
   describe('Video Trimmer & Video Compressor helpers', () => {
+    it('rejects an already-cancelled video export before allocating browser media resources', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const createUrl = vi.spyOn(URL, 'createObjectURL');
+
+      await expect(
+        reencodeVideoSegment(
+          new File(['video'], 'cancelled.mp4', { type: 'video/mp4' }),
+          { width: 640, height: 360, duration: 2, sizeBytes: 5, fileName: 'cancelled.mp4', mimeType: 'video/mp4' },
+          {
+            startSec: 0,
+            endSec: 1,
+            videoBitsPerSecond: 500_000,
+            format: {} as never,
+            suffix: 'trimmed',
+            signal: controller.signal,
+          },
+        ),
+      ).rejects.toThrow(/cancelled/i);
+
+      expect(createUrl).not.toHaveBeenCalled();
+      createUrl.mockRestore();
+    });
+
     it('scales video dimensions cleanly to even pixel sizes and caps at 1920px', () => {
       expect(calculateScaledDimensions(1920, 1080, 1280)).toEqual({ width: 1280, height: 720 });
       expect(calculateScaledDimensions(1920, 1080, 854)).toEqual({ width: 854, height: 480 });
