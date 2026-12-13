@@ -152,23 +152,16 @@ test('mobile bottom navigation does not cover the final page content', async ({ 
     await expect(finalToolLink).toBeVisible();
     await finalToolLink.scrollIntoViewIfNeeded();
 
-    const layout = await page.evaluate(() => {
-      const nav = document.querySelector('.toolora-mobile-nav');
-      const target = document.querySelector('main a[href^="/tools/"]:last-of-type');
-      if (!nav || !target) return null;
-      const navRect = nav.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-      return {
-        navTop: navRect.top,
-        targetBottom: targetRect.bottom,
-        viewport: window.innerWidth,
-        document: document.documentElement.scrollWidth,
-      };
-    });
+    const targetBounds = await finalToolLink.boundingBox();
+    const navBounds = await quickNav.boundingBox();
+    const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
 
-    expect(layout, 'Expected navigation and final tool link to exist').not.toBeNull();
-    expect(layout.targetBottom, `Final tool link is obscured by bottom navigation at ${width}px: ${JSON.stringify(layout)}`)
-      .toBeLessThanOrEqual(layout.navTop);
-    expect(layout.document).toBeLessThanOrEqual(layout.viewport + 1);
+    expect(targetBounds, 'Expected the final tool link to have visible bounds').not.toBeNull();
+    expect(navBounds, 'Expected the bottom navigation to have visible bounds').not.toBeNull();
+    expect(
+      targetBounds.y + targetBounds.height,
+      `Final tool link is obscured by bottom navigation at ${width}px`,
+    ).toBeLessThanOrEqual(navBounds.y);
+    expect(documentWidth).toBeLessThanOrEqual(width + 1);
   }
 });
