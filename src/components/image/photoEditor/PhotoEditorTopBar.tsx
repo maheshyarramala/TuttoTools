@@ -84,7 +84,7 @@ export const PhotoEditorTopBar: React.FC<PhotoEditorTopBarProps> = ({
   localDraftCount,
 }) => {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950">
+    <div className="toolora-photo-editor-topbar flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950">
       {/* Left: Workspace mode + File & Preset controls */}
       <div className="flex flex-wrap items-center gap-1.5">
         <div
