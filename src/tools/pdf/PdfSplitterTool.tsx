@@ -9,7 +9,7 @@ import { parseSplitRanges, type ParsedRangeGroup } from '../../services/pdf/pdfP
 import { SINGLE_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import type { ToolDefinition } from '../../types/tool';
 
-type SplitMode = 'ranges' | 'selected' | 'all-pages';
+type SplitMode = 'ranges' | 'selected' | 'extract-selected' | 'all-pages';
 
 export default function PdfSplitterTool({ tool }: { tool: ToolDefinition }) {
   const [mode, setMode] = useState<SplitMode>('ranges');
@@ -44,7 +44,7 @@ export default function PdfSplitterTool({ tool }: { tool: ToolDefinition }) {
       }));
       return { valid: true, groups, error: null };
     }
-    if (mode === 'selected') {
+    if (mode === 'selected' || mode === 'extract-selected') {
       const validSelected = selectedPages
         .filter((p) => p >= 1 && p <= pdfSource.pageCount)
         .sort((a, b) => a - b);
@@ -53,6 +53,13 @@ export default function PdfSplitterTool({ tool }: { tool: ToolDefinition }) {
           valid: false,
           groups: [],
           error: 'Click one or more page thumbnails to select pages to export.',
+        };
+      }
+      if (mode === 'extract-selected') {
+        return {
+          valid: true,
+          groups: [{ label: `selected-${validSelected.length}-pages`, pages: validSelected }],
+          error: null,
         };
       }
       return {
@@ -76,7 +83,7 @@ export default function PdfSplitterTool({ tool }: { tool: ToolDefinition }) {
     setSelectedPages((prev) =>
       prev.includes(pageNum) ? prev.filter((p) => p !== pageNum) : [...prev, pageNum].sort((a, b) => a - b),
     );
-    if (mode !== 'selected') {
+    if (mode !== 'selected' && mode !== 'extract-selected') {
       setMode('selected');
     }
   };
@@ -191,14 +198,17 @@ export default function PdfSplitterTool({ tool }: { tool: ToolDefinition }) {
       <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Split mode">
         {[
           { id: 'ranges' as const, label: 'Custom page ranges', hint: 'Each range becomes one PDF (e.g. 1-3, 4-6)' },
-          { id: 'selected' as const, label: 'Selected pages individually', hint: 'Click thumbnails to choose pages' },
+          { id: 'extract-selected' as const, label: 'Extract selected into one PDF', hint: 'Combine checked thumbnails into a single new PDF' },
+          { id: 'selected' as const, label: 'Selected pages individually', hint: 'Export each checked thumbnail as its own PDF' },
           { id: 'all-pages' as const, label: 'Split every page', hint: 'Export 1 separate PDF per page' },
         ].map((option) => (
           <button
             key={option.id}
             type="button"
+            role="radio"
+            aria-checked={mode === option.id}
             onClick={() => setMode(option.id)}
-            className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+            className={`min-h-11 rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
               mode === option.id
                 ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-100'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300'

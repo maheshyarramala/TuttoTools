@@ -1,8 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { DataTablePreview } from '../../components/data/DataTablePreview';
+import {
+  BatchDataConvertPanel,
+  CollapsibleDataPanel,
+  DataQualityValidationPanel,
+  SyntaxHighlightedCode,
+} from '../../components/data/DataStudioPanels';
 import {
   ADVANCED_CSV_MAX_BYTES,
   ADVANCED_CSV_MAX_ROWS,
@@ -13,8 +19,11 @@ import {
   ADVANCED_EXCEL_MAX_SHEETS,
   limitAdvancedExcelRange,
   addComputedColumn,
+  aggregateDatasetForChart,
   applyMultiFiltersAndSort,
   cleanDataset,
+  cleanupEmptyCells,
+  decodeBytesWithEncoding,
   exportDatasetCsv,
   exportDatasetSql,
   findDuplicateRowsByColumns,
@@ -22,49 +31,80 @@ import {
   mergeDatasetColumns,
   normalizeColumnValues,
   normalizeDataset,
-  parseJsonSafely,
   pivotDataset,
-  profileDataset,
+  profileDatasetExtended,
+  selectAndReorderColumns,
   splitDatasetColumn,
   type AdvancedDataset,
+  type ChartAggregation,
+  type CsvEncoding,
+  type EmptyCellCleanupMode,
   type FilterCondition,
   type FilterOperator,
   type NormalizationMode,
   type SortRule,
 } from '../../services/data/advancedDataService';
+import {
+  cleanExcelSheetMatrix,
+  compareExcelSheets,
+  exportMatrixToXlsxBlob,
+} from '../../services/data/excelService';
 import { buildChartSvg, exportSvgToPngBlob, type ChartKind } from '../../services/data/dataChartService';
 import {
   diffJsonValues,
+  diffXmlDocuments,
   evaluateJsonPath,
   evaluateXmlXPath,
+  formatXmlSafely,
   generateTypeScriptFromJson,
+  jsonToTabularDataset,
   jsonToXml,
+  minifyXmlSafely,
+  parseJsonWithLocation,
+  searchReplaceText,
   validateJsonAgainstSchema,
+  validateXmlWithLocation,
   xmlToJson,
 } from '../../services/data/jsonXmlQueryService';
 import { downloadBlob } from '../../services/fileService';
 import type { ToolDefinition } from '../../types/tool';
 import { JsonTreeEditor, XmlTreeEditor } from './DataTreeEditors';
 import { parseXmlTree, serializeXmlTree, type JsonValue, type XmlNode } from './dataTreeHelpers';
-import { openSqliteReadOnly, runReadOnlySql, type SqliteQueryResult, type SqliteSession } from '../../services/data/sqliteWasmService';
+import {
+  openSqliteReadOnly,
+  quoteSqliteIdentifier,
+  runReadOnlySql,
+  SQLITE_DEFAULT_MAX_ROWS,
+  type SqliteQueryResult,
+  type SqliteSession,
+} from '../../services/data/sqliteWasmService';
 
-type Mode = 'profile' | 'pivot' | 'chart' | 'duplicates' | 'clean' | 'json' | 'xml' | 'excel' | 'sqlite';
+type Mode = 'profile' | 'pivot' | 'chart' | 'duplicates' | 'clean' | 'quality' | 'json' | 'xml' | 'excel' | 'sqlite';
 
 const buttonClass =
-  'rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 whitespace-nowrap shrink-0';
+  'min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 whitespace-nowrap shrink-0';
 
 export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition }) {
   const [dataset, setDataset] = useState<AdvancedDataset | null>(null);
+  const [originalDataset, setOriginalDataset] = useState<AdvancedDataset | null>(null);
   const [fileName, setFileName] = useState('');
   const [mode, setMode] = useState<Mode>('profile');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  // CSV encoding, delimiter & cancellation
+  const [csvEncoding, setCsvEncoding] = useState<CsvEncoding>('utf-8');
+  const [csvImportDelimiter, setCsvImportDelimiter] = useState<'' | ',' | ';' | '\t' | '|'>('');
+  const [csvExportDelimiter, setCsvExportDelimiter] = useState<',' | ';' | '\t' | '|'>(',');
+  const [csvImporting, setCsvImporting] = useState(false);
+  const csvParserRef = useRef<Papa.Parser | null>(null);
+  const csvCancelledRef = useRef(false);
+
   // Multi-condition filters & multi-column sort
   const [conditions, setConditions] = useState<FilterCondition[]>([{ column: -1, operator: 'contains', value: '' }]);
   const [sortRules, setSortRules] = useState<SortRule[]>([{ column: -1, direction: 'asc' }]);
 
-  // Data cleaning & column transforms
+  // Data cleaning, column selection/reorder, empty cells & transforms
   const [findText, setFindText] = useState('');
   const [replaceText, setReplaceText] = useState('');
   const [transformCol, setTransformCol] = useState(0);
@@ -73,6 +113,10 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
   const [computedName, setComputedName] = useState('total');
   const [computedFormula, setComputedFormula] = useState('');
   const [normMode, setNormMode] = useState<NormalizationMode>('trim');
+  const [emptyMode, setEmptyMode] = useState<EmptyCellCleanupMode>('fill-value');
+  const [emptyFillValue, setEmptyFillValue] = useState('N/A');
+  const [emptyCol, setEmptyCol] = useState(-1);
+  const [columnConfig, setColumnConfig] = useState<Array<{ index: number; visible: boolean; label: string }>>([]);
 
   // Key-column deduplication
   const [dedupeColumns, setDedupeColumns] = useState<number[]>([]);
@@ -81,6 +125,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
   const [groupCol, setGroupCol] = useState(0);
   const [valueCol, setValueCol] = useState(0);
   const [chartKind, setChartKind] = useState<ChartKind>('bar');
+  const [chartAgg, setChartAgg] = useState<ChartAggregation>('sum');
   const [chartTitle, setChartTitle] = useState('Dataset Summary');
   const chartXLabel = '';
   const [chartYLabel, setChartYLabel] = useState('');
@@ -90,7 +135,19 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
   const [jsonSchemaText, setJsonSchemaText] = useState('{"type":"object","required":["customers"],"properties":{"customers":{"type":"array"}}}');
   const [jsonPathExpr, setJsonPathExpr] = useState('$.customers[*].name');
   const [jsonDiffRight, setJsonDiffRight] = useState('');
+  const [jsonFind, setJsonFind] = useState('');
+  const [jsonReplace, setJsonReplace] = useState('');
+  const [jsonCaseSensitive, setJsonCaseSensitive] = useState(false);
+  const [showJsonHighlight, setShowJsonHighlight] = useState(false);
+  const [jsonLargeNotice, setJsonLargeNotice] = useState('');
+  const [jsonErrorSnippet, setJsonErrorSnippet] = useState('');
+
   const [xmlText, setXmlText] = useState('<customers><customer id="001">Aarav</customer><customer id="002">Diya</customer></customers>');
+  const [xmlDiffRight, setXmlDiffRight] = useState('');
+  const [xmlFind, setXmlFind] = useState('');
+  const [xmlReplace, setXmlReplace] = useState('');
+  const [xmlCaseSensitive, setXmlCaseSensitive] = useState(false);
+  const [showXmlHighlight, setShowXmlHighlight] = useState(false);
   const [xpathExpr, setXpathExpr] = useState('//customer');
   const [resultText, setResultText] = useState('');
   const [jsonTreeValue, setJsonTreeValue] = useState<JsonValue | null>(null);
@@ -106,6 +163,9 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
       formulas: Array<{ cell: string; formula: string; value: string; numFmt: string }>;
     }>
   >([]);
+  const [activeExcelSheetIdx, setActiveExcelSheetIdx] = useState(0);
+  const [excelCompareLeft, setExcelCompareLeft] = useState(0);
+  const [excelCompareRight, setExcelCompareRight] = useState(1);
   const [excelComparison, setExcelComparison] = useState('');
   const [excelCellDiffs, setExcelCellDiffs] = useState<Array<{ sheet: string; cell: string; left: string; right: string }>>([]);
 
@@ -114,6 +174,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
   const [sqliteDatabase, setSqliteDatabase] = useState<SqliteSession | null>(null);
   const [sqliteTables, setSqliteTables] = useState<string[]>([]);
   const [sqlQuery, setSqlQuery] = useState("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;");
+  const [sqlRowLimit, setSqlRowLimit] = useState<number>(SQLITE_DEFAULT_MAX_ROWS);
   const [sqlHistory, setSqlHistory] = useState<string[]>([]);
   const [sqlDurationMs, setSqlDurationMs] = useState<number | null>(null);
   const [sqlResults, setSqlResults] = useState<SqliteQueryResult>([]);
@@ -122,7 +183,37 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
 
   useEffect(() => () => { sqliteDatabase?.worker.terminate(); }, [sqliteDatabase]);
 
-  const profile = useMemo(() => (dataset ? profileDataset(dataset) : []), [dataset]);
+  const initializeDataset = (next: AdvancedDataset, recordOriginal = true) => {
+    setDataset(next);
+    if (recordOriginal) {
+      setOriginalDataset({
+        ...next,
+        headers: [...next.headers],
+        rows: next.rows.map((r) => [...r]),
+      });
+    }
+    setColumnConfig(next.headers.map((label, index) => ({ index, visible: true, label })));
+    setConditions([{ column: -1, operator: 'contains', value: '' }]);
+    setSortRules([{ column: -1, direction: 'asc' }]);
+    setDedupeColumns([]);
+    setTransformCol(0);
+    setMergeColB(Math.min(1, Math.max(0, next.headers.length - 1)));
+    setGroupCol(0);
+    setValueCol(Math.min(1, Math.max(0, next.headers.length - 1)));
+    setEmptyCol(-1);
+  };
+
+  const activeColumnConfig = useMemo(() => {
+    if (!dataset) return [];
+    if (columnConfig.length === dataset.headers.length) return columnConfig;
+    return dataset.headers.map((label, index) => ({ index, visible: true, label }));
+  }, [dataset, columnConfig]);
+
+  const profile = useMemo(() => (dataset ? profileDatasetExtended(dataset) : []), [dataset]);
+  const totalEmptyCells = useMemo(
+    () => profile.reduce((sum, col) => sum + col.empty, 0),
+    [profile],
+  );
   const duplicates = useMemo(
     () => (dataset ? findDuplicateRowsByColumns(dataset, dedupeColumns) : { duplicateIndexes: [], duplicateCount: 0 }),
     [dataset, dedupeColumns],
@@ -134,6 +225,10 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
     return applyMultiFiltersAndSort(dataset, activeConds, activeSorts);
   }, [dataset, conditions, sortRules]);
   const pivot = useMemo(() => (dataset ? pivotDataset(dataset, groupCol, valueCol) : []), [dataset, groupCol, valueCol]);
+  const aggregatedChartData = useMemo(
+    () => (dataset ? aggregateDatasetForChart(dataset, groupCol, valueCol, chartAgg) : []),
+    [dataset, groupCol, valueCol, chartAgg],
+  );
 
   const chartSvg = useMemo(() => {
     if (!dataset) return '';
@@ -141,17 +236,17 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
       chartKind === 'scatter' || chartKind === 'histogram'
         ? dataset.rows.slice(0, 500).map((row, idx) => ({
             label: row[groupCol] || `#${idx + 1}`,
-            value: Number(row[valueCol]) || 0,
-            xValue: Number(row[groupCol]),
+            value: Number((row[valueCol] ?? '').replace(/[,$%\s]/g, '')) || 0,
+            xValue: Number((row[groupCol] ?? '').replace(/[,$%\s]/g, '')),
           }))
-        : pivot.map((p) => ({ label: p.label, value: p.sum }));
+        : aggregatedChartData.map((p) => ({ label: p.label, value: p.value }));
     return buildChartSvg(rawData, {
       kind: chartKind,
       title: chartTitle,
       xLabel: chartXLabel || dataset.headers[groupCol],
-      yLabel: chartYLabel || dataset.headers[valueCol],
+      yLabel: chartYLabel || `${chartAgg.toUpperCase()}(${dataset.headers[valueCol] ?? 'value'})`,
     });
-  }, [dataset, chartKind, chartTitle, chartXLabel, chartYLabel, groupCol, valueCol, pivot]);
+  }, [dataset, chartKind, chartAgg, chartTitle, chartXLabel, chartYLabel, groupCol, valueCol, aggregatedChartData]);
 
   const chartSvgUri = useMemo(
     () => (chartSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(chartSvg)}` : ''),
@@ -162,19 +257,32 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
     setError('');
     setNotice('');
     setBusy(true);
+    setCsvImporting(true);
+    csvCancelledRef.current = false;
     try {
       if (file.size > ADVANCED_CSV_MAX_BYTES) throw new Error('This CSV exceeds the 50 MB safety limit. Split it into smaller files.');
-      const parsed = await new Promise<{ rows: string[][]; truncated: boolean }>((resolve, reject) => {
+      const parseSource: File | string =
+        csvEncoding === 'utf-8'
+          ? file
+          : decodeBytesWithEncoding(await file.arrayBuffer(), csvEncoding);
+
+      const parsed = await new Promise<{ rows: string[][]; truncated: boolean; cancelled: boolean }>((resolve, reject) => {
         const retained: string[][] = [];
         let maxDataRows = ADVANCED_CSV_MAX_ROWS;
         let retainedCells = 0;
         let truncated = false;
         let validationError: Error | null = null;
-        Papa.parse<string[]>(file, {
-          worker: true,
+        Papa.parse<string[]>(parseSource as File, {
+          worker: typeof parseSource !== 'string',
+          delimiter: csvImportDelimiter || undefined,
           skipEmptyLines: 'greedy',
           dynamicTyping: false,
           step: (result, parser) => {
+            csvParserRef.current = parser;
+            if (csvCancelledRef.current) {
+              parser.abort();
+              return;
+            }
             const row = result.data;
             if (row.length > ADVANCED_CSV_MAX_COLUMNS) {
               validationError = new Error(`This CSV has more than ${ADVANCED_CSV_MAX_COLUMNS} columns in a row. Split or simplify the file and try again.`);
@@ -197,29 +305,41 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
             retainedCells += row.length;
           },
           complete: () => {
-            if (validationError) reject(validationError);
-            else resolve({ rows: retained, truncated });
+            csvParserRef.current = null;
+            if (csvCancelledRef.current) {
+              resolve({ rows: [], truncated: false, cancelled: true });
+            } else if (validationError) {
+              reject(validationError);
+            } else {
+              resolve({ rows: retained, truncated, cancelled: false });
+            }
           },
-          error: (err) => reject(err),
+          error: (err) => {
+            csvParserRef.current = null;
+            reject(err);
+          },
         });
       });
+
+      if (parsed.cancelled) {
+        setNotice('CSV import cancelled.');
+        return;
+      }
+
       const next = normalizeDataset(parsed.rows, ADVANCED_CSV_MAX_ROWS);
       if (parsed.truncated) {
         next.truncated = true;
         setNotice(`Preview limited to ${next.rows.length.toLocaleString()} rows / ${ADVANCED_CSV_MAX_CELLS.toLocaleString()} cells to protect browser memory. Use a smaller file to work with the complete dataset.`);
       }
       if (!next.headers.length) throw new Error('No columns were detected in this file.');
-      setDataset(next);
+      initializeDataset(next, true);
       setFileName(file.name);
-      setConditions([{ column: -1, operator: 'contains', value: '' }]);
-      setSortRules([{ column: -1, direction: 'asc' }]);
-      setDedupeColumns([]);
-      setGroupCol(0);
-      setValueCol(Math.min(1, next.headers.length - 1));
       setMode('profile');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to read this file.');
     } finally {
+      csvParserRef.current = null;
+      setCsvImporting(false);
       setBusy(false);
     }
   };
@@ -273,6 +393,9 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
         };
       });
       setExcelSheets(report);
+      setActiveExcelSheetIdx(0);
+      setExcelCompareLeft(0);
+      setExcelCompareRight(Math.min(1, Math.max(0, report.length - 1)));
       const excelSummaryLines = report.map((sheet) => {
         const truncation = sheet.truncatedRows || sheet.truncatedColumns
           ? ` · limited for browser memory (omitted ${sheet.truncatedRows.toLocaleString()} rows, ${sheet.truncatedColumns} columns)`
@@ -285,11 +408,9 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
       excelSummaryLines.push(`Workbook preview is capped at ${ADVANCED_EXCEL_MAX_CELLS.toLocaleString()} cells total to protect browser memory.`);
       setExcelSummary(excelSummaryLines.join('\n'));
       const first = report[0];
-      if (first) {
+      if (first && first.rows.length > 0) {
         const normalized = normalizeDataset(first.rows);
-        setDataset(normalized);
-        setGroupCol(0);
-        setValueCol(Math.min(1, normalized.headers.length - 1));
+        initializeDataset(normalized, true);
       }
       setFileName(file.name);
       setMode('excel');
@@ -353,7 +474,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
     setBusy(true);
     setSqlError('');
     const started = performance.now();
-    void runReadOnlySql(sqliteDatabase, queryToRun)
+    void runReadOnlySql(sqliteDatabase, queryToRun, { maxRows: sqlRowLimit })
       .then((results) => {
         setSqlDurationMs(Math.round((performance.now() - started) * 10) / 10);
         setSqlResults(results);
@@ -370,33 +491,74 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
     <ToolWorkspace
       tool={tool}
       workspaceOverride={
-        <div className="space-y-5">
+        <div className="space-y-5 pb-[env(safe-area-inset-bottom)]">
           <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-semibold text-slate-900 dark:text-white">Advanced Data Studio</h2>
                 <p className="text-sm text-slate-500">
-                  Local data workspace · multi-filter/sort, safe computed columns, 7 SVG/PNG chart types, JSON Schema/JSONPath, XML XPath, Excel cell diff &amp; SQLite.
+                  Local data workspace · CSV/Excel cleaning, validation &amp; batch convert, 7 SVG/PNG chart types, JSON/XML workbench, Excel sheet diff &amp; read-only SQLite.
                 </p>
               </div>
-              <label className={`${buttonClass} cursor-pointer`}>
-                Open data file
-                <input
-                  className="hidden"
-                  type="file"
-                  accept=".csv,.tsv,.txt,.json,.xml,.xlsx,.xls,.db,.sqlite,.sqlite3"
-                  onChange={(event) => handleFile(event.target.files?.[0])}
-                />
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="CSV import encoding"
+                  value={csvEncoding}
+                  onChange={(e) => setCsvEncoding(e.target.value as CsvEncoding)}
+                  className="min-h-11 rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                >
+                  <option value="utf-8">UTF-8</option>
+                  <option value="windows-1252">Windows-1252</option>
+                  <option value="iso-8859-1">ISO-8859-1</option>
+                  <option value="utf-16le">UTF-16 LE</option>
+                </select>
+                <select
+                  aria-label="CSV import delimiter"
+                  value={csvImportDelimiter}
+                  onChange={(e) => setCsvImportDelimiter(e.target.value as '' | ',' | ';' | '\t' | '|')}
+                  className="min-h-11 rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                >
+                  <option value="">Delimiter: Auto</option>
+                  <option value=",">Comma (,)</option>
+                  <option value=";">Semicolon (;)</option>
+                  <option value={'\t'}>Tab (TSV)</option>
+                  <option value="|">Pipe (|)</option>
+                </select>
+                <label className={`${buttonClass} inline-flex cursor-pointer items-center bg-indigo-600 text-white hover:bg-indigo-700 border-indigo-600`}>
+                  Open data file
+                  <input
+                    className="hidden"
+                    type="file"
+                    accept=".csv,.tsv,.txt,.json,.xml,.xlsx,.xls,.db,.sqlite,.sqlite3"
+                    onChange={(event) => handleFile(event.target.files?.[0])}
+                  />
+                </label>
+              </div>
             </div>
             {fileName && <p className="mt-3 text-xs text-slate-500">Loaded: {fileName}</p>}
-            {busy && <p className="mt-3 text-sm text-indigo-600">Processing in the background…</p>}
+            {busy && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-indigo-600">
+                <span>Processing in the background…</span>
+                {csvImporting && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      csvCancelledRef.current = true;
+                      csvParserRef.current?.abort();
+                    }}
+                    className="min-h-9 rounded-lg border border-rose-300 bg-rose-50 px-2.5 text-xs font-semibold text-rose-700"
+                  >
+                    Cancel Import
+                  </button>
+                )}
+              </div>
+            )}
             {notice && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-2.5 text-xs text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">{notice}</p>}
             {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
           </section>
 
-          <nav className="flex flex-wrap gap-2">
-            {(['profile', 'pivot', 'chart', 'duplicates', 'clean', 'json', 'xml', 'excel', 'sqlite'] as Mode[]).map((item) => (
+          <nav aria-label="Data Studio modes" className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+            {(['profile', 'pivot', 'chart', 'duplicates', 'clean', 'quality', 'json', 'xml', 'excel', 'sqlite'] as Mode[]).map((item) => (
               <button
                 key={item}
                 type="button"
@@ -409,6 +571,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   chart: 'Charts (SVG/PNG)',
                   duplicates: 'Duplicates',
                   clean: 'Filter, clean & transform',
+                  quality: 'Quality & Batch',
                   json: 'JSON workbench',
                   xml: 'XML & XPath',
                   excel: 'Excel studio',
@@ -418,10 +581,59 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
             ))}
           </nav>
 
-          {dataset && ['profile', 'pivot', 'chart', 'duplicates', 'clean', 'excel'].includes(mode) && (
+          {dataset && ['profile', 'pivot', 'chart', 'duplicates', 'clean', 'quality', 'excel'].includes(mode) && (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={buttonClass} onClick={() => download(exportDatasetCsv(dataset), 'cleaned-data.csv', 'text/csv;charset=utf-8')}>
+              <select
+                aria-label="Export CSV delimiter"
+                value={csvExportDelimiter}
+                onChange={(e) => setCsvExportDelimiter(e.target.value as ',' | ';' | '\t' | '|')}
+                className="min-h-11 rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value=",">CSV (,)</option>
+                <option value=";">CSV (;)</option>
+                <option value={'\t'}>TSV (Tab)</option>
+                <option value="|">Pipe (|)</option>
+              </select>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() =>
+                  download(
+                    exportDatasetCsv(dataset, { delimiter: csvExportDelimiter, includeUtf8Bom: true }),
+                    'cleaned-data.csv',
+                    'text/csv;charset=utf-8',
+                  )
+                }
+              >
                 Export safe CSV
+              </button>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() =>
+                  download(
+                    exportDatasetCsv(dataset, {
+                      delimiter: csvExportDelimiter,
+                      includeUtf8Bom: true,
+                      rowsOverride: filteredRows,
+                    }),
+                    'filtered-data.csv',
+                    'text/csv;charset=utf-8',
+                  )
+                }
+              >
+                Export Filtered CSV ({filteredRows.length.toLocaleString()})
+              </button>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() => {
+                  void exportMatrixToXlsxBlob(dataset.headers, dataset.rows, 'Data')
+                    .then((blob) => downloadBlob(blob, 'cleaned-data.xlsx'))
+                    .catch((err) => setError(err instanceof Error ? err.message : 'Excel export failed.'));
+                }}
+              >
+                Export Excel (.xlsx)
               </button>
               <button type="button" className={buttonClass} onClick={() => download(exportDatasetSql(dataset), 'data-export.sql', 'application/sql')}>
                 Export SQL
@@ -443,6 +655,21 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
               >
                 Export JSON
               </button>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() => {
+                  const objs = dataset.rows.map((row) =>
+                    Object.fromEntries(dataset.headers.map((header, i) => [header, row[i] ?? ''])),
+                  );
+                  setJsonText(JSON.stringify(objs, null, 2));
+                  setJsonTreeLoaded(false);
+                  setMode('json');
+                  setNotice(`Loaded ${objs.length.toLocaleString()} dataset rows into JSON workbench.`);
+                }}
+              >
+                Open in JSON Studio
+              </button>
               <span className="text-xs text-slate-500">
                 {dataset.totalRows.toLocaleString()} source rows · {dataset.rows.length.toLocaleString()} loaded · {dataset.headers.length} columns
               </span>
@@ -450,40 +677,93 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
           )}
 
           {mode === 'profile' && (
-            <section className="space-y-3">
-              <h3 className="font-semibold">Column profile &amp; missing-value analysis</h3>
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold">Column profile, data-type detection &amp; missing-value analysis</h3>
+                {dataset && (
+                  <span className="text-xs text-slate-500">
+                    {totalEmptyCells.toLocaleString()} empty cells across {dataset.headers.length} columns
+                  </span>
+                )}
+              </div>
               {dataset ? (
-                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-900">
-                      <tr>
-                        {['Column', 'Filled', 'Empty', 'Missing %', 'Unique', 'Duplicates', 'Numeric', 'Min', 'Max', 'Average', 'Median'].map((h) => (
-                          <th key={h} className="whitespace-nowrap p-2 font-semibold">{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {profile.map((p) => {
-                        const missPct = dataset.rows.length ? ((p.empty / dataset.rows.length) * 100).toFixed(1) : '0.0';
-                        return (
-                          <tr key={p.name} className="border-t border-slate-100 tabular-nums dark:border-slate-800">
-                            <td className="whitespace-nowrap p-2 font-semibold">{p.name}</td>
-                            <td className="p-2">{p.nonEmpty}</td>
-                            <td className="p-2">{p.empty}</td>
-                            <td className="p-2">{missPct}%</td>
-                            <td className="p-2">{p.unique}</td>
-                            <td className="p-2">{p.duplicates}</td>
-                            <td className="p-2">{p.numericCount}</td>
-                            <td className="p-2">{p.min ?? '—'}</td>
-                            <td className="p-2">{p.max ?? '—'}</td>
-                            <td className="p-2">{p.average?.toFixed(2) ?? '—'}</td>
-                            <td className="p-2">{p.median?.toFixed(2) ?? '—'}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <>
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 dark:bg-slate-900">
+                        <tr>
+                          {['Column', 'Detected Type', 'Completeness', 'Filled', 'Empty', 'Unique', 'Min', 'Max', 'Average', 'Median', 'Std Dev'].map((h) => (
+                            <th key={h} className="whitespace-nowrap p-2 font-semibold">{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {profile.map((p) => {
+                          const completeness = Math.max(0, Math.min(100, 100 - p.missingPercent));
+                          return (
+                            <tr key={p.name} className="border-t border-slate-100 tabular-nums dark:border-slate-800">
+                              <td className="whitespace-nowrap p-2 font-semibold">{p.name}</td>
+                              <td className="whitespace-nowrap p-2">
+                                <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                                  {p.detectedType}
+                                </span>
+                                <span className="ml-1 text-[10px] text-slate-400">{p.typeConfidence}%</span>
+                              </td>
+                              <td className="min-w-28 p-2">
+                                <div className="flex items-center gap-1.5">
+                                  <div className="h-2 flex-1 rounded-full bg-slate-200 dark:bg-slate-800">
+                                    <div
+                                      className={`h-2 rounded-full ${completeness >= 95 ? 'bg-emerald-500' : completeness >= 70 ? 'bg-amber-500' : 'bg-rose-500'}`}
+                                      style={{ width: `${completeness}%` }}
+                                    />
+                                  </div>
+                                  <span className="text-[10px] text-slate-500">{p.missingPercent}% miss</span>
+                                </div>
+                              </td>
+                              <td className="p-2">{p.nonEmpty}</td>
+                              <td className="p-2">{p.empty}</td>
+                              <td className="p-2">{p.unique}</td>
+                              <td className="p-2">{p.min ?? '—'}</td>
+                              <td className="p-2">{p.max ?? '—'}</td>
+                              <td className="p-2">{p.average !== null ? p.average.toFixed(2) : '—'}</td>
+                              <td className="p-2">{p.median !== null ? p.median.toFixed(2) : '—'}</td>
+                              <td className="p-2">{p.stdDev !== null ? p.stdDev.toFixed(2) : '—'}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Top-value distribution breakdown */}
+                  <CollapsibleDataPanel
+                    title="Top Values & Category Distribution"
+                    subtitle="Most frequent non-empty values in each column"
+                    defaultOpen={false}
+                  >
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {profile.slice(0, 18).map((p) => (
+                        <div key={p.name} className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-slate-800 dark:bg-slate-950">
+                          <div className="font-semibold text-slate-800 dark:text-slate-100">{p.name}</div>
+                          <div className="mt-1.5 space-y-1">
+                            {p.topValues.length === 0 ? (
+                              <span className="text-slate-400">All values empty</span>
+                            ) : (
+                              p.topValues.map((tv) => (
+                                <div key={tv.value} className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="truncate font-mono text-slate-600 dark:text-slate-300">{tv.value}</span>
+                                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                    {tv.count}
+                                  </span>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CollapsibleDataPanel>
+                </>
               ) : (
                 <p className="text-sm text-slate-500">Open a CSV or Excel file to profile its columns.</p>
               )}
@@ -529,13 +809,13 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
 
           {mode === 'chart' && (
             <section className="space-y-4">
-              <h3 className="font-semibold">Interactive Chart Builder (SVG &amp; PNG export)</h3>
+              <h3 className="font-semibold">Interactive Chart Builder (Real Uploaded Data · SVG &amp; PNG Export)</h3>
               {dataset ? (
                 <>
-                  <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6 dark:border-slate-800 dark:bg-slate-900">
                     <label className="text-xs font-semibold">
                       Chart Type
-                      <select aria-label="Chart type" value={chartKind} onChange={(e) => setChartKind(e.target.value as ChartKind)} className="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950">
+                      <select aria-label="Chart type" value={chartKind} onChange={(e) => setChartKind(e.target.value as ChartKind)} className="mt-1 min-h-10 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950">
                         <option value="bar">Bar Chart</option>
                         <option value="line">Line Chart</option>
                         <option value="area">Area Chart</option>
@@ -546,24 +826,34 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                       </select>
                     </label>
                     <label className="text-xs font-semibold">
+                      Aggregation
+                      <select aria-label="Chart aggregation" value={chartAgg} onChange={(e) => setChartAgg(e.target.value as ChartAggregation)} className="mt-1 min-h-10 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950">
+                        <option value="sum">Sum</option>
+                        <option value="avg">Average</option>
+                        <option value="count">Row Count</option>
+                        <option value="min">Minimum</option>
+                        <option value="max">Maximum</option>
+                      </select>
+                    </label>
+                    <label className="text-xs font-semibold">
                       Category / X Column
-                      <select value={groupCol} onChange={(e) => setGroupCol(Number(e.target.value))} className="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950">
+                      <select value={groupCol} onChange={(e) => setGroupCol(Number(e.target.value))} className="mt-1 min-h-10 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950">
                         {dataset.headers.map((h, i) => <option key={i} value={i}>{h}</option>)}
                       </select>
                     </label>
                     <label className="text-xs font-semibold">
                       Value / Y Column
-                      <select value={valueCol} onChange={(e) => setValueCol(Number(e.target.value))} className="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950">
+                      <select value={valueCol} onChange={(e) => setValueCol(Number(e.target.value))} className="mt-1 min-h-10 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950">
                         {dataset.headers.map((h, i) => <option key={i} value={i}>{h}</option>)}
                       </select>
                     </label>
                     <label className="text-xs font-semibold">
                       Chart Title
-                      <input value={chartTitle} onChange={(e) => setChartTitle(e.target.value)} className="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950" />
+                      <input value={chartTitle} onChange={(e) => setChartTitle(e.target.value)} className="mt-1 min-h-10 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950" />
                     </label>
                     <label className="text-xs font-semibold">
                       Y Axis Label
-                      <input value={chartYLabel} onChange={(e) => setChartYLabel(e.target.value)} placeholder={dataset.headers[valueCol]} className="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950" />
+                      <input value={chartYLabel} onChange={(e) => setChartYLabel(e.target.value)} placeholder={dataset.headers[valueCol]} className="mt-1 min-h-10 w-full rounded border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-950" />
                     </label>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -580,6 +870,21 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                       }}
                     >
                       Download PNG
+                    </button>
+                    <button
+                      type="button"
+                      className={buttonClass}
+                      onClick={() => {
+                        const csv = exportDatasetCsv({
+                          headers: [dataset.headers[groupCol] ?? 'Category', `${chartAgg}(${dataset.headers[valueCol] ?? 'Value'})`, 'RowCount'],
+                          rows: aggregatedChartData.map((d) => [d.label, String(d.value), String(d.count)]),
+                          totalRows: aggregatedChartData.length,
+                          truncated: false,
+                        });
+                        download(csv, `toolora-chart-data.csv`, 'text/csv;charset=utf-8');
+                      }}
+                    >
+                      Export Chart Data CSV
                     </button>
                   </div>
                   {chartSvgUri && (
@@ -747,17 +1052,37 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                         <select value={transformCol} onChange={(e) => setTransformCol(Number(e.target.value))} className="rounded border border-slate-300 bg-white p-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
                           {dataset.headers.map((h, i) => <option key={i} value={i}>{h}</option>)}
                         </select>
-                        <select value={normMode} onChange={(e) => setNormMode(e.target.value as NormalizationMode)} className="rounded border border-slate-300 bg-white p-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
+                        <select value={normMode} onChange={(e) => setNormMode(e.target.value as NormalizationMode)} className="min-h-10 rounded border border-slate-300 bg-white p-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
                           <option value="trim">Trim whitespace</option>
+                          <option value="collapse-spaces">Collapse extra spaces</option>
                           <option value="uppercase">UPPERCASE</option>
                           <option value="lowercase">lowercase</option>
+                          <option value="title-case">Title Case</option>
                           <option value="number">Normalize Number</option>
+                          <option value="fixed-2">Number (2 Decimals)</option>
+                          <option value="thousands">Number (1,234.5)</option>
                           <option value="iso-date">ISO Date (YYYY-MM-DD)</option>
+                          <option value="us-date">US Date (MM/DD/YYYY)</option>
+                          <option value="eu-date">EU Date (DD/MM/YYYY)</option>
                         </select>
-                        <button type="button" className={buttonClass} onClick={() => setDataset(normalizeColumnValues(dataset, transformCol, normMode))}>
+                        <button
+                          type="button"
+                          className={buttonClass}
+                          onClick={() => {
+                            setDataset(normalizeColumnValues(dataset, transformCol, normMode));
+                            setNotice(`Formatted "${dataset.headers[transformCol]}" with ${normMode}.`);
+                          }}
+                        >
                           Normalize
                         </button>
-                        <button type="button" className={buttonClass} onClick={() => setDataset(cleanDataset(dataset))}>
+                        <button
+                          type="button"
+                          className={buttonClass}
+                          onClick={() => {
+                            setDataset(cleanDataset(dataset));
+                            setNotice('Trimmed cells and removed blank rows.');
+                          }}
+                        >
                           Trim &amp; Drop Empty Rows
                         </button>
                       </div>
@@ -766,11 +1091,11 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                     <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
                       <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Split, Merge &amp; Computed Column</p>
                       <div className="flex flex-wrap items-center gap-2">
-                        <input placeholder="Delimiter" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} className="w-20 rounded border border-slate-300 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950" />
+                        <input placeholder="Delimiter" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} className="min-h-10 w-20 rounded border border-slate-300 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950" />
                         <button type="button" className={buttonClass} onClick={() => setDataset(splitDatasetColumn(dataset, transformCol, delimiter))}>
                           Split Selected Col
                         </button>
-                        <select value={mergeColB} onChange={(e) => setMergeColB(Number(e.target.value))} className="rounded border border-slate-300 bg-white p-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
+                        <select value={mergeColB} onChange={(e) => setMergeColB(Number(e.target.value))} className="min-h-10 rounded border border-slate-300 bg-white p-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
                           {dataset.headers.map((h, i) => <option key={i} value={i}>{h}</option>)}
                         </select>
                         <button type="button" className={buttonClass} onClick={() => setDataset(mergeDatasetColumns(dataset, transformCol, mergeColB, delimiter, `${dataset.headers[transformCol]}_${dataset.headers[mergeColB]}`))}>
@@ -778,8 +1103,8 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                         </button>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <input placeholder="New column name" value={computedName} onChange={(e) => setComputedName(e.target.value)} className="w-32 rounded border border-slate-300 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950" />
-                        <input placeholder="e.g. {price} * {qty} * 1.18" value={computedFormula} onChange={(e) => setComputedFormula(e.target.value)} className="flex-1 rounded border border-slate-300 px-2 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950" />
+                        <input placeholder="New column name" value={computedName} onChange={(e) => setComputedName(e.target.value)} className="min-h-10 w-32 rounded border border-slate-300 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950" />
+                        <input placeholder="e.g. {price} * {qty} * 1.18" value={computedFormula} onChange={(e) => setComputedFormula(e.target.value)} className="min-h-10 flex-1 rounded border border-slate-300 px-2 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950" />
                         <button
                           type="button"
                           className={buttonClass}
@@ -799,16 +1124,217 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-500">{filteredRows.length.toLocaleString()} matching rows</p>
+                  {/* Empty-Cell Detection & Cleanup */}
+                  <CollapsibleDataPanel
+                    title="Empty-Cell Detection & Cleanup"
+                    subtitle="Fill missing cells with a value, column mean/median, or remove empty rows/columns"
+                    badge={`${totalEmptyCells.toLocaleString()} empty`}
+                    defaultOpen={false}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label="Empty cell cleanup action"
+                        value={emptyMode}
+                        onChange={(e) => setEmptyMode(e.target.value as EmptyCellCleanupMode)}
+                        className="min-h-10 rounded border border-slate-300 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-950"
+                      >
+                        <option value="fill-value">Fill empty cells with value</option>
+                        <option value="fill-mean">Fill numeric empty cells with column mean</option>
+                        <option value="fill-median">Fill numeric empty cells with column median</option>
+                        <option value="drop-rows-any">Drop rows containing any empty cell</option>
+                        <option value="drop-rows-all">Drop completely empty rows</option>
+                        <option value="drop-empty-cols">Drop completely empty columns</option>
+                      </select>
+                      {emptyMode !== 'drop-rows-all' && emptyMode !== 'drop-empty-cols' && (
+                        <select
+                          aria-label="Empty cell target column"
+                          value={emptyCol}
+                          onChange={(e) => setEmptyCol(Number(e.target.value))}
+                          className="min-h-10 rounded border border-slate-300 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-950"
+                        >
+                          <option value={-1}>All columns</option>
+                          {dataset.headers.map((h, i) => <option key={i} value={i}>{h}</option>)}
+                        </select>
+                      )}
+                      {emptyMode === 'fill-value' && (
+                        <input
+                          aria-label="Fill replacement value"
+                          placeholder="Replacement value"
+                          value={emptyFillValue}
+                          onChange={(e) => setEmptyFillValue(e.target.value)}
+                          className="min-h-10 w-36 rounded border border-slate-300 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-950"
+                        />
+                      )}
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        onClick={() => {
+                          try {
+                            const res = cleanupEmptyCells(dataset, {
+                              mode: emptyMode,
+                              columnIndex: emptyCol,
+                              fillValue: emptyFillValue,
+                            });
+                            setDataset(res.dataset);
+                            setError('');
+                            setNotice(
+                              `Empty-cell cleanup done: ${res.cellsFilled} filled, ${res.rowsDropped} rows dropped, ${res.colsDropped} columns dropped.`,
+                            );
+                          } catch (err) {
+                            setError(err instanceof Error ? err.message : 'Cleanup failed.');
+                          }
+                        }}
+                      >
+                        Apply Cleanup
+                      </button>
+                    </div>
+                  </CollapsibleDataPanel>
+
+                  {/* Column Selection, Reordering & Rename Mapping */}
+                  <CollapsibleDataPanel
+                    title="Column Selection, Reordering & Rename Mapping"
+                    subtitle="Choose which columns to keep, reorder them, or rename headers before export"
+                    badge={`${activeColumnConfig.filter((c) => c.visible).length}/${dataset.headers.length} active`}
+                    defaultOpen={false}
+                  >
+                    <div className="space-y-2">
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {activeColumnConfig.map((col, pos) => (
+                          <div
+                            key={`${col.index}-${pos}`}
+                            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-2 text-xs dark:border-slate-800 dark:bg-slate-950"
+                          >
+                            <input
+                              type="checkbox"
+                              aria-label={`Include column ${col.label}`}
+                              checked={col.visible}
+                              onChange={(e) => {
+                                const next = activeColumnConfig.map((c, idx) =>
+                                  idx === pos ? { ...c, visible: e.target.checked } : c,
+                                );
+                                setColumnConfig(next);
+                              }}
+                              className="h-4 w-4 rounded"
+                            />
+                            <input
+                              aria-label={`Rename column ${col.index + 1}`}
+                              value={col.label}
+                              onChange={(e) => {
+                                const next = activeColumnConfig.map((c, idx) =>
+                                  idx === pos ? { ...c, label: e.target.value } : c,
+                                );
+                                setColumnConfig(next);
+                              }}
+                              className="min-w-0 flex-1 rounded border border-slate-200 bg-transparent px-1.5 py-1 text-xs dark:border-slate-700"
+                            />
+                            <button
+                              type="button"
+                              aria-label={`Move ${col.label} left`}
+                              disabled={pos === 0}
+                              onClick={() => {
+                                const copy = [...activeColumnConfig];
+                                [copy[pos - 1], copy[pos]] = [copy[pos], copy[pos - 1]];
+                                setColumnConfig(copy);
+                              }}
+                              className="min-h-8 min-w-8 rounded border border-slate-200 text-xs disabled:opacity-30 dark:border-slate-700"
+                            >
+                              ←
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Move ${col.label} right`}
+                              disabled={pos === activeColumnConfig.length - 1}
+                              onClick={() => {
+                                const copy = [...activeColumnConfig];
+                                [copy[pos], copy[pos + 1]] = [copy[pos + 1], copy[pos]];
+                                setColumnConfig(copy);
+                              }}
+                              className="min-h-8 min-w-8 rounded border border-slate-200 text-xs disabled:opacity-30 dark:border-slate-700"
+                            >
+                              →
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        onClick={() => {
+                          try {
+                            const visible = activeColumnConfig.filter((c) => c.visible);
+                            const renameMap: Record<number, string> = {};
+                            visible.forEach((c) => {
+                              renameMap[c.index] = c.label;
+                            });
+                            const updated = selectAndReorderColumns(
+                              dataset,
+                              visible.map((c) => c.index),
+                              renameMap,
+                            );
+                            initializeDataset(updated, false);
+                            setError('');
+                            setNotice(`Applied column mapping (${updated.headers.length} columns active).`);
+                          } catch (err) {
+                            setError(err instanceof Error ? err.message : 'Unable to apply column mapping.');
+                          }
+                        }}
+                      >
+                        Apply Column Selection &amp; Order
+                      </button>
+                    </div>
+                  </CollapsibleDataPanel>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-slate-500">{filteredRows.length.toLocaleString()} matching rows</p>
+                    <button
+                      type="button"
+                      className={buttonClass}
+                      onClick={() =>
+                        download(
+                          exportDatasetCsv(dataset, {
+                            delimiter: csvExportDelimiter,
+                            includeUtf8Bom: true,
+                            rowsOverride: filteredRows,
+                          }),
+                          'filtered-rows.csv',
+                          'text/csv;charset=utf-8',
+                        )
+                      }
+                    >
+                      Export Matching Rows CSV
+                    </button>
+                  </div>
                   <DataTablePreview headers={dataset.headers} rows={filteredRows.slice(0, 200)} defaultPageSize={25} caption="Filtered preview (first 200 rows)" />
                 </>
               )}
             </section>
           )}
 
+          {mode === 'quality' && (
+            <section className="space-y-5">
+              <DataQualityValidationPanel
+                originalDataset={originalDataset}
+                currentDataset={dataset}
+                onRevertToOriginal={() => {
+                  if (!originalDataset) return;
+                  initializeDataset(
+                    {
+                      ...originalDataset,
+                      headers: [...originalDataset.headers],
+                      rows: originalDataset.rows.map((r) => [...r]),
+                    },
+                    false,
+                  );
+                  setNotice('Reverted dataset back to originally loaded state.');
+                }}
+              />
+              <BatchDataConvertPanel />
+            </section>
+          )}
+
           {mode === 'json' && (
             <section className="space-y-3">
-              <h3 className="font-semibold">JSON Tree, Schema Validator, JSONPath, Diff, XML &amp; TypeScript</h3>
+              <h3 className="font-semibold">JSON Studio — Tree Editor, Highlighting, Format/Minify, Schema, JSONPath &amp; Diff</h3>
               <textarea
                 aria-label="JSON source"
                 className="min-h-44 w-full rounded-lg border p-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
@@ -817,22 +1343,40 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   setJsonText(e.target.value);
                   setJsonTreeValue(null);
                   setJsonTreeLoaded(false);
+                  setJsonLargeNotice('');
+                  setJsonErrorSnippet('');
                 }}
               />
+              {jsonErrorSnippet && (
+                <pre role="alert" className="overflow-auto rounded-lg border border-rose-300 bg-rose-50 p-2.5 font-mono text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+                  {jsonErrorSnippet}
+                </pre>
+              )}
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   className={buttonClass}
                   onClick={() => {
-                    const parsed = parseJsonSafely(jsonText);
+                    const parsed = parseJsonWithLocation(jsonText, 2);
                     if (!parsed.ok) {
-                      setError(parsed.error);
+                      const loc = parsed.line ? ` (line ${parsed.line}, col ${parsed.column})` : '';
+                      setError(`${parsed.error}${loc}`);
+                      setJsonErrorSnippet(parsed.snippet ?? '');
                       return;
                     }
                     setError('');
+                    setJsonErrorSnippet('');
                     setJsonText(parsed.formatted);
                     setJsonTreeValue(parsed.value as JsonValue);
-                    setJsonTreeLoaded(true);
+                    if (parsed.largeDocument) {
+                      setJsonTreeLoaded(false);
+                      setJsonLargeNotice(
+                        `Large JSON detected (${parsed.nodeCount.toLocaleString()}+ nodes). Interactive tree rendering is paused to keep the browser responsive — formatting, JSONPath, search, and CSV/Excel exports still work at full speed.`,
+                      );
+                    } else {
+                      setJsonLargeNotice('');
+                      setJsonTreeLoaded(true);
+                    }
                   }}
                 >
                   Parse &amp; open tree
@@ -841,7 +1385,72 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   type="button"
                   className={buttonClass}
                   onClick={() => {
-                    const parsed = parseJsonSafely(jsonText);
+                    const parsed = parseJsonWithLocation(jsonText, 2);
+                    if (!parsed.ok) {
+                      setError(`${parsed.error}${parsed.line ? ` (line ${parsed.line}, col ${parsed.column})` : ''}`);
+                      setJsonErrorSnippet(parsed.snippet ?? '');
+                      return;
+                    }
+                    setError('');
+                    setJsonErrorSnippet('');
+                    setJsonText(parsed.formatted);
+                    setNotice('Formatted JSON (2 spaces).');
+                  }}
+                >
+                  Format JSON
+                </button>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => {
+                    const parsed = parseJsonWithLocation(jsonText);
+                    if (!parsed.ok) {
+                      setError(`${parsed.error}${parsed.line ? ` (line ${parsed.line}, col ${parsed.column})` : ''}`);
+                      setJsonErrorSnippet(parsed.snippet ?? '');
+                      return;
+                    }
+                    setError('');
+                    setJsonErrorSnippet('');
+                    setJsonText(parsed.minified);
+                    setNotice('Minified JSON.');
+                  }}
+                >
+                  Minify JSON
+                </button>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => setShowJsonHighlight((v) => !v)}
+                >
+                  {showJsonHighlight ? 'Hide Syntax Preview' : 'Syntax Highlight'}
+                </button>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => {
+                    const parsed = parseJsonWithLocation(jsonText);
+                    if (!parsed.ok) {
+                      setError(`${parsed.error}${parsed.line ? ` (line ${parsed.line}, col ${parsed.column})` : ''}`);
+                      return;
+                    }
+                    try {
+                      const tabular = jsonToTabularDataset(parsed.value);
+                      const ds = normalizeDataset([tabular.headers, ...tabular.rows]);
+                      download(exportDatasetCsv(ds, { includeUtf8Bom: true }), 'json-export.csv', 'text/csv;charset=utf-8');
+                      setError('');
+                      setNotice(`Exported ${tabular.rows.length} rows × ${tabular.headers.length} cols to CSV.`);
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Unable to convert JSON to CSV.');
+                    }
+                  }}
+                >
+                  Export JSON → CSV
+                </button>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => {
+                    const parsed = parseJsonWithLocation(jsonText);
                     if (!parsed.ok) {
                       setError(parsed.error);
                       return;
@@ -856,7 +1465,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   type="button"
                   className={buttonClass}
                   onClick={() => {
-                    const parsed = parseJsonSafely(jsonText);
+                    const parsed = parseJsonWithLocation(jsonText);
                     if (!parsed.ok) {
                       setError(parsed.error);
                       return;
@@ -871,25 +1480,20 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   type="button"
                   className={buttonClass}
                   onClick={() => {
-                    const parsed = parseJsonSafely(jsonText);
+                    const parsed = parseJsonWithLocation(jsonText);
                     if (!parsed.ok) {
                       setError(parsed.error);
                       return;
                     }
-                    const rows = Array.isArray(parsed.value) ? parsed.value : [parsed.value];
-                    if (!rows.every((item) => typeof item === 'object' && item !== null && !Array.isArray(item))) {
-                      setError('JSON to Excel requires an object or array of objects.');
-                      return;
+                    try {
+                      const tabular = jsonToTabularDataset(parsed.value);
+                      void exportMatrixToXlsxBlob(tabular.headers, tabular.rows, 'JSON_Data')
+                        .then((blob) => downloadBlob(blob, 'json-export.xlsx'))
+                        .catch((err) => setError(err instanceof Error ? err.message : 'Excel export failed.'));
+                      setError('');
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'JSON to Excel requires an object or array of objects.');
                     }
-                    const sheet = XLSX.utils.json_to_sheet(rows as Record<string, unknown>[]);
-                    const wb = XLSX.utils.book_new();
-                    XLSX.utils.book_append_sheet(wb, sheet, 'Data');
-                    const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                    downloadBlob(
-                      new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-                      'json-export.xlsx',
-                    );
-                    setError('');
                   }}
                 >
                   Export JSON to Excel
@@ -898,27 +1502,83 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   type="button"
                   className={buttonClass}
                   onClick={() => {
-                    const parsed = parseJsonSafely(jsonText);
+                    const parsed = parseJsonWithLocation(jsonText);
                     if (!parsed.ok) {
                       setError(parsed.error);
                       return;
                     }
-                    download(JSON.stringify(parsed.value, null, 2), 'formatted.json', 'application/json');
+                    download(parsed.formatted, 'formatted.json', 'application/json');
                   }}
                 >
                   Download JSON
                 </button>
               </div>
 
-              <div className="grid gap-3 md:grid-cols-3">
-                <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                  <p className="text-xs font-semibold">JSONPath Query</p>
-                  <input value={jsonPathExpr} onChange={(e) => setJsonPathExpr(e.target.value)} className="w-full rounded border border-slate-300 px-2 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950" />
+              {/* JSON Search & Replace */}
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-900/50">
+                <input
+                  aria-label="JSON search text"
+                  placeholder="Search JSON..."
+                  value={jsonFind}
+                  onChange={(e) => setJsonFind(e.target.value)}
+                  className="min-h-10 flex-1 rounded border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                />
+                <input
+                  aria-label="JSON replace text"
+                  placeholder="Replace with..."
+                  value={jsonReplace}
+                  onChange={(e) => setJsonReplace(e.target.value)}
+                  className="min-h-10 flex-1 rounded border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                />
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={jsonCaseSensitive}
+                    onChange={(e) => setJsonCaseSensitive(e.target.checked)}
+                    className="h-4 w-4 rounded"
+                  />
+                  Match case
+                </label>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => {
+                    const res = searchReplaceText(jsonText, jsonFind, jsonReplace, jsonCaseSensitive);
+                    setJsonText(res.text);
+                    setNotice(`Replaced ${res.count} occurrence(s) in JSON.`);
+                  }}
+                >
+                  Replace All
+                </button>
+              </div>
+
+              {showJsonHighlight && <SyntaxHighlightedCode code={jsonText} language="json" />}
+
+              {jsonLargeNotice && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                  <span>{jsonLargeNotice}</span>
                   <button
                     type="button"
                     className={buttonClass}
                     onClick={() => {
-                      const parsed = parseJsonSafely(jsonText);
+                      setJsonTreeLoaded(true);
+                      setJsonLargeNotice('');
+                    }}
+                  >
+                    Render Tree Anyway
+                  </button>
+                </div>
+              )}
+
+              <div className="grid gap-3 md:grid-cols-3">
+                <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                  <p className="text-xs font-semibold">JSONPath Query</p>
+                  <input value={jsonPathExpr} onChange={(e) => setJsonPathExpr(e.target.value)} className="min-h-10 w-full rounded border border-slate-300 px-2 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950" />
+                  <button
+                    type="button"
+                    className={buttonClass}
+                    onClick={() => {
+                      const parsed = parseJsonWithLocation(jsonText);
                       if (!parsed.ok) {
                         setError(parsed.error);
                         return;
@@ -943,8 +1603,8 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                     type="button"
                     className={buttonClass}
                     onClick={() => {
-                      const data = parseJsonSafely(jsonText);
-                      const schema = parseJsonSafely(jsonSchemaText);
+                      const data = parseJsonWithLocation(jsonText);
+                      const schema = parseJsonWithLocation(jsonSchemaText);
                       if (!data.ok) { setError(data.error); return; }
                       if (!schema.ok) { setError(`Schema JSON error: ${schema.error}`); return; }
                       setError('');
@@ -963,8 +1623,8 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                     type="button"
                     className={buttonClass}
                     onClick={() => {
-                      const left = parseJsonSafely(jsonText);
-                      const right = parseJsonSafely(jsonDiffRight);
+                      const left = parseJsonWithLocation(jsonText);
+                      const right = parseJsonWithLocation(jsonDiffRight);
                       if (!left.ok || !right.ok) { setError('Both JSON inputs must be valid JSON.'); return; }
                       setError('');
                       const diffs = diffJsonValues(left.value, right.value);
@@ -995,7 +1655,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
 
           {mode === 'xml' && (
             <section className="space-y-3">
-              <h3 className="font-semibold">XML Tree, XPath Query &amp; XML → JSON</h3>
+              <h3 className="font-semibold">XML Studio — Format/Minify, Tree Editor, XPath, Diff &amp; XML ↔ JSON</h3>
               <textarea
                 aria-label="XML source"
                 className="min-h-44 w-full rounded-lg border p-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
@@ -1027,6 +1687,61 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   className={buttonClass}
                   onClick={() => {
                     try {
+                      const formatted = formatXmlSafely(xmlText, 2);
+                      setXmlText(formatted);
+                      setError('');
+                      setNotice('Formatted XML safely.');
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Invalid XML.');
+                    }
+                  }}
+                >
+                  Format XML
+                </button>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => {
+                    try {
+                      const minified = minifyXmlSafely(xmlText);
+                      setXmlText(minified);
+                      setError('');
+                      setNotice('Minified XML safely.');
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Invalid XML.');
+                    }
+                  }}
+                >
+                  Minify XML
+                </button>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => {
+                    const check = validateXmlWithLocation(xmlText);
+                    if (check.ok) {
+                      setError('');
+                      setResultText(`VALID XML · Root element: <${check.root}>`);
+                    } else {
+                      const loc = check.line ? ` (line ${check.line}${check.column ? `, col ${check.column}` : ''})` : '';
+                      setError(`${check.error ?? 'Invalid XML'}${loc}`);
+                    }
+                  }}
+                >
+                  Validate XML
+                </button>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => setShowXmlHighlight((v) => !v)}
+                >
+                  {showXmlHighlight ? 'Hide Syntax Preview' : 'Syntax Highlight'}
+                </button>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => {
+                    try {
                       setError('');
                       setResultText(JSON.stringify(xmlToJson(xmlText), null, 2));
                     } catch (err) {
@@ -1036,26 +1751,22 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                 >
                   Convert XML → JSON
                 </button>
-                <input
-                  aria-label="XPath expression"
-                  value={xpathExpr}
-                  onChange={(e) => setXpathExpr(e.target.value)}
-                  className="rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
-                />
                 <button
                   type="button"
                   className={buttonClass}
                   onClick={() => {
-                    try {
-                      setError('');
-                      const hits = evaluateXmlXPath(xmlText, xpathExpr);
-                      setResultText(JSON.stringify(hits, null, 2));
-                    } catch (err) {
-                      setError(err instanceof Error ? err.message : 'Invalid XPath expression.');
+                    const parsed = parseJsonWithLocation(jsonText);
+                    if (!parsed.ok) {
+                      setError(`JSON Studio input is invalid: ${parsed.error}`);
+                      return;
                     }
+                    const xmlOut = jsonToXml(parsed.value, 'root');
+                    setXmlText(xmlOut);
+                    setError('');
+                    setNotice('Converted JSON Studio document into XML.');
                   }}
                 >
-                  Run XPath
+                  Import JSON → XML
                 </button>
                 <button
                   type="button"
@@ -1076,6 +1787,107 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   Apply &amp; download XML
                 </button>
               </div>
+
+              {/* XML Search & Replace */}
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-900/50">
+                <input
+                  aria-label="XML search text"
+                  placeholder="Search XML..."
+                  value={xmlFind}
+                  onChange={(e) => setXmlFind(e.target.value)}
+                  className="min-h-10 flex-1 rounded border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                />
+                <input
+                  aria-label="XML replace text"
+                  placeholder="Replace with..."
+                  value={xmlReplace}
+                  onChange={(e) => setXmlReplace(e.target.value)}
+                  className="min-h-10 flex-1 rounded border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                />
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={xmlCaseSensitive}
+                    onChange={(e) => setXmlCaseSensitive(e.target.checked)}
+                    className="h-4 w-4 rounded"
+                  />
+                  Match case
+                </label>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  onClick={() => {
+                    const res = searchReplaceText(xmlText, xmlFind, xmlReplace, xmlCaseSensitive);
+                    setXmlText(res.text);
+                    setNotice(`Replaced ${res.count} occurrence(s) in XML.`);
+                  }}
+                >
+                  Replace All
+                </button>
+              </div>
+
+              {showXmlHighlight && <SyntaxHighlightedCode code={xmlText} language="xml" />}
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                  <p className="text-xs font-semibold">XPath Query</p>
+                  <div className="flex gap-2">
+                    <input
+                      aria-label="XPath expression"
+                      value={xpathExpr}
+                      onChange={(e) => setXpathExpr(e.target.value)}
+                      className="min-h-10 flex-1 rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
+                    />
+                    <button
+                      type="button"
+                      className={buttonClass}
+                      onClick={() => {
+                        try {
+                          setError('');
+                          const hits = evaluateXmlXPath(xmlText, xpathExpr);
+                          setResultText(JSON.stringify(hits, null, 2));
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Invalid XPath expression.');
+                        }
+                      }}
+                    >
+                      Run XPath
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                  <p className="text-xs font-semibold">XML Comparison (Element, Attribute &amp; Text Diff)</p>
+                  <textarea
+                    aria-label="Second XML to compare"
+                    value={xmlDiffRight}
+                    onChange={(e) => setXmlDiffRight(e.target.value)}
+                    rows={2}
+                    placeholder="Paste second XML document to compare..."
+                    className="w-full rounded border border-slate-300 p-1.5 font-mono text-[11px] dark:border-slate-700 dark:bg-slate-950"
+                  />
+                  <button
+                    type="button"
+                    className={buttonClass}
+                    onClick={() => {
+                      try {
+                        setError('');
+                        const diffs = diffXmlDocuments(xmlText, xmlDiffRight);
+                        setResultText(
+                          diffs.length === 0
+                            ? 'No XML differences found.'
+                            : JSON.stringify(diffs, null, 2),
+                        );
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'XML comparison failed.');
+                      }
+                    }}
+                  >
+                    Compare XML
+                  </button>
+                </div>
+              </div>
+
               {xmlTreeValue && (
                 <XmlTreeEditor
                   node={xmlTreeValue}
@@ -1094,15 +1906,18 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                   {resultText}
                 </pre>
               )}
-              <p className="text-xs text-slate-500">DOCTYPE and entity declarations are blocked for security.</p>
+              <p className="text-xs text-slate-500">DOCTYPE and external ENTITY declarations are blocked for XXE security.</p>
             </section>
           )}
 
           {mode === 'excel' && (
-            <section className="space-y-3">
-              <h3 className="font-semibold">Excel Workbook Studio (Formulas, Number Formats &amp; Cell-Level Diff)</h3>
+            <section className="space-y-4">
+              <h3 className="font-semibold">Excel Workbook Studio (Multi-Sheet Navigation, Cleanup, Formulas &amp; Diff)</h3>
               <p className="whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">
-                {excelSummary || 'Upload an XLSX/XLS workbook to inspect worksheets, formulas, and cell number formats.'}
+                {excelSummary || 'Upload an XLSX/XLS workbook to inspect worksheets, compare sheets, clean empty rows/columns, and inspect formulas.'}
+              </p>
+              <p className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                Disclosure: Formulas are inspected statically using cached values. VBA macros, live formula recalculation, pivot tables, charts, and rich cell styling are not executed or preserved on re-export.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -1129,39 +1944,172 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                 </button>
               </div>
 
-              {excelSheets.map((sheet) => (
-                <details key={sheet.name} className="rounded-lg border p-3 dark:border-slate-700">
-                  <summary className="cursor-pointer text-sm font-semibold">
-                    {sheet.name} · {sheet.rows.length} rows · {sheet.formulas.filter((f) => f.formula).length} formulas
-                  </summary>
-                  <div className="mt-3 overflow-x-auto">
-                    <DataTablePreview
-                      headers={(sheet.rows[0] ?? []).map((v, i) => String(v || `Column ${i + 1}`))}
-                      rows={sheet.rows.slice(1, 101).map((row) => row.map((v) => String(v ?? '')))}
-                      defaultPageSize={10}
-                      caption={`Preview: ${sheet.name} (first 100 rows)`}
-                    />
+              {excelSheets.length > 0 && (
+                <>
+                  {/* Touch-friendly multi-sheet selector */}
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    {excelSheets.map((sheet, idx) => (
+                      <button
+                        key={sheet.name}
+                        type="button"
+                        onClick={() => setActiveExcelSheetIdx(idx)}
+                        className={
+                          buttonClass +
+                          (activeExcelSheetIdx === idx
+                            ? ' border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200'
+                            : '')
+                        }
+                      >
+                        {sheet.name} ({sheet.rows.length} rows)
+                      </button>
+                    ))}
                   </div>
-                  {sheet.formulas.length > 0 && (
-                    <div className="mt-3 max-h-52 overflow-auto text-xs">
-                      <h4 className="mb-2 font-semibold">Formula &amp; Cell Format Inspection (static, not executed)</h4>
-                      {sheet.formulas.slice(0, 120).map((f) => (
-                        <div key={f.cell} className="grid grid-cols-[5rem_1fr_auto] gap-2 border-t py-1">
-                          <b>{f.cell}</b>
-                          <span className="break-all font-mono">
-                            {f.formula ? `=${f.formula}` : f.value} <span className="text-slate-500">· cached: {f.value}</span>
-                          </span>
-                          <span className="font-mono text-[11px] text-slate-400">{f.numFmt}</span>
+
+                  {excelSheets[activeExcelSheetIdx] && (() => {
+                    const activeSheet = excelSheets[activeExcelSheetIdx];
+                    const stringMatrix = activeSheet.rows.map((row) => row.map((v) => String(v ?? '')));
+                    return (
+                      <div className="space-y-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-sm font-semibold">
+                            Active Sheet: {activeSheet.name} · {activeSheet.rows.length} rows · {activeSheet.formulas.filter((f) => f.formula).length} formulas
+                          </h4>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              className={buttonClass}
+                              onClick={() => {
+                                if (activeSheet.rows.length === 0) return;
+                                const normalized = normalizeDataset(activeSheet.rows);
+                                initializeDataset(normalized, true);
+                                setMode('clean');
+                                setNotice(`Loaded worksheet "${activeSheet.name}" into Filter, Clean & Analysis workspace.`);
+                              }}
+                            >
+                              Analyze &amp; Clean Sheet
+                            </button>
+                            <button
+                              type="button"
+                              className={buttonClass}
+                              onClick={() => {
+                                const cleaned = cleanExcelSheetMatrix(stringMatrix, {
+                                  removeEmptyRows: true,
+                                  removeEmptyCols: true,
+                                  removeDuplicates: true,
+                                  trimCells: true,
+                                });
+                                if (cleaned.rows.length === 0) return;
+                                const ds = normalizeDataset(cleaned.rows);
+                                download(exportDatasetCsv(ds, { includeUtf8Bom: true }), `${activeSheet.name}-cleaned.csv`, 'text/csv;charset=utf-8');
+                                setNotice(
+                                  `Exported cleaned CSV (-${cleaned.removedRows} empty rows, -${cleaned.removedCols} empty cols, -${cleaned.removedDuplicates} duplicates).`,
+                                );
+                              }}
+                            >
+                              Clean &amp; Export Sheet CSV
+                            </button>
+                            <button
+                              type="button"
+                              className={buttonClass}
+                              onClick={() => {
+                                const cleaned = cleanExcelSheetMatrix(stringMatrix, {
+                                  removeEmptyRows: true,
+                                  removeEmptyCols: true,
+                                  removeDuplicates: true,
+                                  trimCells: true,
+                                });
+                                const [hdr = [], ...body] = cleaned.rows;
+                                void exportMatrixToXlsxBlob(hdr, body, activeSheet.name)
+                                  .then((blob) => downloadBlob(blob, `${activeSheet.name}-cleaned.xlsx`));
+                              }}
+                            >
+                              Clean &amp; Export Sheet XLSX
+                            </button>
+                          </div>
                         </div>
-                      ))}
+
+                        <DataTablePreview
+                          headers={(activeSheet.rows[0] ?? []).map((v, i) => String(v || `Column ${i + 1}`))}
+                          rows={activeSheet.rows.slice(1, 201).map((row) => row.map((v) => String(v ?? '')))}
+                          defaultPageSize={25}
+                          caption={`Preview: ${activeSheet.name} (first 200 rows)`}
+                        />
+
+                        {activeSheet.formulas.length > 0 && (
+                          <div className="max-h-52 overflow-auto rounded-lg border border-slate-200 p-2.5 text-xs dark:border-slate-800">
+                            <h5 className="mb-2 font-semibold">Formula &amp; Cell Format Inspection (static, not executed)</h5>
+                            {activeSheet.formulas.slice(0, 120).map((f) => (
+                              <div key={f.cell} className="grid grid-cols-[5rem_1fr_auto] gap-2 border-t py-1 dark:border-slate-800">
+                                <b>{f.cell}</b>
+                                <span className="break-all font-mono">
+                                  {f.formula ? `=${f.formula}` : f.value} <span className="text-slate-500">· cached: {f.value}</span>
+                                </span>
+                                <span className="font-mono text-[11px] text-slate-400">{f.numFmt}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Intra-workbook sheet comparison */}
+                  {excelSheets.length >= 2 && (
+                    <div className="space-y-2 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+                      <h4 className="text-sm font-semibold">Compare Two Sheets in This Workbook</h4>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          aria-label="Compare left worksheet"
+                          value={excelCompareLeft}
+                          onChange={(e) => setExcelCompareLeft(Number(e.target.value))}
+                          className="min-h-10 rounded border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                        >
+                          {excelSheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
+                        </select>
+                        <span className="text-xs text-slate-500">vs</span>
+                        <select
+                          aria-label="Compare right worksheet"
+                          value={excelCompareRight}
+                          onChange={(e) => setExcelCompareRight(Number(e.target.value))}
+                          className="min-h-10 rounded border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                        >
+                          {excelSheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
+                        </select>
+                        <button
+                          type="button"
+                          className={buttonClass}
+                          onClick={() => {
+                            const left = excelSheets[excelCompareLeft];
+                            const right = excelSheets[excelCompareRight];
+                            if (!left || !right) return;
+                            const cmp = compareExcelSheets(
+                              { name: left.name, rows: left.rows.map((r) => r.map((v) => String(v ?? ''))) },
+                              { name: right.name, rows: right.rows.map((r) => r.map((v) => String(v ?? ''))) },
+                            );
+                            setExcelComparison(
+                              `${cmp.leftName} vs ${cmp.rightName}: ${cmp.differenceCount.toLocaleString()} differing cell(s) out of ${cmp.comparedCells.toLocaleString()} compared.`,
+                            );
+                            setExcelCellDiffs(
+                              cmp.differences.map((d) => ({
+                                sheet: `${cmp.leftName} ↔ ${cmp.rightName}`,
+                                cell: d.address,
+                                left: d.leftValue,
+                                right: d.rightValue,
+                              })),
+                            );
+                          }}
+                        >
+                          Compare Sheets
+                        </button>
+                      </div>
                     </div>
                   )}
-                </details>
-              ))}
+                </>
+              )}
 
               <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-                <h4 className="font-semibold">Cell-level Workbook Comparison</h4>
-                <label className={`${buttonClass} inline-block cursor-pointer`}>
+                <h4 className="font-semibold">Cell-level Two-Workbook Comparison</h4>
+                <label className={`${buttonClass} inline-flex cursor-pointer items-center`}>
                   Choose two Excel files
                   <input
                     className="hidden"
@@ -1200,24 +2148,17 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                             const left = a.sheets[name];
                             const right = b.sheets[name];
                             if (!left || !right) return `${name}: sheet exists only in ${left ? a.name : b.name}`;
-                            const maxRows = Math.max(left.length, right.length);
-                            let diffCount = 0;
-                            for (let r = 0; r < maxRows; r += 1) {
-                              const lr = left[r] ?? [];
-                              const rr = right[r] ?? [];
-                              const maxCols = Math.max(lr.length, rr.length);
-                              for (let c = 0; c < maxCols; c += 1) {
-                                const lv = String(lr[c] ?? '');
-                                const rv = String(rr[c] ?? '');
-                                if (lv !== rv) {
-                                  diffCount += 1;
-                                  if (diffs.length < 150) {
-                                    diffs.push({ sheet: name, cell: XLSX.utils.encode_cell({ r, c }), left: lv, right: rv });
-                                  }
-                                }
+                            const cmp = compareExcelSheets(
+                              { name, rows: left.map((r) => r.map((v) => String(v ?? ''))) },
+                              { name, rows: right.map((r) => r.map((v) => String(v ?? ''))) },
+                              150,
+                            );
+                            cmp.differences.forEach((d) => {
+                              if (diffs.length < 150) {
+                                diffs.push({ sheet: name, cell: d.address, left: d.leftValue, right: d.rightValue });
                               }
-                            }
-                            return `${name}: ${diffCount} differing cell(s)`;
+                            });
+                            return `${name}: ${cmp.differenceCount} differing cell(s)`;
                           });
                           setExcelCellDiffs(diffs);
                           setExcelComparison(`${a.name} vs ${b.name}\n${report.join('\n')}`);
@@ -1235,8 +2176,8 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                         <tr>
                           <th className="p-2">Sheet</th>
                           <th className="p-2">Cell</th>
-                          <th className="p-2">Workbook A</th>
-                          <th className="p-2">Workbook B</th>
+                          <th className="p-2">Left</th>
+                          <th className="p-2">Right</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1263,33 +2204,61 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
               {sqliteDatabase ? (
                 <>
                   <div className="flex flex-wrap gap-2">
-                    {sqliteTables.map((table) => (
-                      <div key={table} className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
-                        <button
-                          type="button"
-                          className="px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
-                          onClick={() => {
-                            const q = `SELECT * FROM "${table.replace(/"/g, '""')}" LIMIT 100;`;
-                            setSqlQuery(q);
-                            setSqlError('');
-                          }}
-                        >
-                          {table}
-                        </button>
-                        <button
-                          type="button"
-                          title="Inspect table schema"
-                          className="border-l border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] text-indigo-700 hover:bg-indigo-50 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-300"
-                          onClick={() => {
-                            const q = `PRAGMA table_info("${table.replace(/"/g, '""')}");`;
-                            setSqlQuery(q);
-                            executeSql(q);
-                          }}
-                        >
-                          Schema
-                        </button>
-                      </div>
-                    ))}
+                    {sqliteTables.map((table) => {
+                      const quoted = quoteSqliteIdentifier(table);
+                      return (
+                        <div key={table} className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+                          <button
+                            type="button"
+                            className="min-h-10 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+                            onClick={() => {
+                              const q = `SELECT * FROM ${quoted} LIMIT ${Math.min(100, sqlRowLimit)};`;
+                              setSqlQuery(q);
+                              setSqlError('');
+                              executeSql(q);
+                            }}
+                          >
+                            {table}
+                          </button>
+                          <button
+                            type="button"
+                            title="Inspect table schema"
+                            className="min-h-10 border-l border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] text-indigo-700 hover:bg-indigo-50 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-300"
+                            onClick={() => {
+                              const q = `PRAGMA table_info(${quoted});`;
+                              setSqlQuery(q);
+                              executeSql(q);
+                            }}
+                          >
+                            Schema
+                          </button>
+                          <button
+                            type="button"
+                            title="Inspect table indexes"
+                            className="min-h-10 border-l border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                            onClick={() => {
+                              const q = `PRAGMA index_list(${quoted});`;
+                              setSqlQuery(q);
+                              executeSql(q);
+                            }}
+                          >
+                            Indexes
+                          </button>
+                          <button
+                            type="button"
+                            title="Count table rows"
+                            className="min-h-10 border-l border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                            onClick={() => {
+                              const q = `SELECT COUNT(*) AS row_count FROM ${quoted};`;
+                              setSqlQuery(q);
+                              executeSql(q);
+                            }}
+                          >
+                            Count
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                   <label className="block text-sm font-medium">
                     SQL query
@@ -1312,6 +2281,20 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                     >
                       EXPLAIN QUERY PLAN
                     </button>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Row Limit
+                      <select
+                        aria-label="SQLite max rows"
+                        value={sqlRowLimit}
+                        onChange={(e) => setSqlRowLimit(Number(e.target.value))}
+                        className="min-h-11 rounded-lg border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-950"
+                      >
+                        <option value={100}>100 rows</option>
+                        <option value={500}>500 rows</option>
+                        <option value={1000}>1,000 rows</option>
+                        <option value={5000}>5,000 rows (max)</option>
+                      </select>
+                    </label>
                     <button
                       type="button"
                       className={buttonClass}
@@ -1338,7 +2321,7 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                           key={`${i}-${hist}`}
                           type="button"
                           onClick={() => setSqlQuery(hist)}
-                          className="max-w-xs truncate rounded border border-slate-200 px-2 py-0.5 font-mono text-[11px] hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                          className="min-h-9 max-w-xs truncate rounded border border-slate-200 px-2 py-0.5 font-mono text-[11px] hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                         >
                           {hist}
                         </button>
@@ -1348,18 +2331,20 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
 
                   {sqlError && <p role="alert" className="rounded bg-rose-50 p-3 text-sm text-rose-700">{sqlError}</p>}
                   {sqlResults.map((result, index) => (
-                    <div key={index} className="space-y-2 overflow-x-auto">
+                    <div key={index} className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs text-slate-500">
-                          {result.truncated ? '1,000+ rows · displaying first 1,000' : `${result.totalRows.toLocaleString()} rows returned`}
+                          {result.truncated
+                            ? `Result exceeded ${sqlRowLimit.toLocaleString()} rows · displaying first ${sqlRowLimit.toLocaleString()} to protect browser memory`
+                            : `${result.totalRows.toLocaleString()} rows returned`}
                         </p>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             className={buttonClass}
                             onClick={() => {
                               const ds = normalizeDataset([result.columns, ...result.rows.map((r) => r.map((v) => (v === null ? '' : String(v))))]);
-                              download(exportDatasetCsv(ds), `sqlite-result-${index + 1}.csv`, 'text/csv;charset=utf-8');
+                              download(exportDatasetCsv(ds, { includeUtf8Bom: true }), `sqlite-result-${index + 1}.csv`, 'text/csv;charset=utf-8');
                             }}
                           >
                             Export Result CSV
@@ -1376,16 +2361,13 @@ export default function AdvancedDataStudioTool({ tool }: { tool: ToolDefinition 
                           </button>
                         </div>
                       </div>
-                      <table className="w-full border-collapse text-left text-xs">
-                        <thead>
-                          <tr>{result.columns.map((column, i) => <th key={i} className="border p-2">{column}</th>)}</tr>
-                        </thead>
-                        <tbody>
-                          {result.rows.map((row, i) => (
-                            <tr key={i}>{row.map((value, j) => <td key={j} className="max-w-64 break-all border p-2">{value === null ? 'NULL' : String(value)}</td>)}</tr>
-                          ))}
-                        </tbody>
-                      </table>
+                      <DataTablePreview
+                        caption={`Query Result #${index + 1}`}
+                        headers={result.columns}
+                        rows={result.rows.map((row) => row.map((v) => (v === null ? 'NULL' : String(v))))}
+                        defaultPageSize={25}
+                        emptyMessage="Query returned 0 rows."
+                      />
                     </div>
                   ))}
                 </>

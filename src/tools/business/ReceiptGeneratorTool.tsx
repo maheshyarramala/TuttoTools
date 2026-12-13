@@ -1,3 +1,4 @@
+import { Building2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   BusinessDisclaimerBanner,
@@ -7,9 +8,15 @@ import {
   PartyFieldsSection,
 } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
-import type { ReceiptDocumentData } from '../../services/business/businessDocTypes';
+import {
+  loadSavedCompanyProfile,
+  saveCompanyProfileLocally,
+  type ReceiptDocumentData,
+  type SavedCompanyProfile,
+} from '../../services/business/businessDocTypes';
 import { generateReceiptPdf } from '../../services/business/businessPdfService';
 import {
+  formatDisplayDate,
   formatMoneyFromMinor,
   getTodayIsoDate,
   toMinorUnits,
@@ -74,9 +81,48 @@ export default function ReceiptGeneratorTool({ tool }: { tool: ToolDefinition })
   const [busyPdf, setBusyPdf] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [savedProfile, setSavedProfile] = useState<SavedCompanyProfile | null>(() =>
+    loadSavedCompanyProfile(),
+  );
 
   const receivedMinor = Math.max(0, toMinorUnits(doc.amountReceived));
   const balanceMinor = Math.max(0, toMinorUnits(doc.outstandingBalance));
+
+  const handleSaveProfile = () => {
+    const ok = saveCompanyProfileLocally({
+      kind: 'invoice',
+      documentNumber: doc.receiptNumber,
+      issueDate: doc.paymentDate,
+      secondaryDateLabel: 'Due Date',
+      secondaryDate: doc.paymentDate,
+      currency: doc.currency,
+      logoDataUrl: doc.logoDataUrl,
+      sender: { ...doc.business },
+      recipient: { ...doc.customer },
+      items: [],
+      discount: { type: 'percent', value: 0 },
+      tax: { mode: 'none', label: 'Tax', ratePercent: 0 },
+      paymentDetails: '',
+      notes: '',
+      terms: '',
+    });
+    if (ok) {
+      setSavedProfile(loadSavedCompanyProfile());
+      setStatusMessage('Saved your Company Profile locally for reuse across Invoices, Quotations, and Receipts.');
+    }
+  };
+
+  const handleApplyProfile = () => {
+    const profile = loadSavedCompanyProfile();
+    if (!profile) return;
+    setDoc((prev) => ({
+      ...prev,
+      currency: profile.currency,
+      logoDataUrl: profile.logoDataUrl ?? prev.logoDataUrl,
+      business: { ...profile.sender },
+    }));
+    setStatusMessage(`Applied saved Company Profile (${profile.sender.name || 'Your Business'}).`);
+  };
 
   const handleExportPdf = async () => {
     setBusyPdf(true);
@@ -97,7 +143,7 @@ export default function ReceiptGeneratorTool({ tool }: { tool: ToolDefinition })
   return (
     <ToolWorkspace tool={tool} hideResetButton>
       <div className="space-y-5">
-        <BusinessDisclaimerBanner text="Payment receipts are generated locally in your browser without uploading customer or transaction details." />
+        <BusinessDisclaimerBanner text="Payment receipts are generated locally in your browser without uploading customer or transaction details. User-generated draft—not government-certified or legally verified." />
 
         <DocumentActionBar
           onExportPdf={() => void handleExportPdf()}
@@ -175,6 +221,34 @@ export default function ReceiptGeneratorTool({ tool }: { tool: ToolDefinition })
                   value={doc.currency}
                   onChange={(currency) => setDoc({ ...doc, currency })}
                 />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/80 px-3 py-2 dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <Building2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                  <span className="font-semibold">Company Profile:</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {savedProfile ? `Saved (${savedProfile.sender.name || 'Your Business'})` : 'Save or reuse your business details'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSaveProfile}
+                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    Save Profile
+                  </button>
+                  {savedProfile && (
+                    <button
+                      type="button"
+                      onClick={handleApplyProfile}
+                      className="rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700"
+                    >
+                      Apply Profile
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -315,7 +389,9 @@ export default function ReceiptGeneratorTool({ tool }: { tool: ToolDefinition })
                     PAYMENT RECEIPT
                   </p>
                   <p className="font-mono text-xs font-semibold">#{doc.receiptNumber || 'RCP'}</p>
-                  <p className="mt-1 text-[11px] text-slate-500">Date: {doc.paymentDate || '-'}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Date: {formatDisplayDate(doc.paymentDate, doc.currency)}
+                  </p>
                 </div>
               </div>
 

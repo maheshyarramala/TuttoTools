@@ -5,6 +5,7 @@ import { SeoHead } from '../components/seo/SeoHead';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { ToolIcon } from '../components/ui/ToolIcon';
 import { getToolsByCategory, TOTAL_CATEGORIES_COUNT, TOTAL_TOOLS_COUNT } from '../registry/toolRegistry';
+import { buildBreadcrumbListSchema, resolveSiteOrigin } from '../services/seo/structuredData';
 
 export function CategoriesPage() {
   return (
@@ -13,6 +14,17 @@ export function CategoriesPage() {
         title="All 12 Tool Categories | Toolora"
         description="Explore all 12 Toolora categories spanning PDF, image, developer, data, business, calculators, text, design, QR codes, media, security, and productivity."
         canonicalPath="/categories"
+        structuredData={[
+          {
+            '@type': 'CollectionPage',
+            name: `All ${TOTAL_CATEGORIES_COUNT} Tool Categories — Toolora`,
+            url: `${resolveSiteOrigin()}/categories`,
+          },
+          buildBreadcrumbListSchema(resolveSiteOrigin(), [
+            { label: 'Home', to: '/' },
+            { label: 'Categories', to: '/categories' },
+          ]),
+        ]}
       />
 
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Categories' }]} />

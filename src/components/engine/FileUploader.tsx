@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   File as FileIcon,
+  GripVertical,
   Info,
   Trash2,
   Upload,
@@ -49,6 +50,9 @@ export function FileUploader({
   description,
 }: FileUploaderProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const acceptAttr = buildAcceptAttribute(validationRules);
@@ -257,15 +261,55 @@ export function FileUploader({
             </button>
           </div>
 
+          <span className="sr-only" role="status" aria-live="polite">
+            {liveAnnouncement}
+          </span>
+
           <ul className="divide-y divide-slate-100 dark:divide-slate-800/80">
             {files.map((item, index) => {
               const friendlyType = inferFriendlyFileType(item.file, item.detectedFormat);
+              const canReorder = Boolean(onReorderFiles && files.length > 1 && !disabled);
               return (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3"
+                  draggable={canReorder}
+                  onDragStart={() => {
+                    if (canReorder) setDragIndex(index);
+                  }}
+                  onDragOver={(e) => {
+                    if (canReorder && dragIndex !== null) {
+                      e.preventDefault();
+                      setDragOverIndex(index);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (canReorder && dragIndex !== null && dragIndex !== index) {
+                      e.preventDefault();
+                      onReorderFiles?.(dragIndex, index);
+                      setLiveAnnouncement(`Moved ${item.name} to position ${index + 1}`);
+                    }
+                    setDragIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  className={`flex items-center justify-between gap-2 px-3 py-3 transition-colors sm:gap-3 sm:px-4 ${
+                    dragOverIndex === index && dragIndex !== index
+                      ? 'bg-indigo-50/70 dark:bg-indigo-950/30'
+                      : ''
+                  }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                    {canReorder && (
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex min-h-11 min-w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 active:cursor-grabbing dark:text-slate-500 dark:hover:text-slate-200"
+                      >
+                        <GripVertical className="h-4 w-4" />
+                      </span>
+                    )}
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       <FileIcon className="h-4 w-4" aria-hidden="true" />
                     </div>
@@ -285,7 +329,10 @@ export function FileUploader({
                         <button
                           type="button"
                           disabled={disabled || index === 0}
-                          onClick={() => onReorderFiles(index, index - 1)}
+                          onClick={() => {
+                            onReorderFiles(index, index - 1);
+                            setLiveAnnouncement(`Moved ${item.name} up to position ${index}`);
+                          }}
                           aria-label={`Move ${item.name} up`}
                           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                         >
@@ -294,7 +341,10 @@ export function FileUploader({
                         <button
                           type="button"
                           disabled={disabled || index === files.length - 1}
-                          onClick={() => onReorderFiles(index, index + 1)}
+                          onClick={() => {
+                            onReorderFiles(index, index + 1);
+                            setLiveAnnouncement(`Moved ${item.name} down to position ${index + 2}`);
+                          }}
                           aria-label={`Move ${item.name} down`}
                           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                         >
@@ -305,9 +355,12 @@ export function FileUploader({
                     <button
                       type="button"
                       disabled={disabled}
-                      onClick={() => onRemoveFile(item.id)}
+                      onClick={() => {
+                        onRemoveFile(item.id);
+                        setLiveAnnouncement(`Removed ${item.name}`);
+                      }}
                       aria-label={`Remove ${item.name}`}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>

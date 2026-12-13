@@ -9,7 +9,9 @@ import {
   rgb,
   StandardFonts,
 } from 'pdf-lib';
+import { inspectPdfSecurity } from './pdfCryptoService';
 import { loadPdfJsDocument, destroyPdfJsDocument } from './pdfJsService';
+import { compressPdf, type CompressionProfile } from './pdfManipulationService';
 
 export interface PdfStudioMetadata {
   title: string;
@@ -48,6 +50,14 @@ export type PdfStudioPagePlanItem =
       kind: 'blank';
       width: number;
       height: number;
+    }
+  | {
+      id: string;
+      kind: 'external';
+      externalDocId: string;
+      externalDocName: string;
+      sourcePageNumber: number;
+      rotationDelta?: number;
     };
 
 export interface PdfStudioHeaderFooterOptions {
@@ -79,18 +89,80 @@ export interface PdfStudioStickyNote {
   colorHex: string;
 }
 
-export type PdfStudioOptimizationPreset = 'standard' | 'strip-metadata';
+export type PdfStudioAnnotation =
+  | {
+      id: string;
+      kind: 'highlight';
+      /** 1-based page position in the exported page plan. */
+      pageNumber: number;
+      /** Normalized 0..1 coordinates from top-left of the page. */
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      colorHex: string;
+      opacity?: number;
+    }
+  | {
+      id: string;
+      kind: 'underline' | 'strike';
+      pageNumber: number;
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      colorHex: string;
+      strokeWidth?: number;
+    }
+  | {
+      id: string;
+      kind: 'freehand';
+      pageNumber: number;
+      /** Normalized 0..1 polyline vertices from top-left of the page. */
+      points: Array<{ x: number; y: number }>;
+      colorHex: string;
+      strokeWidth?: number;
+      opacity?: number;
+    }
+  | {
+      id: string;
+      kind: 'text';
+      pageNumber: number;
+      x: number;
+      y: number;
+      text: string;
+      colorHex: string;
+      fontSize: number;
+    }
+  | {
+      id: string;
+      kind: 'image';
+      pageNumber: number;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      imageBytes: Uint8Array;
+      imageMimeType: 'image/png' | 'image/jpeg';
+      /** Optional browser preview URL (never serialized into PDF). */
+      previewDataUrl?: string;
+    };
+
+export type PdfStudioOptimizationPreset = CompressionProfile;
 
 export interface PdfStudioExportOptions {
   metadata?: Partial<PdfStudioMetadata>;
   formValues?: Record<string, string>;
   flattenForm?: boolean;
   annotationLayers?: Array<{ pageNumber: number; png: Uint8Array }>;
+  annotations?: PdfStudioAnnotation[];
   stickyNotes?: PdfStudioStickyNote[];
   pagePlan?: PdfStudioPagePlanItem[];
+  externalDocuments?: Record<string, Uint8Array | ArrayBuffer>;
   headerFooter?: PdfStudioHeaderFooterOptions;
   watermark?: PdfStudioWatermarkOptions;
   optimization?: PdfStudioOptimizationPreset;
+  targetSizeKb?: number;
   crop?: PdfStudioCrop;
 }
 
@@ -173,11 +245,27 @@ function toAsciiWinAnsiSafe(input: string): string {
 }
 
 async function loadEditablePdf(bytes: Uint8Array | ArrayBuffer): Promise<PDFDocument> {
+  const normalized = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (normalized.byteLength === 0) {
+    throw new Error('This PDF file is empty (0 bytes). Choose a valid PDF document.');
+  }
+
   try {
-    return await PDFDocument.load(bytes, { updateMetadata: false });
+    const doc = await PDFDocument.load(normalized, { updateMetadata: false });
+    if (doc.getPageCount() === 0) {
+      throw new Error('This PDF contains 0 pages and cannot be edited.');
+    }
+    return doc;
   } catch (error) {
+    if (error instanceof Error && /0 pages|empty \(0 bytes\)/i.test(error.message)) {
+      throw error;
+    }
     const message = error instanceof Error ? error.message : String(error);
     if (/encrypt|password/i.test(message)) {
+      const security = await inspectPdfSecurity(normalized);
+      if (security.isEncrypted && !security.canUnlockLocally) {
+        throw new Error(`This PDF is encrypted. ${security.guidance}`, { cause: error });
+      }
       throw new Error('This PDF is encrypted. Unlock it first with the PDF Protection & Unlocking tool.', {
         cause: error,
       });
@@ -284,7 +372,7 @@ export async function exportPdfStudioDocument(
   let document = sourceDoc;
 
   if (hasCustomPagePlan && options.pagePlan) {
-    // Preserve AcroForms when page order is unmodified and no blank/duplicate pages exist
+    // Preserve AcroForms when page order is unmodified and no blank/duplicate/external pages exist
     const isIdentityPlan =
       options.pagePlan.length === sourceDoc.getPageCount() &&
       options.pagePlan.every(
@@ -296,6 +384,8 @@ export async function exportPdfStudioDocument(
 
     if (!isIdentityPlan) {
       const rebuilt = await PDFDocument.create();
+      const loadedExternals = new Map<string, PDFDocument>();
+
       for (const planItem of options.pagePlan) {
         throwIfAborted(signal);
         if (planItem.kind === 'blank') {
@@ -303,6 +393,28 @@ export async function exportPdfStudioDocument(
             Math.max(72, Math.min(4000, planItem.width || 595)),
             Math.max(72, Math.min(4000, planItem.height || 842)),
           ]);
+        } else if (planItem.kind === 'external') {
+          let extDoc = loadedExternals.get(planItem.externalDocId);
+          if (!extDoc) {
+            const rawExt = options.externalDocuments?.[planItem.externalDocId];
+            if (!rawExt) {
+              throw new Error(`Inserted PDF "${planItem.externalDocName}" is no longer available in memory.`);
+            }
+            extDoc = await loadEditablePdf(rawExt);
+            loadedExternals.set(planItem.externalDocId, extDoc);
+          }
+          const extIndex = planItem.sourcePageNumber - 1;
+          if (extIndex < 0 || extIndex >= extDoc.getPageCount()) {
+            throw new Error(
+              `Page ${planItem.sourcePageNumber} does not exist in "${planItem.externalDocName}".`,
+            );
+          }
+          const [copied] = await rebuilt.copyPages(extDoc, [extIndex]);
+          const delta = ((planItem.rotationDelta ?? 0) % 360 + 360) % 360;
+          if (delta !== 0) {
+            copied.setRotation(degrees((copied.getRotation().angle + delta) % 360));
+          }
+          rebuilt.addPage(copied);
         } else {
           const sourceIndex = planItem.sourcePageNumber - 1;
           if (sourceIndex < 0 || sourceIndex >= sourceDoc.getPageCount()) {
@@ -402,14 +514,96 @@ export async function exportPdfStudioDocument(
     page.drawImage(image, { x: 0, y: 0, width, height });
   }
 
+  const hasTextAnnotation = Boolean(options.annotations?.some((item) => item.kind === 'text'));
   const needsFont =
+    hasTextAnnotation ||
     Boolean(options.headerFooter?.enabled) ||
     Boolean(options.watermark?.enabled && options.watermark.text.trim()) ||
     Boolean(options.stickyNotes && options.stickyNotes.length > 0);
 
-  if (needsFont) {
-    const font = await document.embedFont(StandardFonts.Helvetica);
-    const boldFont = await document.embedFont(StandardFonts.HelveticaBold);
+  const font = needsFont ? await document.embedFont(StandardFonts.Helvetica) : null;
+  const boldFont = needsFont ? await document.embedFont(StandardFonts.HelveticaBold) : null;
+
+  // Structured editable vector & image annotations (normalized 0..1 top-left coordinates)
+  for (const annotation of options.annotations ?? []) {
+    throwIfAborted(signal);
+    const page = pages[annotation.pageNumber - 1];
+    if (!page) continue;
+    const { width, height } = page.getSize();
+
+    if (annotation.kind === 'highlight') {
+      const rectX = Math.max(0, Math.min(width, annotation.x * width));
+      const rectW = Math.max(2, Math.min(width - rectX, annotation.width * width));
+      const rectH = Math.max(4, Math.min(height, annotation.height * height));
+      const rectY = Math.max(0, height - annotation.y * height - rectH);
+      page.drawRectangle({
+        x: rectX,
+        y: rectY,
+        width: rectW,
+        height: rectH,
+        color: hexToRgbColor(annotation.colorHex, rgb(0.98, 0.8, 0.08)),
+        opacity: Math.max(0.1, Math.min(0.85, annotation.opacity ?? 0.35)),
+      });
+    } else if (annotation.kind === 'underline' || annotation.kind === 'strike') {
+      const startX = Math.max(0, Math.min(width, annotation.x1 * width));
+      const endX = Math.max(0, Math.min(width, annotation.x2 * width));
+      const lineY = Math.max(0, Math.min(height, height - annotation.y1 * height));
+      page.drawLine({
+        start: { x: startX, y: lineY },
+        end: { x: endX, y: lineY },
+        thickness: Math.max(1, Math.min(12, annotation.strokeWidth ?? 2.2)),
+        color: hexToRgbColor(annotation.colorHex, rgb(0.85, 0.15, 0.2)),
+      });
+    } else if (annotation.kind === 'freehand') {
+      if (annotation.points.length < 2) continue;
+      const strokeColor = hexToRgbColor(annotation.colorHex, rgb(0.15, 0.25, 0.85));
+      const thickness = Math.max(1, Math.min(16, annotation.strokeWidth ?? 2.5));
+      const opacity = Math.max(0.1, Math.min(1, annotation.opacity ?? 1));
+      for (let i = 1; i < annotation.points.length; i += 1) {
+        const prev = annotation.points[i - 1];
+        const curr = annotation.points[i];
+        page.drawLine({
+          start: {
+            x: Math.max(0, Math.min(width, prev.x * width)),
+            y: Math.max(0, Math.min(height, height - prev.y * height)),
+          },
+          end: {
+            x: Math.max(0, Math.min(width, curr.x * width)),
+            y: Math.max(0, Math.min(height, height - curr.y * height)),
+          },
+          thickness,
+          color: strokeColor,
+          opacity,
+        });
+      }
+    } else if (annotation.kind === 'text' && font) {
+      const safeText = toAsciiWinAnsiSafe(annotation.text);
+      if (!safeText) continue;
+      const size = Math.max(8, Math.min(72, annotation.fontSize || 16));
+      const x = Math.max(4, Math.min(width - 20, annotation.x * width));
+      const y = Math.max(size, Math.min(height - 4, height - annotation.y * height - size * 0.8));
+      page.drawText(safeText, {
+        x,
+        y,
+        size,
+        font,
+        color: hexToRgbColor(annotation.colorHex, rgb(0.1, 0.12, 0.2)),
+        maxWidth: Math.max(60, width - x - 8),
+      });
+    } else if (annotation.kind === 'image' && annotation.imageBytes.length > 0) {
+      const embedded =
+        annotation.imageMimeType === 'image/jpeg'
+          ? await document.embedJpg(annotation.imageBytes)
+          : await document.embedPng(annotation.imageBytes);
+      const drawW = Math.max(12, Math.min(width, annotation.width * width));
+      const drawH = Math.max(12, Math.min(height, annotation.height * height));
+      const drawX = Math.max(0, Math.min(width - drawW, annotation.x * width));
+      const drawY = Math.max(0, Math.min(height - drawH, height - annotation.y * height - drawH));
+      page.drawImage(embedded, { x: drawX, y: drawY, width: drawW, height: drawH });
+    }
+  }
+
+  if (needsFont && font && boldFont) {
 
     // Header & Footer
     if (options.headerFooter?.enabled) {
@@ -531,8 +725,20 @@ export async function exportPdfStudioDocument(
   }
 
   throwIfAborted(signal);
-  const output = await document.save({ useObjectStreams: true });
+  let output = await document.save({ useObjectStreams: true, objectsPerTick: 100 });
   throwIfAborted(signal);
+
+  if (
+    options.optimization === 'balanced-raster' ||
+    options.optimization === 'extreme-raster' ||
+    options.optimization === 'target-kb'
+  ) {
+    const compressed = await compressPdf(output, options.optimization, undefined, signal, {
+      targetSizeKb: options.targetSizeKb,
+    });
+    output = compressed.bytes;
+  }
+
   return output;
 }
 
@@ -553,6 +759,173 @@ export function parsePdfPageSelection(input: string, totalPages: number): number
     }
   }
   return selected;
+}
+
+export function createInitialPagePlan(pageCount: number): PdfStudioPagePlanItem[] {
+  const safeCount = Math.max(0, Math.floor(pageCount));
+  return Array.from({ length: safeCount }, (_, index) => ({
+    id: `studio-page-${index + 1}`,
+    kind: 'source' as const,
+    sourcePageNumber: index + 1,
+    rotationDelta: 0,
+  }));
+}
+
+export function reorderPagePlan(
+  plan: PdfStudioPagePlanItem[],
+  fromIndex: number,
+  toIndex: number,
+): PdfStudioPagePlanItem[] {
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= plan.length ||
+    toIndex >= plan.length ||
+    fromIndex === toIndex
+  ) {
+    return plan;
+  }
+  const next = [...plan];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+}
+
+export function rotatePagePlanItems(
+  plan: PdfStudioPagePlanItem[],
+  selectedIds: Iterable<string>,
+  deltaDegrees: number,
+): PdfStudioPagePlanItem[] {
+  const targetSet = new Set(selectedIds);
+  if (targetSet.size === 0) return plan;
+  return plan.map((item) => {
+    if (!targetSet.has(item.id) || item.kind === 'blank') return item;
+    return {
+      ...item,
+      rotationDelta: (((item.rotationDelta ?? 0) + deltaDegrees) % 360 + 360) % 360,
+    };
+  });
+}
+
+export function deletePagePlanItems(
+  plan: PdfStudioPagePlanItem[],
+  selectedIds: Iterable<string>,
+): PdfStudioPagePlanItem[] {
+  const targetSet = new Set(selectedIds);
+  if (targetSet.size === 0) return plan;
+  const remaining = plan.filter((item) => !targetSet.has(item.id));
+  if (remaining.length === 0) {
+    throw new Error('A PDF must retain at least one page.');
+  }
+  return remaining;
+}
+
+export function duplicatePagePlanItems(
+  plan: PdfStudioPagePlanItem[],
+  selectedIds: Iterable<string>,
+  createId: () => string,
+): PdfStudioPagePlanItem[] {
+  const targetSet = new Set(selectedIds);
+  if (targetSet.size === 0) return plan;
+  const next: PdfStudioPagePlanItem[] = [];
+  for (const item of plan) {
+    next.push(item);
+    if (targetSet.has(item.id)) {
+      next.push({ ...item, id: createId() });
+    }
+  }
+  return next;
+}
+
+export function insertBlankPageInPlan(
+  plan: PdfStudioPagePlanItem[],
+  afterIndex: number,
+  id: string,
+  width = 595,
+  height = 842,
+): PdfStudioPagePlanItem[] {
+  const clampedIndex = Math.max(-1, Math.min(plan.length - 1, afterIndex));
+  const next = [...plan];
+  next.splice(clampedIndex + 1, 0, { id, kind: 'blank', width, height });
+  return next;
+}
+
+export function insertExternalPagesInPlan(
+  plan: PdfStudioPagePlanItem[],
+  afterIndex: number,
+  externalDocId: string,
+  externalDocName: string,
+  pageCount: number,
+  createId: () => string,
+): PdfStudioPagePlanItem[] {
+  const safeCount = Math.max(0, Math.floor(pageCount));
+  if (safeCount === 0) return plan;
+  const clampedIndex = Math.max(-1, Math.min(plan.length - 1, afterIndex));
+  const inserted: PdfStudioPagePlanItem[] = Array.from({ length: safeCount }, (_, idx) => ({
+    id: createId(),
+    kind: 'external' as const,
+    externalDocId,
+    externalDocName,
+    sourcePageNumber: idx + 1,
+    rotationDelta: 0,
+  }));
+  const next = [...plan];
+  next.splice(clampedIndex + 1, 0, ...inserted);
+  return next;
+}
+
+export function selectPlanIdsByRange(plan: PdfStudioPagePlanItem[], rangeInput: string): string[] {
+  const positions = parsePdfPageSelection(rangeInput, plan.length);
+  return positions.map((pos) => plan[pos - 1].id);
+}
+
+export interface PagePlanChangeSummary {
+  originalCount: number;
+  outputCount: number;
+  blankCount: number;
+  externalCount: number;
+  rotatedCount: number;
+  reordered: boolean;
+  hasChanges: boolean;
+}
+
+export function summarizePagePlanChanges(
+  originalPageCount: number,
+  plan: PdfStudioPagePlanItem[],
+): PagePlanChangeSummary {
+  let blankCount = 0;
+  let externalCount = 0;
+  let rotatedCount = 0;
+  let reordered = false;
+
+  plan.forEach((item, index) => {
+    if (item.kind === 'blank') {
+      blankCount += 1;
+    } else if (item.kind === 'external') {
+      externalCount += 1;
+      if (((item.rotationDelta ?? 0) % 360) !== 0) rotatedCount += 1;
+    } else {
+      if (((item.rotationDelta ?? 0) % 360) !== 0) rotatedCount += 1;
+      if (item.sourcePageNumber !== index + 1) reordered = true;
+    }
+  });
+
+  const hasChanges =
+    plan.length !== originalPageCount ||
+    blankCount > 0 ||
+    externalCount > 0 ||
+    rotatedCount > 0 ||
+    reordered;
+
+  return {
+    originalCount: originalPageCount,
+    outputCount: plan.length,
+    blankCount,
+    externalCount,
+    rotatedCount,
+    reordered,
+    hasChanges,
+  };
 }
 
 export async function extractPdfStudioPageRange(
@@ -576,16 +949,50 @@ export async function extractPdfStudioPageRange(
   return target.save({ useObjectStreams: true });
 }
 
+export async function extractPdfStudioPagePlan(
+  sourceBytes: Uint8Array | ArrayBuffer,
+  selectedPlanItems: PdfStudioPagePlanItem[],
+  externalDocuments?: Record<string, Uint8Array | ArrayBuffer>,
+  signal?: AbortSignal,
+): Promise<Uint8Array> {
+  if (selectedPlanItems.length === 0) {
+    throw new Error('Select at least one page to extract.');
+  }
+  return exportPdfStudioDocument(
+    sourceBytes,
+    { pagePlan: selectedPlanItems, externalDocuments },
+    signal,
+  );
+}
+
 export async function optimizePdfStudioBytes(
   bytes: Uint8Array | ArrayBuffer,
   preset: PdfStudioOptimizationPreset,
-): Promise<{ bytes: Uint8Array; originalBytes: number; outputBytes: number; deltaPercent: number }> {
-  const originalBytes = bytes instanceof Uint8Array ? bytes.byteLength : bytes.byteLength;
-  const output = await exportPdfStudioDocument(bytes, { optimization: preset });
-  const outputBytes = output.byteLength;
-  const deltaPercent =
-    originalBytes > 0 ? Math.round(((originalBytes - outputBytes) / originalBytes) * 1000) / 10 : 0;
-  return { bytes: output, originalBytes, outputBytes, deltaPercent };
+  options?: { targetSizeKb?: number; signal?: AbortSignal },
+): Promise<{
+  bytes: Uint8Array;
+  originalBytes: number;
+  outputBytes: number;
+  deltaPercent: number;
+  reduced: boolean;
+  rasterized: boolean;
+  explanation: string;
+  targetMet?: boolean;
+}> {
+  const normalized = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const result = await compressPdf(normalized, preset, undefined, options?.signal, {
+    targetSizeKb: options?.targetSizeKb,
+  });
+  return {
+    bytes: result.bytes,
+    originalBytes: result.originalSize,
+    outputBytes: result.outputSize,
+    deltaPercent: result.percentReduction,
+    reduced: result.reduced,
+    rasterized: Boolean(result.rasterized),
+    explanation: result.explanation,
+    targetMet: result.targetMet,
+  };
 }
 
 export async function extractPdfText(

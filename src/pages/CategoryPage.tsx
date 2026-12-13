@@ -7,6 +7,7 @@ import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { ToolCard } from '../components/ui/ToolCard';
 import { ToolIcon } from '../components/ui/ToolIcon';
 import { getToolsByCategory, searchTools } from '../registry/toolRegistry';
+import { buildBreadcrumbListSchema, resolveSiteOrigin } from '../services/seo/structuredData';
 import type { ToolCategoryId } from '../types/tool';
 
 interface CategoryPageProps {
@@ -31,13 +32,19 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
         title={category.seo.title}
         description={category.seo.description}
         canonicalPath={category.route}
-        structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: category.name,
-          description: category.description,
-          url: `${window.location.origin}${category.route}`,
-        }}
+        structuredData={[
+          {
+            '@type': 'CollectionPage',
+            name: category.name,
+            description: category.description,
+            url: `${resolveSiteOrigin()}${category.route}`,
+          },
+          buildBreadcrumbListSchema(resolveSiteOrigin(), [
+            { label: 'Home', to: '/' },
+            { label: 'Categories', to: '/categories' },
+            { label: category.name, to: category.route },
+          ]),
+        ]}
       />
 
       <Breadcrumbs
@@ -64,8 +71,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
               {category.description}
             </p>
             <p className="mt-3 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              {allCategoryTools.length} tools planned · Scheduled for {category.plannedPhase} ·
-              Browser-first processing
+              {allCategoryTools.length} free browser-based tools · Local processing · No sign-up
             </p>
           </div>
         </div>

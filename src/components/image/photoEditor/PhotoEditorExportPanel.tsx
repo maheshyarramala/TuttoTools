@@ -20,6 +20,7 @@ import {
   type PhotoEditorSvgEligibility,
   type PhotoExportOptions,
 } from '../../../services/image/photoEditorService';
+import { estimateCanvasMemoryMb } from '../../../services/image/photoEditorProUtils';
 
 export type ExportChoiceFormat = SupportedExportMime | 'image/svg+xml' | 'application/json';
 
@@ -41,6 +42,7 @@ interface PhotoEditorExportPanelProps {
   ) => Promise<void>;
   onExportSvg: (fileName: string) => void;
   onExportProjectJson: (fileName: string) => void;
+  onCancelExport?: () => void;
 }
 
 export const PhotoEditorExportPanel: React.FC<PhotoEditorExportPanelProps> = ({
@@ -56,6 +58,7 @@ export const PhotoEditorExportPanel: React.FC<PhotoEditorExportPanelProps> = ({
   onExportRaster,
   onExportSvg,
   onExportProjectJson,
+  onCancelExport,
 }) => {
   const supportedRasterFormats = getSupportedExportFormats();
   const [presetId, setPresetId] = useState('custom');
@@ -415,7 +418,9 @@ export const PhotoEditorExportPanel: React.FC<PhotoEditorExportPanelProps> = ({
 
             <div className="flex flex-col justify-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/60">
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isRasterFormat ? 'Estimated file size' : 'Output dimensions'}
+                {isRasterFormat
+                  ? `Final ${targetWidth} × ${targetHeight} px · ${format.replace('image/', '').toUpperCase()}`
+                  : 'Output dimensions'}
               </span>
               <span className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {isRasterFormat
@@ -429,11 +434,22 @@ export const PhotoEditorExportPanel: React.FC<PhotoEditorExportPanelProps> = ({
             </div>
           </div>
 
+          {isRasterFormat && targetWidth * targetHeight > 16_000_000 && (
+            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                High-resolution export ({targetWidth}×{targetHeight}, ~{estimateCanvasMemoryMb(targetWidth, targetHeight)} MB uncompressed buffer).
+                Outputs are capped at 8192px / 40 MP to protect browser memory.
+              </span>
+            </div>
+          )}
+
           {lastExportSummary && (
             <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                Exported <strong>{lastExportSummary.fileName}</strong> ({lastExportSummary.width}×{lastExportSummary.height},{' '}
+                Exported <strong>{lastExportSummary.fileName}</strong> ({lastExportSummary.width}×{lastExportSummary.height} ·{' '}
+                {lastExportSummary.mimeType.replace('image/', '').toUpperCase()} ·{' '}
                 <span className="font-mono tabular-nums">{formatFileSize(lastExportSummary.sizeBytes)}</span>)
               </span>
             </div>
@@ -442,6 +458,15 @@ export const PhotoEditorExportPanel: React.FC<PhotoEditorExportPanelProps> = ({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+          {isExporting && onCancelExport && (
+            <button
+              type="button"
+              onClick={onCancelExport}
+              className="mr-auto rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              Cancel export
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

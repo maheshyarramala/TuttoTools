@@ -76,6 +76,18 @@ export const PASSPORT_PRESETS: PassportPreset[] = [
     notes: 'Official 50 × 70 mm portrait dimensions at 300 DPI with plain white background.',
   },
   {
+    id: 'australia-passport',
+    label: 'Australia Passport',
+    region: 'Australia',
+    physicalLabel: '35 × 45 mm',
+    widthMm: 35,
+    heightMm: 45,
+    widthPx: 413,
+    heightPx: 531,
+    recommendedBg: '#F8FAFC',
+    notes: 'Official 35 × 45 mm (300 DPI) light gray or plain white background for Australian Passport.',
+  },
+  {
     id: 'japan-visa',
     label: 'Japan Visa / Square ID',
     region: 'Japan',
@@ -131,6 +143,10 @@ export const PASSPORT_BG_COLORS = [
 
 export interface PassportPhotoConfig {
   presetId: string;
+  /** Custom width in millimeters when presetId === 'custom' (15–150 mm). */
+  customWidthMm?: number;
+  /** Custom height in millimeters when presetId === 'custom' (15–150 mm). */
+  customHeightMm?: number;
   backgroundHex: string;
   /** 1.0 = cover-fit minimum scale; up to 3.0x zoom */
   zoom: number;
@@ -150,6 +166,8 @@ export interface PassportPhotoConfig {
 
 export const DEFAULT_PASSPORT_CONFIG: PassportPhotoConfig = {
   presetId: 'india-passport',
+  customWidthMm: 35,
+  customHeightMm: 45,
   backgroundHex: '#FFFFFF',
   zoom: 1.05,
   offsetX: 0,
@@ -160,8 +178,35 @@ export const DEFAULT_PASSPORT_CONFIG: PassportPhotoConfig = {
   showCutGuides: true,
 };
 
+export function mmToPxAt300Dpi(mm: number): number {
+  const clamped = Math.max(15, Math.min(150, Number.isFinite(mm) ? mm : 35));
+  return Math.max(120, Math.round((clamped / 25.4) * 300));
+}
+
 export function getPassportPreset(id: string): PassportPreset {
   return PASSPORT_PRESETS.find((p) => p.id === id) ?? PASSPORT_PRESETS[0];
+}
+
+export function resolvePassportPreset(config: Pick<PassportPhotoConfig, 'presetId' | 'customWidthMm' | 'customHeightMm'>): PassportPreset {
+  if (config.presetId === 'custom') {
+    const wMm = Math.max(15, Math.min(150, Number.isFinite(config.customWidthMm) ? (config.customWidthMm as number) : 35));
+    const hMm = Math.max(15, Math.min(150, Number.isFinite(config.customHeightMm) ? (config.customHeightMm as number) : 45));
+    const wPx = mmToPxAt300Dpi(wMm);
+    const hPx = mmToPxAt300Dpi(hMm);
+    return {
+      id: 'custom',
+      label: 'Custom Photo Size',
+      region: 'Custom',
+      physicalLabel: `${Math.round(wMm * 10) / 10} × ${Math.round(hMm * 10) / 10} mm`,
+      widthMm: wMm,
+      heightMm: hMm,
+      widthPx: wPx,
+      heightPx: hPx,
+      recommendedBg: '#FFFFFF',
+      notes: 'Custom dimensions calculated at 300 DPI for crisp digital or kiosk printing.',
+    };
+  }
+  return getPassportPreset(config.presetId);
 }
 
 export function getPrintSheetSpec(id: PrintSheetSpec['id']): PrintSheetSpec {
@@ -218,7 +263,7 @@ export function renderPassportPhotoToCanvas(
   config: PassportPhotoConfig,
   showAlignmentGuide = false,
 ): void {
-  const preset = getPassportPreset(config.presetId);
+  const preset = resolvePassportPreset(config);
   canvas.width = preset.widthPx;
   canvas.height = preset.heightPx;
   const ctx = canvas.getContext('2d');
@@ -288,7 +333,7 @@ export async function exportSinglePassportPhoto(
   config: PassportPhotoConfig,
   options: { format: 'image/jpeg' | 'image/png'; targetSizeKb?: number },
 ): Promise<{ blob: Blob; width: number; height: number; sizeBytes: number; extension: string }> {
-  const preset = getPassportPreset(config.presetId);
+  const preset = resolvePassportPreset(config);
   const { canvas } = createManagedCanvas(preset.widthPx, preset.heightPx);
   try {
     renderPassportPhotoToCanvas(canvas, source, sourceWidth, sourceHeight, config, false);
@@ -340,7 +385,7 @@ export async function exportPassportPrintSheet(
   sheetId: PrintSheetSpec['id'],
   outputType: 'jpeg' | 'pdf' = 'jpeg',
 ): Promise<{ blob: Blob; count: number; width: number; height: number; extension: string }> {
-  const preset = getPassportPreset(config.presetId);
+  const preset = resolvePassportPreset(config);
   const sheet = getPrintSheetSpec(sheetId);
   const layout = computeSheetLayout(sheet, preset);
 

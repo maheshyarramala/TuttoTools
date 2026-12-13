@@ -200,3 +200,20 @@ export function addDaysToIsoDate(isoDate: string, days: number): string {
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
+
+/**
+ * Formats an ISO date (YYYY-MM-DD) in Indian DD/MM/YYYY format.
+ */
+export function formatIndianDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate || '-';
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+/**
+ * Displays DD/MM/YYYY for INR documents and YYYY-MM-DD for other currencies.
+ */
+export function formatDisplayDate(isoDate: string, currency: CurrencyCode = 'USD'): string {
+  if (!isoDate) return '-';
+  return currency === 'INR' ? formatIndianDate(isoDate) : isoDate;
+}

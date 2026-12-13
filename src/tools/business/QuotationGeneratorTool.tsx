@@ -71,7 +71,8 @@ export default function QuotationGeneratorTool({ tool }: { tool: ToolDefinition 
         onLoadExample={() => setDoc(createSampleQuotation())}
         onReset={() => setDoc(createEmptyQuotation())}
         allowConvertToInvoice
-        disclaimerText="Quotation data stays in browser memory only. Use Convert to Invoice anytime to turn an approved quote into an invoice."
+        allowLocalTemplateSave
+        disclaimerText="Quotation data stays in browser memory unless you explicitly save a local template or company profile. User-generated commercial draft—not government-certified or legally verified."
       />
     </ToolWorkspace>
   );

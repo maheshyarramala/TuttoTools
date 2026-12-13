@@ -25,10 +25,30 @@ export interface VideoReencodeOptions {
   videoBitsPerSecond: number;
   audioBitsPerSecond?: number;
   preserveAudio?: boolean;
+  volumePercent?: number; // 0..200 (100 = unity)
+  rotation?: 0 | 90 | 180 | 270;
+  flipHorizontal?: boolean;
+  flipVertical?: boolean;
+  playbackSpeed?: number; // 0.5..2.0 (1 = normal)
   format: VideoExportFormatOption;
   suffix: string;
   signal?: AbortSignal;
   onProgress?: (percent: number, message: string) => void;
+}
+
+export interface VideoTimelineThumbnail {
+  timeSec: number;
+  url: string;
+}
+
+export interface ExtractedVideoFrameResult {
+  blob: Blob;
+  fileName: string;
+  mimeType: string;
+  width: number;
+  height: number;
+  timeSec: number;
+  sizeBytes: number;
 }
 
 export interface VideoReencodeResult {
@@ -85,6 +105,20 @@ export function calculateCompressionStats(
     reductionPercent,
     isLargerOrEqual: outputBytes >= originalBytes,
   };
+}
+
+/**
+ * Estimates re-encoded video output size based on duration and target bitrates.
+ */
+export function estimateVideoOutputBytes(
+  durationSeconds: number,
+  videoBitsPerSecond: number,
+  audioBitsPerSecond = 128_000,
+  preserveAudio = true,
+): number {
+  const safeDuration = Math.max(0, Number.isFinite(durationSeconds) ? durationSeconds : 0);
+  const totalBps = Math.max(100_000, videoBitsPerSecond) + (preserveAudio ? Math.max(0, audioBitsPerSecond) : 0);
+  return Math.max(4096, Math.round((safeDuration * totalBps) / 8));
 }
 
 export async function probeVideoMetadata(file: File): Promise<VideoMetadata> {
@@ -243,11 +277,18 @@ export async function reencodeVideoSegment(
     throw new Error(rangeCheck.error ?? 'Invalid video time range.');
   }
 
-  const { width, height } = calculateScaledDimensions(
+  const scaled = calculateScaledDimensions(
     metadata.width,
     metadata.height,
     options.targetWidth,
   );
+  const rotation = options.rotation ?? 0;
+  const flipH = Boolean(options.flipHorizontal);
+  const flipV = Boolean(options.flipVertical);
+  const speed = Math.max(0.5, Math.min(2.0, options.playbackSpeed ?? 1));
+  const isQuarterTurn = rotation === 90 || rotation === 270;
+  const width = isQuarterTurn ? scaled.height : scaled.width;
+  const height = isQuarterTurn ? scaled.width : scaled.height;
   const fps = Math.max(10, Math.min(60, options.fps ?? 30));
 
   const canvas = document.createElement('canvas');
@@ -262,6 +303,22 @@ export async function reencodeVideoSegment(
   if (!ctx2d) {
     throw new Error('Could not initialize 2D canvas context for video encoding.');
   }
+
+  const drawTransformedFrame = (sourceVideo: HTMLVideoElement) => {
+    if (rotation === 0 && !flipH && !flipV) {
+      ctx2d.drawImage(sourceVideo, 0, 0, width, height);
+      return;
+    }
+    ctx2d.save();
+    ctx2d.clearRect(0, 0, width, height);
+    ctx2d.translate(width / 2, height / 2);
+    if (rotation !== 0) {
+      ctx2d.rotate((rotation * Math.PI) / 180);
+    }
+    ctx2d.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+    ctx2d.drawImage(sourceVideo, -scaled.width / 2, -scaled.height / 2, scaled.width, scaled.height);
+    ctx2d.restore();
+  };
 
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement('video');
@@ -345,14 +402,25 @@ export async function reencodeVideoSegment(
     const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
 
     // Preserve audio via Web Audio MediaStreamAudioDestinationNode when requested and supported
-    if (options.preserveAudio !== false) {
+    const volumePercent = Math.max(0, Math.min(200, options.volumePercent ?? 100));
+    const shouldIncludeAudio = options.preserveAudio !== false && volumePercent > 0;
+    video.playbackRate = speed;
+
+    if (shouldIncludeAudio) {
       const AudioCtx = getAudioContextConstructor();
       if (AudioCtx) {
         try {
           audioCtx = new AudioCtx();
           const mediaSource = audioCtx.createMediaElementSource(video);
           audioDest = audioCtx.createMediaStreamDestination();
-          mediaSource.connect(audioDest);
+          if (typeof audioCtx.createGain === 'function' && volumePercent !== 100) {
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.value = volumePercent / 100;
+            mediaSource.connect(gainNode);
+            gainNode.connect(audioDest);
+          } else {
+            mediaSource.connect(audioDest);
+          }
           // Do not connect to audioCtx.destination so re-encoding stays silent
           const audioTracks = audioDest.stream.getAudioTracks();
           if (audioTracks.length > 0) {
@@ -441,7 +509,7 @@ export async function reencodeVideoSegment(
 
       const drawFrame = () => {
         if (settled) return;
-        ctx2d.drawImage(video, 0, 0, width, height);
+        drawTransformedFrame(video);
         const elapsed = Math.max(0, video.currentTime - options.startSec);
         const pct = Math.min(96, Math.round(10 + (elapsed / segmentDuration) * 86));
         options.onProgress?.(
@@ -461,7 +529,7 @@ export async function reencodeVideoSegment(
       };
 
       // Draw initial frame before starting MediaRecorder
-      ctx2d.drawImage(video, 0, 0, width, height);
+      drawTransformedFrame(video);
       recorder.start(250);
       void video
         .play()
@@ -488,7 +556,7 @@ export async function reencodeVideoSegment(
       mimeType: options.format.mimeType,
       width,
       height,
-      durationSeconds: rangeCheck.segmentDuration,
+      durationSeconds: rangeCheck.segmentDuration / speed,
       sizeBytes: blob.size,
       audioIncluded,
       note: audioNote,
@@ -639,5 +707,358 @@ export async function extractVideoFramesForGif(
     canvas.width = 0;
     canvas.height = 0;
     URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Extracts lightweight timeline strip thumbnails using Blob Object URLs (never Base64).
+ * Call the returned revokeAll() when unmounting or replacing the video.
+ */
+export async function extractVideoThumbnails(
+  file: File,
+  metadata: VideoMetadata,
+  options: {
+    count?: number;
+    width?: number;
+    signal?: AbortSignal;
+  } = {},
+): Promise<{ thumbnails: VideoTimelineThumbnail[]; revokeAll: () => void }> {
+  if (options.signal?.aborted) {
+    return { thumbnails: [], revokeAll: () => {} };
+  }
+  const count = Math.max(2, Math.min(12, Math.round(options.count ?? 8)));
+  const thumbWidth = Math.max(64, Math.min(200, Math.round(options.width ?? 120)));
+  const { width, height } = calculateScaledDimensions(metadata.width, metadata.height, thumbWidth);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx2d = canvas.getContext('2d');
+  if (!ctx2d) {
+    return { thumbnails: [], revokeAll: () => {} };
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.src = objectUrl;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+
+  const thumbnails: VideoTimelineThumbnail[] = [];
+  const revokeAll = () => {
+    thumbnails.forEach((t) => URL.revokeObjectURL(t.url));
+  };
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timeoutId = window.setTimeout(() => finish(new Error('Thumbnail load timed out.')), 10_000);
+      const cleanupListeners = () => {
+        window.clearTimeout(timeoutId);
+        video.removeEventListener('loadeddata', onLoaded);
+        video.removeEventListener('error', onError);
+        options.signal?.removeEventListener('abort', onAbort);
+      };
+      const finish = (err?: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanupListeners();
+        if (err) reject(err);
+        else resolve();
+      };
+      const onLoaded = () => finish();
+      const onError = () => finish(new Error('Unable to decode video thumbnails.'));
+      const onAbort = () => finish(new Error('Cancelled'));
+      video.addEventListener('loadeddata', onLoaded, { once: true });
+      video.addEventListener('error', onError, { once: true });
+      options.signal?.addEventListener('abort', onAbort, { once: true });
+      video.load();
+    });
+
+    for (let i = 0; i < count; i += 1) {
+      if (options.signal?.aborted) {
+        revokeAll();
+        return { thumbnails: [], revokeAll: () => {} };
+      }
+      const ratio = count === 1 ? 0 : i / (count - 1);
+      const timeSec = Math.min(Math.max(0, metadata.duration - 0.05), ratio * metadata.duration);
+      await waitForSeek(video, timeSec, options.signal);
+      ctx2d.drawImage(video, 0, 0, width, height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.72),
+      );
+      if (blob) {
+        thumbnails.push({ timeSec, url: URL.createObjectURL(blob) });
+      }
+    }
+    return { thumbnails, revokeAll };
+  } catch {
+    revokeAll();
+    return { thumbnails: [], revokeAll: () => {} };
+  } finally {
+    video.pause();
+    video.removeAttribute('src');
+    try {
+      video.load();
+    } catch {
+      // Ignore
+    }
+    canvas.width = 0;
+    canvas.height = 0;
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Extracts a single full-quality frame at a given timestamp as PNG or JPEG Blob.
+ */
+export async function extractSingleVideoFrame(
+  file: File,
+  metadata: VideoMetadata,
+  timeSec: number,
+  options: {
+    maxWidth?: number;
+    mimeType?: 'image/png' | 'image/jpeg';
+    quality?: number;
+    signal?: AbortSignal;
+  } = {},
+): Promise<ExtractedVideoFrameResult> {
+  if (options.signal?.aborted) {
+    throw new Error('Frame extraction was cancelled.');
+  }
+  const safeTime = Math.max(0, Math.min(Math.max(0, metadata.duration - 0.02), timeSec));
+  const { width, height } = calculateScaledDimensions(
+    metadata.width,
+    metadata.height,
+    options.maxWidth,
+  );
+  const mimeType = options.mimeType ?? 'image/png';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx2d = canvas.getContext('2d');
+  if (!ctx2d) {
+    throw new Error('Could not initialize 2D canvas context for frame extraction.');
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.src = objectUrl;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timeoutId = window.setTimeout(() => finish(new Error('Timed out loading video frame.')), 12_000);
+      const cleanupListeners = () => {
+        window.clearTimeout(timeoutId);
+        video.removeEventListener('loadeddata', onLoaded);
+        video.removeEventListener('error', onError);
+        options.signal?.removeEventListener('abort', onAbort);
+      };
+      const finish = (err?: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanupListeners();
+        if (err) reject(err);
+        else resolve();
+      };
+      const onLoaded = () => finish();
+      const onError = () => finish(new Error(`Unable to decode "${file.name}" for frame extraction.`));
+      const onAbort = () => finish(new Error('Frame extraction was cancelled.'));
+      video.addEventListener('loadeddata', onLoaded, { once: true });
+      video.addEventListener('error', onError, { once: true });
+      options.signal?.addEventListener('abort', onAbort, { once: true });
+      video.load();
+    });
+
+    await waitForSeek(video, safeTime, options.signal);
+    ctx2d.drawImage(video, 0, 0, width, height);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), mimeType, options.quality ?? 0.92),
+    );
+    if (!blob || blob.size === 0) {
+      throw new Error('Failed to encode extracted video frame.');
+    }
+
+    const ext = mimeType === 'image/jpeg' ? '.jpg' : '.png';
+    return {
+      blob,
+      fileName: generateOutputFilename(file.name, `frame-${safeTime.toFixed(1)}s`, ext),
+      mimeType,
+      width,
+      height,
+      timeSec: safeTime,
+      sizeBytes: blob.size,
+    };
+  } finally {
+    video.pause();
+    video.removeAttribute('src');
+    try {
+      video.load();
+    } catch {
+      // Ignore
+    }
+    canvas.width = 0;
+    canvas.height = 0;
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+async function decodeImageElementForGif(file: File): Promise<{
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  cleanup: () => void;
+}> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        cleanup: () => {
+          try {
+            bitmap.close();
+          } catch {
+            // Ignore
+          }
+        },
+      };
+    } catch {
+      // Fall back to HTMLImageElement
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  return new Promise((resolve, reject) => {
+    img.onload = () => {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      if (w <= 0 || h <= 0) {
+        URL.revokeObjectURL(url);
+        reject(new Error(`"${file.name}" has invalid image dimensions.`));
+        return;
+      }
+      resolve({
+        source: img,
+        width: w,
+        height: h,
+        cleanup: () => URL.revokeObjectURL(url),
+      });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`Could not decode image "${file.name}".`));
+    };
+    img.src = url;
+  });
+}
+
+/**
+ * Memory-safe image sequence to RGBA frames extractor for Image-to-GIF mode.
+ * Releases every ImageBitmap / Object URL immediately after drawing each frame.
+ */
+export async function extractImageSequenceFramesForGif(
+  files: File[],
+  options: {
+    fps: number;
+    targetWidth: number;
+    signal?: AbortSignal;
+    onProgress?: (percent: number, message: string) => void;
+  },
+): Promise<ExtractedGifFrames> {
+  if (options.signal?.aborted) {
+    throw new Error('GIF creation was cancelled.');
+  }
+  if (files.length < 2) {
+    throw new Error('Add at least 2 images to create an animated GIF.');
+  }
+  if (files.length > MEDIA_LIMITS.MAX_GIF_FRAMES) {
+    throw new Error(
+      `Image sequence has ${files.length} frames, exceeding the ${MEDIA_LIMITS.MAX_GIF_FRAMES}-frame memory cap.`,
+    );
+  }
+
+  const safeFps = Math.max(1, Math.min(20, Math.round(options.fps)));
+  const clampedWidth = Math.max(
+    MEDIA_LIMITS.MIN_GIF_WIDTH,
+    Math.min(MEDIA_LIMITS.MAX_GIF_WIDTH, Math.round(options.targetWidth)),
+  );
+
+  // Inspect first image to establish uniform canvas aspect ratio
+  const first = await decodeImageElementForGif(files[0]);
+  const { width, height } = calculateScaledDimensions(first.width, first.height, clampedWidth);
+
+  const frameBufferBytes = estimateGifFrameBufferBytes(width, height, files.length);
+  if (frameBufferBytes > MEDIA_LIMITS.MAX_GIF_FRAME_BUFFER_BYTES) {
+    first.cleanup();
+    const requiredMb = Math.ceil(frameBufferBytes / (1024 * 1024));
+    const limitMb = Math.floor(MEDIA_LIMITS.MAX_GIF_FRAME_BUFFER_BYTES / (1024 * 1024));
+    throw new Error(
+      `This image sequence requires ~${requiredMb} MB of raw frame memory, exceeding the ${limitMb} MB browser limit. Reduce output width or frame count.`,
+    );
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx2d) {
+    first.cleanup();
+    throw new Error('Could not initialize 2D canvas context for image sequence GIF.');
+  }
+
+  const drawContained = (src: CanvasImageSource, srcW: number, srcH: number) => {
+    ctx2d.fillStyle = '#0f172a';
+    ctx2d.fillRect(0, 0, width, height);
+    const scale = Math.min(width / srcW, height / srcH);
+    const drawW = Math.round(srcW * scale);
+    const drawH = Math.round(srcH * scale);
+    const dx = Math.floor((width - drawW) / 2);
+    const dy = Math.floor((height - drawH) / 2);
+    ctx2d.drawImage(src, dx, dy, drawW, drawH);
+  };
+
+  const frames: Uint8ClampedArray[] = [];
+  try {
+    drawContained(first.source, first.width, first.height);
+    frames.push(new Uint8ClampedArray(ctx2d.getImageData(0, 0, width, height).data));
+    first.cleanup();
+    options.onProgress?.(Math.round((1 / files.length) * 55), `Prepared image 1 of ${files.length}...`);
+
+    for (let i = 1; i < files.length; i += 1) {
+      if (options.signal?.aborted) {
+        throw new Error('GIF creation was cancelled.');
+      }
+      const decoded = await decodeImageElementForGif(files[i]);
+      try {
+        drawContained(decoded.source, decoded.width, decoded.height);
+        frames.push(new Uint8ClampedArray(ctx2d.getImageData(0, 0, width, height).data));
+      } finally {
+        decoded.cleanup();
+      }
+      options.onProgress?.(
+        Math.round(((i + 1) / files.length) * 55),
+        `Prepared image ${i + 1} of ${files.length}...`,
+      );
+    }
+
+    return {
+      width,
+      height,
+      delayMs: Math.round(1000 / safeFps),
+      frames,
+    };
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
 }

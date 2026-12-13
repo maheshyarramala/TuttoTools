@@ -28,6 +28,8 @@ import {
   type CsvDelimiterOption,
   type ResolvedCsvDelimiter,
 } from '../../services/data/csvCoreService';
+import { decodeBytesWithEncoding, type CsvEncoding } from '../../services/data/advancedDataService';
+import { exportMatrixToXlsxBlob } from '../../services/data/excelService';
 import { downloadBlob, generateOutputFilename } from '../../services/fileService';
 import type { ToolDefinition } from '../../types/tool';
 
@@ -57,6 +59,8 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
 
   const [protectFormulaInjection, setProtectFormulaInjection] = useState(true);
   const [includeUtf8Bom, setIncludeUtf8Bom] = useState(true);
+  const [encoding, setEncoding] = useState<CsvEncoding>('utf-8');
+  const [cleanupNotice, setCleanupNotice] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -105,13 +109,19 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
 
   const handleFile = async (file: File) => {
     setErrorMessage(null);
+    setCleanupNotice(null);
     const read = await validateAndReadCsvFile(file);
     if (!read.ok) {
       setErrorMessage(read.error);
       return;
     }
-    setPasteText(read.text);
-    loadFromCsvText(read.text, read.fileName);
+    let decodedText = read.text;
+    if (encoding !== 'utf-8') {
+      const buf = await file.arrayBuffer();
+      decodedText = decodeBytesWithEncoding(buf, encoding);
+    }
+    setPasteText(decodedText);
+    loadFromCsvText(decodedText, read.fileName);
   };
 
   const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -223,11 +233,44 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
     downloadBlob(createCsvBlob(exportCsvText), fileName);
   };
 
+  const handleDownloadXlsx = async () => {
+    if (headers.length === 0) return;
+    const blob = await exportMatrixToXlsxBlob(headers, rows, 'CSV_Data');
+    const fileName = generateOutputFilename(sourceName, isModified ? 'edited' : 'export', '.xlsx');
+    downloadBlob(blob, fileName);
+  };
+
+  const handleRemoveDuplicates = () => {
+    const seen = new Set<string>();
+    const unique: string[][] = [];
+    for (const row of rows) {
+      const key = JSON.stringify(row);
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(row);
+      }
+    }
+    const removed = rows.length - unique.length;
+    setRows(unique);
+    if (removed > 0) setIsModified(true);
+    setCleanupNotice(removed > 0 ? `Removed ${removed} duplicate row(s).` : 'No duplicate rows found.');
+  };
+
+  const handleTrimAndDropEmpty = () => {
+    const cleaned = rows
+      .map((row) => row.map((c) => c.trim()))
+      .filter((row) => row.some((c) => c !== ''));
+    const dropped = rows.length - cleaned.length;
+    setRows(cleaned);
+    setIsModified(true);
+    setCleanupNotice(`Trimmed cells and removed ${dropped} empty row(s).`);
+  };
+
   return (
     <ToolWorkspace
       tool={tool}
       workspaceOverride={
-        <div className="space-y-5">
+        <div className="space-y-5 pb-[env(safe-area-inset-bottom)]">
           {/* Input Mode & Controls */}
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -262,6 +305,21 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
                   value={delimiterOption}
                   onChange={(next) => handleReparse(next, hasHeaderRow)}
                 />
+
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Encoding
+                  <select
+                    aria-label="CSV file encoding"
+                    value={encoding}
+                    onChange={(e) => setEncoding(e.target.value as CsvEncoding)}
+                    className="min-h-10 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <option value="utf-8">UTF-8</option>
+                    <option value="windows-1252">Windows-1252</option>
+                    <option value="iso-8859-1">ISO-8859-1</option>
+                    <option value="utf-16le">UTF-16 LE</option>
+                  </select>
+                </label>
 
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                   <input
@@ -389,11 +447,28 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRemoveDuplicates}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    Remove Duplicates
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleTrimAndDropEmpty}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    Trim &amp; Drop Empty
+                  </button>
                   {isModified && originalSnapshot && (
                     <button
                       type="button"
-                      onClick={handleResetEdits}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                      onClick={() => {
+                        handleResetEdits();
+                        setCleanupNotice(null);
+                      }}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       Reset Edits
@@ -402,14 +477,28 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
                   <CopyTextButton text={exportCsvText} label="Copy CSV" />
                   <button
                     type="button"
+                    onClick={() => void handleDownloadXlsx()}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Export Excel (.xlsx)
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleDownload}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Download CSV
                   </button>
                 </div>
               </div>
+
+              {cleanupNotice && (
+                <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                  {cleanupNotice}
+                </p>
+              )}
 
               <CsvExportSafetyToggles
                 protectFormulaInjection={protectFormulaInjection}

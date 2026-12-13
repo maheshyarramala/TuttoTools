@@ -10,6 +10,7 @@ export function NotFoundPage() {
       <SeoHead
         title="Page Not Found | Toolora"
         description={`The requested Toolora page could not be found. Search all ${TOTAL_TOOLS_COUNT} tools or return to the homepage.`}
+        robots="noindex, follow"
       />
 
       <p className="font-mono text-sm font-semibold text-indigo-700 tabular-nums dark:text-indigo-400">

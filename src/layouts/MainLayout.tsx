@@ -9,10 +9,30 @@ import { PwaStatus } from '../components/pwa/PwaStatus';
 
 export function MainLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [routeAnnouncement, setRouteAnnouncement] = useState('');
   const location = useLocation();
 
   useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.replace(/^#/, '');
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        if (typeof targetEl.scrollIntoView === 'function') {
+          targetEl.scrollIntoView({ behavior: 'auto' });
+        }
+        return;
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (document.title) {
+        setRouteAnnouncement(`Navigated to ${document.title}`);
+      }
+    }, 50);
+    return () => window.clearTimeout(timer);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -30,15 +50,19 @@ export function MainLayout() {
     <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-indigo-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-indigo-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
       >
         Skip to main content
       </a>
 
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {routeAnnouncement}
+      </div>
+
       <Header onOpenSearch={() => setSearchOpen(true)} />
       <PwaStatus />
 
-      <main id="main-content" className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Outlet />
       </main>
 

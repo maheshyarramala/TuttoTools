@@ -35,6 +35,7 @@ export interface BatchQueuePanelProps {
   onRun: () => void;
   onRunAll?: () => void;
   onCancel: () => void;
+  onCancelItem?: (id: string) => void;
   onRetryItem: (id: string) => void;
   onRetryFailed: () => void;
   onRemoveItem: (id: string) => void;
@@ -55,6 +56,7 @@ export function BatchQueuePanel({
   onRun,
   onRunAll,
   onCancel,
+  onCancelItem,
   onRetryItem,
   onRetryFailed,
   onRemoveItem,
@@ -234,9 +236,22 @@ export function BatchQueuePanel({
                   </div>
                 )}
                 {item.status === 'processing' && (
-                  <span className="font-mono text-[11px] font-semibold text-indigo-700 tabular-nums dark:text-indigo-300">
-                    {item.progressPercent}%
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-[11px] font-semibold text-indigo-700 tabular-nums dark:text-indigo-300">
+                      {item.progressPercent}%
+                    </span>
+                    {onCancelItem && (
+                      <button
+                        type="button"
+                        onClick={() => onCancelItem(item.id)}
+                        aria-label={`Cancel ${item.fileItem.name}`}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+                      >
+                        <Square className="h-3 w-3" aria-hidden="true" />
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 )}
                 {item.status === 'completed' && item.output && (
                   <button

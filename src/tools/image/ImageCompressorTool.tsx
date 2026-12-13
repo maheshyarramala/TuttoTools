@@ -37,12 +37,20 @@ export default function ImageCompressorTool({ tool }: { tool: ToolDefinition }) 
   const [outputMime, setOutputMime] = useState<SupportedExportMime>(defaultFormat);
   const [compressionMode, setCompressionMode] = useState<'quality' | 'target-kb'>('quality');
   const [quality, setQuality] = useState<number>(80);
-  const [targetSizeKb, setTargetSizeKb] = useState<number>(100);
+  const [targetSizeValue, setTargetSizeValue] = useState<number>(100);
+  const [targetSizeUnit, setTargetSizeUnit] = useState<'KB' | 'MB'>('KB');
+  const [maxWidthInput, setMaxWidthInput] = useState<string>('');
+  const [maxHeightInput, setMaxHeightInput] = useState<string>('');
   const [allowDownscale, setAllowDownscale] = useState<boolean>(true);
   const [backgroundHex, setBackgroundHex] = useState<string>('#ffffff');
   const [entries, setEntries] = useState<CompressionEntry[]>([]);
   const [selectedCompareId, setSelectedCompareId] = useState<string | null>(null);
   const [originalPreviewUrl, setOriginalPreviewUrl] = useState<string | null>(null);
+
+  const effectiveTargetSizeKb = Math.max(
+    5,
+    Math.min(20480, Math.round(targetSizeUnit === 'MB' ? targetSizeValue * 1024 : targetSizeValue)),
+  );
 
   const lifecycle = useProcessingLifecycle({
     validation: MULTI_IMAGE_VALIDATION,
@@ -117,12 +125,16 @@ export default function ImageCompressorTool({ tool }: { tool: ToolDefinition }) 
           percent: Math.round((i / batch.length) * 100),
         });
 
+        const parsedMaxW = Number.parseInt(maxWidthInput, 10);
+        const parsedMaxH = Number.parseInt(maxHeightInput, 10);
         const compressed = await compressImage(item.file, {
           outputMime,
           quality: quality / 100,
           backgroundHex,
+          maxWidth: Number.isFinite(parsedMaxW) && parsedMaxW > 0 ? parsedMaxW : undefined,
+          maxHeight: Number.isFinite(parsedMaxH) && parsedMaxH > 0 ? parsedMaxH : undefined,
           ...(compressionMode === 'target-kb'
-            ? { targetSizeKb, allowDownscaleForTarget: allowDownscale }
+            ? { targetSizeKb: effectiveTargetSizeKb, allowDownscaleForTarget: allowDownscale }
             : {}),
         });
 
@@ -422,44 +434,78 @@ export default function ImageCompressorTool({ tool }: { tool: ToolDefinition }) 
 
       {compressionMode === 'target-kb' ? (
         <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="compress-target-kb"
               className="text-xs font-semibold text-slate-800 dark:text-slate-200"
             >
-              Max File Size (KB)
+              Max File Size ({targetSizeUnit})
             </label>
             <div className="flex items-center gap-1.5">
               <input
                 id="compress-target-kb"
                 type="number"
-                min={5}
-                max={20000}
-                step={5}
-                value={targetSizeKb}
+                min={targetSizeUnit === 'MB' ? 0.1 : 5}
+                max={targetSizeUnit === 'MB' ? 20 : 20480}
+                step={targetSizeUnit === 'MB' ? 0.1 : 5}
+                value={targetSizeValue}
                 onChange={(e) => {
                   const val = Number(e.target.value);
-                  if (Number.isFinite(val)) setTargetSizeKb(Math.max(5, Math.min(20000, Math.round(val))));
+                  if (Number.isFinite(val)) {
+                    setTargetSizeValue(
+                      targetSizeUnit === 'MB'
+                        ? Math.max(0.1, Math.min(20, Math.round(val * 10) / 10))
+                        : Math.max(5, Math.min(20480, Math.round(val))),
+                    );
+                  }
                 }}
-                className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="min-h-10 w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">KB</span>
+              <select
+                aria-label="Target file size unit"
+                value={targetSizeUnit}
+                onChange={(e) => {
+                  const nextUnit = e.target.value as 'KB' | 'MB';
+                  if (nextUnit === targetSizeUnit) return;
+                  if (nextUnit === 'MB') {
+                    setTargetSizeValue(Math.max(0.1, Math.round((targetSizeValue / 1024) * 10) / 10));
+                  } else {
+                    setTargetSizeValue(Math.max(5, Math.round(targetSizeValue * 1024)));
+                  }
+                  setTargetSizeUnit(nextUnit);
+                }}
+                className="min-h-10 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <option value="KB">KB</option>
+                <option value="MB">MB</option>
+              </select>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {[20, 50, 100, 200, 500].map((kb) => (
+            {[
+              { label: '≤ 20 KB', val: 20, unit: 'KB' as const },
+              { label: '≤ 50 KB', val: 50, unit: 'KB' as const },
+              { label: '≤ 100 KB', val: 100, unit: 'KB' as const },
+              { label: '≤ 200 KB', val: 200, unit: 'KB' as const },
+              { label: '≤ 500 KB', val: 500, unit: 'KB' as const },
+              { label: '≤ 1 MB', val: 1, unit: 'MB' as const },
+              { label: '≤ 2 MB', val: 2, unit: 'MB' as const },
+            ].map((preset) => (
               <button
-                key={kb}
+                key={preset.label}
                 type="button"
-                onClick={() => setTargetSizeKb(kb)}
-                className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  targetSizeKb === kb
+                onClick={() => {
+                  setTargetSizeUnit(preset.unit);
+                  setTargetSizeValue(preset.val);
+                }}
+                className={`min-h-8 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  targetSizeUnit === preset.unit && targetSizeValue === preset.val
                     ? 'border-indigo-600 bg-indigo-600 text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                 }`}
               >
-                ≤ {kb} KB
+                {preset.label}
               </button>
             ))}
           </div>
@@ -471,12 +517,14 @@ export default function ImageCompressorTool({ tool }: { tool: ToolDefinition }) 
               onChange={(e) => setAllowDownscale(e.target.checked)}
               className="mt-0.5 rounded accent-indigo-600"
             />
-            <span>Allow smart downscaling if quality alone cannot fit under {targetSizeKb} KB.</span>
+            <span>
+              Allow smart downscaling if quality alone cannot fit under {targetSizeValue} {targetSizeUnit}.
+            </span>
           </label>
 
           {outputMime === 'image/png' && (
             <p className="text-[11px] text-amber-700 dark:text-amber-300">
-              Tip: PNG is lossless. Pick JPEG or WebP above so Toolora can optimize directly to ≤ {targetSizeKb} KB.
+              Tip: PNG is lossless. Pick JPEG or WebP above so Toolora can optimize directly to ≤ {targetSizeValue} {targetSizeUnit}.
             </p>
           )}
         </div>
@@ -507,6 +555,47 @@ export default function ImageCompressorTool({ tool }: { tool: ToolDefinition }) 
           PNG uses lossless compression, so a lossy quality slider does not apply. Use WebP or JPEG for stronger file-size reduction.
         </div>
       )}
+
+      <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
+        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Optional Dimension Limit (px)
+        </p>
+        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+          Leave blank to keep original pixels. Preserves aspect ratio and never upscales.
+        </p>
+        <div className="mt-2 grid grid-cols-2 gap-2.5">
+          <div>
+            <label htmlFor="compress-max-width" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              Max Width
+            </label>
+            <input
+              id="compress-max-width"
+              type="number"
+              min={64}
+              max={8000}
+              placeholder="Original"
+              value={maxWidthInput}
+              onChange={(e) => setMaxWidthInput(e.target.value)}
+              className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            />
+          </div>
+          <div>
+            <label htmlFor="compress-max-height" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              Max Height
+            </label>
+            <input
+              id="compress-max-height"
+              type="number"
+              min={64}
+              max={8000}
+              placeholder="Original"
+              value={maxHeightInput}
+              onChange={(e) => setMaxHeightInput(e.target.value)}
+              className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            />
+          </div>
+        </div>
+      </div>
 
       {!supportsAlpha && (
         <div>

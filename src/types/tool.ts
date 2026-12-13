@@ -110,7 +110,8 @@ export type ToolIconName =
   | 'Timer'
   | 'Hourglass'
   | 'Globe'
-  | 'CheckSquare';
+  | 'CheckSquare'
+  | 'FolderEdit';
 
 export interface ToolFaq {
   question: string;

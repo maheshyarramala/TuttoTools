@@ -19,7 +19,9 @@ export type EditorToolMode =
 
 export type InspectorTab = 'layers' | 'adjust' | 'effects' | 'mask' | 'transform';
 
-export type ShapeKind = 'rect' | 'rounded' | 'circle' | 'line';
+export type ShapeKind = 'rect' | 'rounded' | 'circle' | 'triangle' | 'ellipse' | 'line';
+
+export type TextAlignmentValue = 'left' | 'center' | 'right';
 
 export type BlendModeValue =
   | 'source-over'

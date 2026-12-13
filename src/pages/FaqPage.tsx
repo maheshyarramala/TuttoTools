@@ -4,12 +4,17 @@ import { Link } from 'react-router-dom';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { TOTAL_CATEGORIES_COUNT, TOTAL_TOOLS_COUNT } from '../registry/toolRegistry';
+import {
+  buildBreadcrumbListSchema,
+  buildFaqPageSchema,
+  resolveSiteOrigin,
+} from '../services/seo/structuredData';
 
 const ALL_FAQS = [
   {
     question: 'Is Toolora completely free?',
     answer:
-      'Yes. All tools on Toolora are planned to be 100% free with no subscription tiers, no premium locks, and no mandatory sign-up.',
+      'Yes. All tools on Toolora are 100% free with no subscription tiers, no premium locks, and no mandatory sign-up.',
   },
   {
     question: `Are all ${TOTAL_TOOLS_COUNT} tools across all ${TOTAL_CATEGORIES_COUNT} categories available now?`,
@@ -34,7 +39,7 @@ const ALL_FAQS = [
   {
     question: 'Are Indian GST invoices generated on Toolora government-certified?',
     answer:
-      'No. Our planned GST Invoice Generator creates clean, itemized business drafts supporting CGST, SGST, and IGST math, but it does not register invoices on the official Indian GST e-Invoice (IRN) portal.',
+      'No. Our GST Invoice Generator creates clean, itemized business drafts supporting CGST, SGST, and IGST math, but it does not register invoices on the official Indian GST e-Invoice (IRN) portal.',
   },
   {
     question: 'How does the Currency Calculator handle exchange rates?',
@@ -55,20 +60,15 @@ export function FaqPage() {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
         title="Frequently Asked Questions | Toolora"
-        description="Answers to common questions about Toolora's free pricing, browser-first privacy, phased rollout, and tool capabilities."
+        description="Answers to common questions about Toolora's free pricing, browser-first privacy, local file processing, and tool capabilities."
         canonicalPath="/faq"
-        structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: ALL_FAQS.map((item) => ({
-            '@type': 'Question',
-            name: item.question,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: item.answer,
-            },
-          })),
-        }}
+        structuredData={[
+          buildFaqPageSchema(ALL_FAQS),
+          buildBreadcrumbListSchema(resolveSiteOrigin(), [
+            { label: 'Home', to: '/' },
+            { label: 'FAQ', to: '/faq' },
+          ]),
+        ]}
       />
 
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'FAQ' }]} />
@@ -77,20 +77,22 @@ export function FaqPage() {
         Frequently Asked Questions
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-        Straightforward answers about how Toolora works, how your files are protected, and what is
-        shipping next.
+        Straightforward answers about how Toolora works, how your files are protected, and supported
+        browser capabilities.
       </p>
 
       <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
         {ALL_FAQS.map((faq, index) => {
           const isOpen = openIndex === index;
+          const panelId = `faq-page-panel-${index}`;
           return (
             <div key={faq.question} className="py-4">
               <button
                 type="button"
                 aria-expanded={isOpen}
+                aria-controls={panelId}
                 onClick={() => setOpenIndex(isOpen ? null : index)}
-                className="flex w-full items-center justify-between gap-4 py-1 text-left"
+                className="flex min-h-11 w-full items-center justify-between gap-4 py-1 text-left"
               >
                 <span className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
                   {faq.question}
@@ -103,7 +105,10 @@ export function FaqPage() {
                 />
               </button>
               {isOpen && (
-                <p className="mt-2.5 pr-8 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                <p
+                  id={panelId}
+                  className="mt-2.5 pr-4 text-sm leading-relaxed text-slate-600 sm:pr-8 dark:text-slate-400"
+                >
                   {faq.answer}
                 </p>
               )}

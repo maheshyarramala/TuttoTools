@@ -1,15 +1,17 @@
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CATEGORIES } from '../categories/categories';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { ToolCard } from '../components/ui/ToolCard';
+import { useFavoriteTools } from '../hooks/useFavoriteTools';
 import {
   getToolStatusCounts,
   searchTools,
   TOTAL_CATEGORIES_COUNT,
   TOTAL_TOOLS_COUNT,
 } from '../registry/toolRegistry';
+import { buildBreadcrumbListSchema, resolveSiteOrigin } from '../services/seo/structuredData';
 import type { ToolCategoryId, ToolStatus } from '../types/tool';
 
 type SortOrder = 'default' | 'alpha' | 'phase';
@@ -18,15 +20,22 @@ export function AllToolsPage() {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all'>('all');
   const [selectedStatus, setSelectedStatus] = useState<ToolStatus | 'all'>('all');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOrder>('default');
+  const { favoriteIds } = useFavoriteTools();
 
   const statusCounts = getToolStatusCounts();
 
   const filteredTools = useMemo(() => {
-    const matches = searchTools(query, {
+    let matches = searchTools(query, {
       category: selectedCategory,
       status: selectedStatus,
     });
+
+    if (favoritesOnly) {
+      const favSet = new Set(favoriteIds);
+      matches = matches.filter((tool) => favSet.has(tool.id));
+    }
 
     if (sortBy === 'alpha') {
       return [...matches].sort((a, b) => a.name.localeCompare(b.name));
@@ -35,12 +44,13 @@ export function AllToolsPage() {
       return [...matches].sort((a, b) => a.phase - b.phase || a.number - b.number);
     }
     return matches;
-  }, [query, selectedCategory, selectedStatus, sortBy]);
+  }, [query, selectedCategory, selectedStatus, favoritesOnly, favoriteIds, sortBy]);
 
   const resetFilters = () => {
     setQuery('');
     setSelectedCategory('all');
     setSelectedStatus('all');
+    setFavoritesOnly(false);
     setSortBy('default');
   };
 
@@ -50,6 +60,17 @@ export function AllToolsPage() {
         title={`All ${TOTAL_TOOLS_COUNT} Online Tools Directory | Toolora`}
         description={`Browse the complete Toolora directory of ${TOTAL_TOOLS_COUNT} free browser-based tools across ${TOTAL_CATEGORIES_COUNT} categories including PDF, image, developer, data, business, and finance.`}
         canonicalPath="/tools"
+        structuredData={[
+          {
+            '@type': 'CollectionPage',
+            name: `All ${TOTAL_TOOLS_COUNT} Online Tools — Toolora`,
+            url: `${resolveSiteOrigin()}/tools`,
+          },
+          buildBreadcrumbListSchema(resolveSiteOrigin(), [
+            { label: 'Home', to: '/' },
+            { label: 'All Tools', to: '/tools' },
+          ]),
+        ]}
       />
 
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'All Tools' }]} />
@@ -164,8 +185,22 @@ export function AllToolsPage() {
         >
           <button
             type="button"
+            aria-pressed={favoritesOnly}
+            onClick={() => setFavoritesOnly((prev) => !prev)}
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              favoritesOnly
+                ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-950'
+                : 'border border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200'
+            }`}
+          >
+            <Star className="h-3.5 w-3.5" fill={favoritesOnly ? 'currentColor' : 'none'} aria-hidden="true" />
+            Favorites ({favoriteIds.length})
+          </button>
+          <button
+            type="button"
+            aria-pressed={selectedCategory === 'all'}
             onClick={() => setSelectedCategory('all')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               selectedCategory === 'all'
                 ? 'bg-indigo-700 text-white dark:bg-indigo-600'
                 : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -177,8 +212,9 @@ export function AllToolsPage() {
             <button
               key={category.id}
               type="button"
+              aria-pressed={selectedCategory === category.id}
               onClick={() => setSelectedCategory(category.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 selectedCategory === category.id
                   ? 'bg-indigo-700 text-white dark:bg-indigo-600'
                   : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -191,16 +227,16 @@ export function AllToolsPage() {
       </div>
 
       {/* Results Count */}
-      <div className="mt-6 flex items-center justify-between text-xs text-slate-500 tabular-nums dark:text-slate-400">
-        <p>
+      <div className="mt-6 flex items-center justify-between text-xs text-slate-600 tabular-nums dark:text-slate-400">
+        <p role="status" aria-live="polite">
           Showing <span className="font-semibold text-slate-900 dark:text-slate-100">{filteredTools.length}</span>{' '}
           {filteredTools.length === 1 ? 'tool' : 'tools'}
         </p>
-        {(query || selectedCategory !== 'all' || selectedStatus !== 'all') && (
+        {(query || selectedCategory !== 'all' || selectedStatus !== 'all' || favoritesOnly) && (
           <button
             type="button"
             onClick={resetFilters}
-            className="font-medium text-indigo-700 hover:underline dark:text-indigo-400"
+            className="min-h-9 font-medium text-indigo-700 hover:underline dark:text-indigo-400"
           >
             Reset all filters
           </button>

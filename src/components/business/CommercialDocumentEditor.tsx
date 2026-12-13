@@ -29,7 +29,12 @@ import {
   type TaxMode,
 } from '../../services/business/businessDocTypes';
 import { generateCommercialDocPdf } from '../../services/business/businessPdfService';
-import { formatMoneyFromMinor, toMinorUnits } from '../../services/business/moneyMath';
+import {
+  addDaysToIsoDate,
+  formatDisplayDate,
+  formatMoneyFromMinor,
+  toMinorUnits,
+} from '../../services/business/moneyMath';
 import { downloadBlob, sanitizeFilename } from '../../services/fileService';
 import { buildUpiQrPayload, generateQrDataUrl } from '../../services/qr/qrBarcodeService';
 
@@ -423,6 +428,25 @@ export function CommercialDocumentEditor({
                   onChange={(e) => onChange({ ...doc, secondaryDate: e.target.value })}
                   className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
+                {(doc.kind === 'quotation' || doc.kind === 'invoice') && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {[7, 15, 30, 60].map((days) => (
+                      <button
+                        key={days}
+                        type="button"
+                        onClick={() =>
+                          onChange({
+                            ...doc,
+                            secondaryDate: addDaysToIsoDate(doc.issueDate, days),
+                          })
+                        }
+                        className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      >
+                        +{days}d
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <CurrencySelect
                 id={`${doc.kind}-currency`}
@@ -601,6 +625,32 @@ export function CommercialDocumentEditor({
                   className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-right font-mono text-xs text-slate-900 disabled:opacity-40 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
+              {doc.tax.mode !== 'none' && (
+                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    GST Slabs:
+                  </span>
+                  {[0, 5, 12, 18, 28].map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...doc,
+                          tax: { ...doc.tax, ratePercent: rate },
+                        })
+                      }
+                      className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                        doc.tax.ratePercent === rate
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      {rate}%
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600 dark:text-slate-300">
                 <label className="inline-flex cursor-pointer items-center gap-1.5">
                   <input
@@ -920,9 +970,11 @@ export function CommercialDocumentEditor({
                 <p className="font-mono text-xs font-semibold text-slate-800">
                   #{doc.documentNumber || 'DRAFT'}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">Issue: {doc.issueDate || '-'}</p>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Issue: {formatDisplayDate(doc.issueDate, doc.currency)}
+                </p>
                 <p className="text-[11px] text-slate-500">
-                  {doc.secondaryDateLabel}: {doc.secondaryDate || '-'}
+                  {doc.secondaryDateLabel}: {formatDisplayDate(doc.secondaryDate, doc.currency)}
                 </p>
               </div>
             </div>

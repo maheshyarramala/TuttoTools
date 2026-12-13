@@ -10,9 +10,11 @@ export type MediaStudioOperation =
   | 'convert'
   | 'compress'
   | 'trim'
+  | 'split'
   | 'merge'
   | 'mute'
   | 'rotate'
+  | 'flip'
   | 'speed'
   | 'extract-audio'
   | 'gif'
@@ -29,8 +31,12 @@ export interface MediaStudioOptions {
   outputFormat?: string;
   startSec?: number;
   endSec?: number;
+  splitPointSec?: number;
   quality?: 'low' | 'medium' | 'high';
+  maxWidth?: number;
   rotation?: 90 | 180 | 270;
+  flipHorizontal?: boolean;
+  flipVertical?: boolean;
   speed?: number;
   volumePercent?: number;
   fadeInSec?: number;
@@ -65,6 +71,7 @@ export const MEDIA_STUDIO_OPERATIONS: Record<
     { id: 'convert', label: 'Format converter' },
     { id: 'compress', label: 'Audio compressor' },
     { id: 'trim', label: 'Audio trimmer' },
+    { id: 'split', label: 'Split audio' },
     { id: 'merge', label: 'Merge audio files' },
     { id: 'volume', label: 'Change volume' },
     { id: 'speed', label: 'Change speed' },
@@ -77,9 +84,12 @@ export const MEDIA_STUDIO_OPERATIONS: Record<
     { id: 'convert', label: 'Video format converter' },
     { id: 'compress', label: 'Video compressor' },
     { id: 'trim', label: 'Video trimmer' },
+    { id: 'split', label: 'Split video' },
     { id: 'merge', label: 'Merge video files' },
     { id: 'mute', label: 'Mute video' },
+    { id: 'volume', label: 'Adjust video volume' },
     { id: 'rotate', label: 'Rotate video' },
+    { id: 'flip', label: 'Flip video' },
     { id: 'speed', label: 'Change video speed' },
     { id: 'extract-audio', label: 'Extract audio' },
     { id: 'gif', label: 'Video to GIF' },

@@ -1,6 +1,7 @@
 import { degrees, PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import type { ProcessingProgress } from '../../types/engine';
 import { generateOutputFilename } from '../fileService';
+import { inspectPdfSecurity } from './pdfCryptoService';
 import { hexToRgbNormalized, type ParsedRangeGroup } from './pdfPageRange';
 
 export interface PdfMetadataInfo {
@@ -29,13 +30,37 @@ function throwIfAborted(signal?: AbortSignal): void {
 }
 
 async function loadEditablePdf(bytes: Uint8Array | ArrayBuffer): Promise<PDFDocument> {
+  const normalized = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (normalized.byteLength === 0) {
+    throw new Error('This PDF file is empty (0 bytes). Choose a valid PDF document.');
+  }
+
   try {
-    return await PDFDocument.load(bytes, { updateMetadata: false });
+    const doc = await PDFDocument.load(normalized, { updateMetadata: false });
+    const hasRoot =
+      Boolean(doc.context.trailerInfo.Root) &&
+      doc.context.enumerateIndirectObjects().length > 0;
+    if (!hasRoot) {
+      throw new Error(
+        'Unable to parse this PDF. The file may be corrupted or use an unsupported PDF structure.',
+      );
+    }
+    if (doc.getPageCount() === 0) {
+      throw new Error('This PDF contains 0 pages and cannot be processed.');
+    }
+    return doc;
   } catch (error) {
+    if (error instanceof Error && /0 pages|empty \(0 bytes\)/i.test(error.message)) {
+      throw error;
+    }
     const message = error instanceof Error ? error.message : String(error);
     if (/encrypted/i.test(message)) {
+      const security = await inspectPdfSecurity(normalized);
+      if (security.isEncrypted && !security.canUnlockLocally) {
+        throw new Error(security.guidance, { cause: error });
+      }
       throw new Error(
-        'This PDF is password-protected or encrypted. Unlock it first with the PDF Protection & Unlocking tool.',
+        'This PDF is password-protected or encrypted. Unlock it first with the PDF Protection & Unlocking tool (or unlock inline in PDF Studio).',
         { cause: error },
       );
     }
@@ -106,6 +131,11 @@ export async function inspectPdfMetadata(
   };
 }
 
+export interface MergePdfsOptions {
+  /** Insert an A4 blank separator page between each merged source PDF. */
+  insertBlankBetweenFiles?: boolean;
+}
+
 /**
  * Tool 1: Merge multiple PDFs in exact selected order.
  */
@@ -113,6 +143,7 @@ export async function mergePdfs(
   sources: Array<{ name: string; bytes: Uint8Array }>,
   onProgress?: (progress: ProcessingProgress) => void,
   signal?: AbortSignal,
+  options?: MergePdfsOptions,
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   if (sources.length < 2) {
     throw new Error('Select at least two PDF files to merge.');
@@ -135,11 +166,18 @@ export async function mergePdfs(
       merged.addPage(page);
       totalPages += 1;
     }
+
+    if (options?.insertBlankBetweenFiles && i < sources.length - 1) {
+      const lastPage = copiedPages[copiedPages.length - 1];
+      const { width, height } = lastPage ? lastPage.getSize() : { width: 595, height: 842 };
+      merged.addPage([width, height]);
+      totalPages += 1;
+    }
   }
 
   throwIfAborted(signal);
   onProgress?.({ percent: 92, message: 'Writing merged PDF document...' });
-  const bytes = await merged.save({ useObjectStreams: true });
+  const bytes = await merged.save({ useObjectStreams: true, objectsPerTick: 100 });
   onProgress?.({ percent: 100, message: `Merged ${totalPages} pages successfully.` });
   return { bytes, pageCount: totalPages };
 }
@@ -205,6 +243,8 @@ export type CompressionProfile =
 export interface PdfCompressionOptions {
   /** Target output size in KB when profile === 'target-kb'. */
   targetSizeKb?: number;
+  /** Optional JPEG quality (0.35 to 0.95) for balanced-raster / extreme-raster profiles. */
+  imageQuality?: number;
 }
 
 export interface PdfCompressionResult {
@@ -333,6 +373,70 @@ async function rebuildRasterizedPdf(
   }
 }
 
+export interface PdfCompressionEstimate {
+  estimatedMinBytes: number;
+  estimatedMaxBytes: number;
+  isLossy: boolean;
+  warning: string | null;
+}
+
+/**
+ * Provides an honest, transparent pre-run size range and quality warning for a compression profile.
+ */
+export function estimatePdfCompression(
+  originalBytes: number,
+  pageCount: number,
+  profile: CompressionProfile,
+  targetSizeKb?: number,
+): PdfCompressionEstimate {
+  const safeBytes = Math.max(0, originalBytes);
+  const safePages = Math.max(1, pageCount);
+
+  if (profile === 'standard' || profile === 'strip-metadata') {
+    return {
+      estimatedMinBytes: Math.round(safeBytes * (profile === 'strip-metadata' ? 0.78 : 0.85)),
+      estimatedMaxBytes: safeBytes,
+      isLossy: false,
+      warning: null,
+    };
+  }
+
+  if (profile === 'balanced-raster') {
+    const perPageLow = 35 * 1024;
+    const perPageHigh = 140 * 1024;
+    return {
+      estimatedMinBytes: Math.min(safeBytes, safePages * perPageLow),
+      estimatedMaxBytes: Math.min(Math.round(safeBytes * 0.95), safePages * perPageHigh),
+      isLossy: true,
+      warning:
+        'Rasterizing at 125 DPI converts pages into JPEG images. Text will no longer be selectable and fine vector graphics may soften.',
+    };
+  }
+
+  if (profile === 'extreme-raster') {
+    const perPageLow = 18 * 1024;
+    const perPageHigh = 75 * 1024;
+    return {
+      estimatedMinBytes: Math.min(safeBytes, safePages * perPageLow),
+      estimatedMaxBytes: Math.min(Math.round(safeBytes * 0.85), safePages * perPageHigh),
+      isLossy: true,
+      warning:
+        'Maximum compression (88 DPI) aggressively downsamples every page to JPEG. Selectable text is removed and small fonts may look soft.',
+    };
+  }
+
+  const targetBytes = Math.max(50, Math.min(50000, Math.round(targetSizeKb ?? 500))) * 1024;
+  return {
+    estimatedMinBytes: Math.min(safeBytes, Math.round(targetBytes * 0.65)),
+    estimatedMaxBytes: Math.min(safeBytes, targetBytes),
+    isLossy: safeBytes > targetBytes,
+    warning:
+      safeBytes > targetBytes
+        ? 'If lossless repacking cannot meet your KB target, Toolora will step down DPI and JPEG quality automatically (flattening selectable text).'
+        : null,
+  };
+}
+
 /**
  * Tool 3: Browser-local PDF optimization supporting lossless structural rebuilds,
  * opt-in DPI/JPEG image recompression for scanned PDFs, and Target-KB size budgets.
@@ -344,6 +448,9 @@ export async function compressPdf(
   signal?: AbortSignal,
   options?: PdfCompressionOptions,
 ): Promise<PdfCompressionResult> {
+  // Validate upfront so empty, 0-page, corrupted, or encrypted PDFs fail cleanly before any raster work
+  await loadEditablePdf(sourceBytes);
+
   const originalSize = sourceBytes.byteLength;
   let outputBytes: Uint8Array;
   let pageCount: number;
@@ -364,7 +471,11 @@ export async function compressPdf(
     pageCount = lossless.pageCount;
   } else if (profile === 'balanced-raster' || profile === 'extreme-raster') {
     chosenDpi = profile === 'balanced-raster' ? 125 : 88;
-    chosenQuality = profile === 'balanced-raster' ? 0.72 : 0.48;
+    const defaultQ = profile === 'balanced-raster' ? 0.72 : 0.48;
+    chosenQuality =
+      typeof options?.imageQuality === 'number' && Number.isFinite(options.imageQuality)
+        ? Math.max(0.35, Math.min(0.95, options.imageQuality))
+        : defaultQ;
     const raster = await rebuildRasterizedPdf(
       sourceBytes,
       chosenDpi,
@@ -515,12 +626,15 @@ export async function rotatePdf(
 }
 
 export interface ReorderPageSpec {
-  sourcePageNumber: number; // 1-based
+  kind?: 'source' | 'blank';
+  sourcePageNumber: number; // 1-based (ignored when kind === 'blank')
   rotationDelta?: number; // 0, 90, 180, 270
+  width?: number;
+  height?: number;
 }
 
 /**
- * Tool 5: Reorder, rotate, and optionally delete PDF pages.
+ * Tool 5: Reorder, rotate, duplicate, insert blank pages, and optionally delete PDF pages.
  */
 export async function reorderPdf(
   sourceBytes: Uint8Array,
@@ -537,29 +651,40 @@ export async function reorderPdf(
   const srcDoc = await loadEditablePdf(sourceBytes);
   const totalPages = srcDoc.getPageCount();
 
-  const indices = specs.map((spec) => {
+  for (const spec of specs) {
+    if (spec.kind === 'blank') continue;
     if (spec.sourcePageNumber < 1 || spec.sourcePageNumber > totalPages) {
       throw new Error(`Page ${spec.sourcePageNumber} does not exist in source PDF.`);
     }
-    return spec.sourcePageNumber - 1;
-  });
+  }
 
   const outDoc = await PDFDocument.create();
-  const copied = await outDoc.copyPages(srcDoc, indices);
-
-  copied.forEach((page, i) => {
-    const delta = ((specs[i].rotationDelta ?? 0) % 360 + 360) % 360;
-    if (delta !== 0) {
-      page.setRotation(degrees((page.getRotation().angle + delta) % 360));
+  for (let i = 0; i < specs.length; i += 1) {
+    throwIfAborted(signal);
+    const spec = specs[i];
+    if (spec.kind === 'blank') {
+      outDoc.addPage([spec.width ?? 595, spec.height ?? 842]);
+    } else {
+      const [copied] = await outDoc.copyPages(srcDoc, [spec.sourcePageNumber - 1]);
+      const delta = ((spec.rotationDelta ?? 0) % 360 + 360) % 360;
+      if (delta !== 0) {
+        copied.setRotation(degrees((copied.getRotation().angle + delta) % 360));
+      }
+      outDoc.addPage(copied);
     }
-    outDoc.addPage(page);
-  });
+    if (i > 0 && i % 25 === 0) {
+      onProgress?.({
+        percent: 25 + Math.round((i / specs.length) * 55),
+        message: `Assembling page ${i + 1} of ${specs.length}...`,
+      });
+    }
+  }
 
   throwIfAborted(signal);
   onProgress?.({ percent: 85, message: 'Exporting reordered PDF...' });
-  const bytes = await outDoc.save({ useObjectStreams: true });
-  onProgress?.({ percent: 100, message: `Exported ${copied.length} page(s) in new order.` });
-  return { bytes, pageCount: copied.length };
+  const bytes = await outDoc.save({ useObjectStreams: true, objectsPerTick: 100 });
+  onProgress?.({ percent: 100, message: `Exported ${specs.length} page(s) in new order.` });
+  return { bytes, pageCount: specs.length };
 }
 
 /**

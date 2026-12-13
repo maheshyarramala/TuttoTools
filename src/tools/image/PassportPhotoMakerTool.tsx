@@ -22,12 +22,12 @@ import {
   DEFAULT_PASSPORT_CONFIG,
   exportPassportPrintSheet,
   exportSinglePassportPhoto,
-  getPassportPreset,
   getPrintSheetSpec,
   PASSPORT_BG_COLORS,
   PASSPORT_PRESETS,
   PRINT_SHEETS,
   renderPassportPhotoToCanvas,
+  resolvePassportPreset,
   type PassportPhotoConfig,
   type PrintSheetSpec,
 } from '../../services/image/passportPhotoService';
@@ -63,8 +63,18 @@ export default function PassportPhotoMakerTool({ tool }: ToolWorkspaceProps) {
   const dragStateRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const bgAbortRef = useRef<AbortController | null>(null);
 
+  const [customUnit, setCustomUnit] = useState<'mm' | 'in'>('mm');
+
   const activePhoto = useCutout && cutoutPhoto ? cutoutPhoto : originalPhoto;
-  const preset = useMemo(() => getPassportPreset(config.presetId), [config.presetId]);
+  const preset = useMemo(
+    () =>
+      resolvePassportPreset({
+        presetId: config.presetId,
+        customWidthMm: config.customWidthMm,
+        customHeightMm: config.customHeightMm,
+      }),
+    [config.presetId, config.customWidthMm, config.customHeightMm],
+  );
   const sheetSpec = useMemo(() => getPrintSheetSpec(sheetId), [sheetId]);
   const sheetLayout = useMemo(() => computeSheetLayout(sheetSpec, preset), [sheetSpec, preset]);
 
@@ -315,17 +325,17 @@ export default function PassportPhotoMakerTool({ tool }: ToolWorkspaceProps) {
                     <button
                       type="button"
                       onClick={() => setShowGuide((v) => !v)}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     >
-                      {showGuide ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      {showGuide ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
                       {showGuide ? 'Hide Guide' : 'Show Guide'}
                     </button>
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white hover:bg-indigo-700"
                     >
-                      <Upload className="h-3.5 w-3.5" />
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                       {originalPhoto ? 'Change Photo' : 'Upload Portrait'}
                     </button>
                     <input
@@ -341,7 +351,7 @@ export default function PassportPhotoMakerTool({ tool }: ToolWorkspaceProps) {
 
                 {activePhoto ? (
                   <div className="flex flex-col items-center">
-                    <div className="relative rounded-xl border border-slate-200 bg-slate-100 p-4 dark:border-slate-700 dark:bg-slate-950">
+                    <div className="relative max-w-full rounded-xl border border-slate-200 bg-slate-100 p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-950">
                       <canvas
                         ref={previewCanvasRef}
                         aria-label="Passport photo live preview canvas"
@@ -349,8 +359,7 @@ export default function PassportPhotoMakerTool({ tool }: ToolWorkspaceProps) {
                         onPointerMove={handlePointerMove}
                         onPointerUp={handlePointerUp}
                         onPointerCancel={handlePointerUp}
-                        className="max-h-[360px] w-auto cursor-grab rounded border border-slate-300 shadow-sm active:cursor-grabbing dark:border-slate-600"
-                        style={{ touchAction: 'none' }}
+                        className="max-h-[360px] max-w-full w-auto cursor-grab touch-none rounded border border-slate-300 shadow-sm active:cursor-grabbing dark:border-slate-600"
                       />
                     </div>
                     <p className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
@@ -530,10 +539,10 @@ export default function PassportPhotoMakerTool({ tool }: ToolWorkspaceProps) {
 
             {/* Right: Presets, Background Replacement, Single Photo Export */}
             <div className="space-y-5 lg:col-span-5">
-              {/* Official Country / Document Presets */}
+              {/* Official Country / Document Presets + Custom Dimensions */}
               <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                 <h2 className="font-display text-sm font-bold text-slate-950 dark:text-white">
-                  1. Choose Official Photo Size
+                  1. Choose Country Preset or Custom Size
                 </h2>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {PASSPORT_PRESETS.map((item) => {
@@ -555,14 +564,128 @@ export default function PassportPhotoMakerTool({ tool }: ToolWorkspaceProps) {
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300'
                         }`}
                       >
-                        <span className="block text-xs font-semibold">{item.label}</span>
+                        <span className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-semibold">{item.label}</span>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {item.region}
+                          </span>
+                        </span>
                         <span className="mt-0.5 block font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                          {item.physicalLabel}
+                          {item.physicalLabel} ({item.widthPx}×{item.heightPx} px)
                         </span>
                       </button>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    onClick={() => setConfig((p) => ({ ...p, presetId: 'custom' }))}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                      config.presetId === 'custom'
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-950 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-100'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300'
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-1.5">
+                      <span className="text-xs font-semibold">Custom Dimensions</span>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        Custom
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      Set any mm or inch ID size
+                    </span>
+                  </button>
                 </div>
+
+                {config.presetId === 'custom' && (
+                  <div className="mt-3 space-y-2.5 rounded-lg border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        Custom Photo Dimensions (300 DPI)
+                      </span>
+                      <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-900">
+                        {(['mm', 'in'] as const).map((unit) => (
+                          <button
+                            key={unit}
+                            type="button"
+                            onClick={() => setCustomUnit(unit)}
+                            className={`rounded px-2 py-0.5 ${
+                              customUnit === unit
+                                ? 'bg-indigo-600 text-white'
+                                : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {unit}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label
+                          htmlFor="passport-custom-width"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                        >
+                          Width ({customUnit})
+                        </label>
+                        <input
+                          id="passport-custom-width"
+                          type="number"
+                          min={customUnit === 'in' ? 0.6 : 15}
+                          max={customUnit === 'in' ? 5.9 : 150}
+                          step={customUnit === 'in' ? 0.1 : 1}
+                          value={
+                            customUnit === 'in'
+                              ? Math.round(((config.customWidthMm ?? 35) / 25.4) * 100) / 100
+                              : Math.round((config.customWidthMm ?? 35) * 10) / 10
+                          }
+                          onChange={(e) => {
+                            const raw = Number(e.target.value);
+                            if (!Number.isFinite(raw)) return;
+                            const mm = customUnit === 'in' ? raw * 25.4 : raw;
+                            setConfig((p) => ({
+                              ...p,
+                              customWidthMm: Math.max(15, Math.min(150, mm)),
+                            }));
+                          }}
+                          className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="passport-custom-height"
+                          className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                        >
+                          Height ({customUnit})
+                        </label>
+                        <input
+                          id="passport-custom-height"
+                          type="number"
+                          min={customUnit === 'in' ? 0.6 : 15}
+                          max={customUnit === 'in' ? 5.9 : 150}
+                          step={customUnit === 'in' ? 0.1 : 1}
+                          value={
+                            customUnit === 'in'
+                              ? Math.round(((config.customHeightMm ?? 45) / 25.4) * 100) / 100
+                              : Math.round((config.customHeightMm ?? 45) * 10) / 10
+                          }
+                          onChange={(e) => {
+                            const raw = Number(e.target.value);
+                            if (!Number.isFinite(raw)) return;
+                            const mm = customUnit === 'in' ? raw * 25.4 : raw;
+                            setConfig((p) => ({
+                              ...p,
+                              customHeightMm: Math.max(15, Math.min(150, mm)),
+                            }));
+                          }}
+                          className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                   {preset.notes}
                 </p>

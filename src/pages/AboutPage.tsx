@@ -3,6 +3,11 @@ import { Link } from 'react-router-dom';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { TOTAL_CATEGORIES_COUNT, TOTAL_TOOLS_COUNT } from '../registry/toolRegistry';
+import {
+  buildBreadcrumbListSchema,
+  buildOrganizationSchema,
+  resolveSiteOrigin,
+} from '../services/seo/structuredData';
 
 const ROADMAP_PHASES = [
   { phase: 'Phase 1–2', title: 'Platform Foundation & Tool Engine', status: 'Completed', detail: 'Branding, design system, light/dark themes, search, routing, SEO, binary file validation, ZIP downloads, Blob URL cleanup, and Web Worker pipeline.' },
@@ -21,6 +26,13 @@ export function AboutPage() {
         title="About Toolora — Free Privacy-First Online Tools"
         description={`Learn about Toolora's ${TOTAL_TOOLS_COUNT} genuinely functional, free, browser-based utilities with no accounts or paywalls.`}
         canonicalPath="/about"
+        structuredData={[
+          buildOrganizationSchema(resolveSiteOrigin()),
+          buildBreadcrumbListSchema(resolveSiteOrigin(), [
+            { label: 'Home', to: '/' },
+            { label: 'About', to: '/about' },
+          ]),
+        ]}
       />
 
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'About' }]} />

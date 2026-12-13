@@ -23,14 +23,14 @@ describe('Toolora Tool Registry & Categories', () => {
     expect(routes.size).toBe(12);
   });
 
-  it('registers 119 tools with unique IDs, slugs, and sequential numbers', () => {
-    expect(TOTAL_TOOLS_COUNT).toBe(119);
-    expect(TOOLS_REGISTRY).toHaveLength(119);
+  it('registers 121 tools with unique IDs, slugs, and sequential numbers', () => {
+    expect(TOTAL_TOOLS_COUNT).toBe(121);
+    expect(TOOLS_REGISTRY).toHaveLength(121);
 
     const ids = new Set(TOOLS_REGISTRY.map((t) => t.id));
     const slugs = new Set(TOOLS_REGISTRY.map((t) => t.slug));
-    expect(ids.size).toBe(119);
-    expect(slugs.size).toBe(119);
+    expect(ids.size).toBe(121);
+    expect(slugs.size).toBe(121);
 
     TOOLS_REGISTRY.forEach((tool, idx) => {
       expect(tool.number).toBe(idx + 1);
@@ -51,10 +51,10 @@ describe('Toolora Tool Registry & Categories', () => {
       calculators: 10,
       text: 10,
       design: 8,
-      qr: 5,
+      qr: 6,
       media: 6,
       security: 5,
-      productivity: 9,
+      productivity: 10,
     };
 
     for (const [categoryId, expected] of Object.entries(expectedCounts)) {
@@ -62,13 +62,13 @@ describe('Toolora Tool Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (119 available across all 12 suites; 0 coming-soon)', () => {
+  it('honestly reports tool statuses (121 available across all 12 suites; 0 coming-soon)', () => {
     const counts = getToolStatusCounts();
-    expect(counts.available).toBe(119);
+    expect(counts.available).toBe(121);
     expect(counts['coming-soon']).toBe(0);
 
     const availableTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
-    expect(availableTools).toHaveLength(119);
+    expect(availableTools).toHaveLength(121);
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     expect(availableTools.filter((tool) => tool.category === 'pdf')).toHaveLength(16);
@@ -79,10 +79,10 @@ describe('Toolora Tool Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'calculators')).toHaveLength(10);
     expect(availableTools.filter((tool) => tool.category === 'text')).toHaveLength(10);
     expect(availableTools.filter((tool) => tool.category === 'design')).toHaveLength(8);
-    expect(availableTools.filter((tool) => tool.category === 'qr')).toHaveLength(5);
+    expect(availableTools.filter((tool) => tool.category === 'qr')).toHaveLength(6);
     expect(availableTools.filter((tool) => tool.category === 'media')).toHaveLength(6);
     expect(availableTools.filter((tool) => tool.category === 'security')).toHaveLength(5);
-    expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(9);
+    expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(10);
 
     // Verify Phase 9 duplicate SHA resolution: #33 Hash Generator preserved, #95 is distinct File Type & Signature Inspector
     const hashGenerator = getToolBySlug('hash-generator');
@@ -107,6 +107,8 @@ describe('Toolora Tool Registry & Categories', () => {
     expect(getToolBySlug('word-images-to-pdf')?.component).toBeDefined();
     expect(getToolBySlug('pdf-to-word-text')?.component).toBeDefined();
     expect(getToolBySlug('passport-photo-maker')?.component).toBeDefined();
+    expect(getToolBySlug('upi-qr-generator')?.component).toBeDefined();
+    expect(getToolBySlug('batch-file-renamer')?.component).toBeDefined();
   });
 
   it('searches accurately by name, keyword, category, and description', () => {

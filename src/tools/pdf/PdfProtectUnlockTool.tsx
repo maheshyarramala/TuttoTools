@@ -1,5 +1,5 @@
 import { Eye, EyeOff, Lock, ShieldAlert, Unlock } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
 import { useProcessingLifecycle } from '../../hooks/useProcessingLifecycle';
 import {
@@ -8,8 +8,10 @@ import {
   readFileAsArrayBuffer,
 } from '../../services/fileService';
 import {
+  inspectPdfSecurity,
   protectPdfWithPassword,
   unlockPdfWithPassword,
+  type PdfSecurityInspection,
 } from '../../services/pdf/pdfCryptoService';
 import { SINGLE_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import type { ToolDefinition } from '../../types/tool';
@@ -25,6 +27,10 @@ export default function PdfProtectUnlockTool({ tool }: { tool: ToolDefinition })
   const [allowPrinting, setAllowPrinting] = useState(true);
   const [allowCopying, setAllowCopying] = useState(true);
   const [allowModifying, setAllowModifying] = useState(false);
+  const [inspectionEntry, setInspectionEntry] = useState<{
+    file: File;
+    result: PdfSecurityInspection;
+  } | null>(null);
 
   const lifecycle = useProcessingLifecycle({
     validation: SINGLE_PDF_VALIDATION,
@@ -32,6 +38,29 @@ export default function PdfProtectUnlockTool({ tool }: { tool: ToolDefinition })
   });
 
   const activeFile = lifecycle.files[0];
+  const inspection =
+    activeFile && inspectionEntry?.file === activeFile.file ? inspectionEntry.result : null;
+
+  useEffect(() => {
+    if (!activeFile) {
+      return;
+    }
+    let cancelled = false;
+    const targetFile = activeFile.file;
+    const inspect = async () => {
+      try {
+        const buffer = await readFileAsArrayBuffer(targetFile);
+        const result = await inspectPdfSecurity(new Uint8Array(buffer));
+        if (!cancelled) setInspectionEntry({ file: targetFile, result });
+      } catch {
+        if (!cancelled) setInspectionEntry(null);
+      }
+    };
+    void inspect();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeFile]);
 
   const handleRun = () => {
     if (!activeFile) return;
@@ -163,6 +192,22 @@ export default function PdfProtectUnlockTool({ tool }: { tool: ToolDefinition })
         }
         description="Encryption and decryption run strictly in your browser. Neither your file nor your password is ever transmitted."
       />
+
+      {inspection && (
+        <div
+          role="status"
+          className={`rounded-xl border p-3.5 text-xs leading-relaxed ${
+            !inspection.isValidPdf || (inspection.isEncrypted && !inspection.canUnlockLocally)
+              ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100'
+              : 'border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          <p className="font-semibold text-slate-950 dark:text-white">
+            Detected Security Status: {inspection.encryptionLabel}
+          </p>
+          <p className="mt-1">{inspection.guidance}</p>
+        </div>
+      )}
 
       {/* Transparent Security & Compatibility Notice */}
       <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">

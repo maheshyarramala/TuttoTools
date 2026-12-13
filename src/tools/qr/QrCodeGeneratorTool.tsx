@@ -1,7 +1,13 @@
-import React, { useMemo, useState } from 'react';
-import { Globe, IndianRupee, Mail, MessageCircle, MessageSquare, Phone } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Archive, Globe, IndianRupee, Layers, Mail, MessageCircle, MessageSquare, Phone } from 'lucide-react';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { QrPreviewPanel } from '../../components/qr/QrPreviewPanel';
+import {
+  createBlobOutput,
+  createZipFromOutputs,
+  downloadBlob,
+  sanitizeFilename,
+} from '../../services/fileService';
 import {
   buildEmailQrPayload,
   buildPhoneQrPayload,
@@ -9,11 +15,14 @@ import {
   buildUpiQrPayload,
   buildWhatsAppQrPayload,
   DEFAULT_QR_OPTIONS,
+  generateQrDataUrl,
+  generateQrSvgString,
+  parseBulkQrEntries,
   type QrRenderOptions,
 } from '../../services/qr/qrBarcodeService';
 import type { ToolWorkspaceProps } from '../../types/tool';
 
-type QrMode = 'text' | 'upi' | 'whatsapp' | 'email' | 'phone' | 'sms';
+type QrMode = 'text' | 'upi' | 'whatsapp' | 'email' | 'phone' | 'sms' | 'bulk';
 
 const MODE_TABS: Array<{ id: QrMode; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'text', label: 'URL / Text', icon: Globe },
@@ -22,6 +31,7 @@ const MODE_TABS: Array<{ id: QrMode; label: string; icon: React.ComponentType<{ 
   { id: 'email', label: 'Email', icon: Mail },
   { id: 'phone', label: 'Phone', icon: Phone },
   { id: 'sms', label: 'SMS', icon: MessageSquare },
+  { id: 'bulk', label: 'Bulk QR (ZIP)', icon: Layers },
 ];
 
 export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
@@ -39,7 +49,82 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [phoneValue, setPhoneValue] = useState('+14155550199');
   const [smsPhone, setSmsPhone] = useState('+14155550199');
   const [smsBody, setSmsBody] = useState('Hello from Toolora!');
+  const [bulkInput, setBulkInput] = useState(
+    'Table-01, https://toolora.app/menu?table=1\nTable-02, https://toolora.app/menu?table=2\nTable-03, https://toolora.app/menu?table=3',
+  );
+  const [bulkFormat, setBulkFormat] = useState<'png' | 'svg'>('png');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkPreviews, setBulkPreviews] = useState<Array<{ label: string; payload: string; url: string }>>([]);
+  const [bulkStatus, setBulkStatus] = useState<string | null>(null);
   const [qrOptions, setQrOptions] = useState<QrRenderOptions>(DEFAULT_QR_OPTIONS);
+
+  const parsedBulk = useMemo(() => parseBulkQrEntries(bulkInput, 100), [bulkInput]);
+
+  useEffect(() => {
+    if (mode !== 'bulk') return;
+    let cancelled = false;
+    const sample = parsedBulk.entries.slice(0, 8);
+    Promise.all(
+      sample.map(async (entry) => ({
+        label: entry.label,
+        payload: entry.payload,
+        url: await generateQrDataUrl(entry.payload, { ...qrOptions, width: 180 }),
+      })),
+    )
+      .then((results) => {
+        if (!cancelled) setBulkPreviews(results);
+      })
+      .catch(() => {
+        if (!cancelled) setBulkPreviews([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, parsedBulk.entries, qrOptions]);
+
+  const handleBulkExportZip = async () => {
+    if (parsedBulk.entries.length === 0) return;
+    setBulkBusy(true);
+    setBulkStatus(null);
+    try {
+      const outputs = [];
+      for (const entry of parsedBulk.entries) {
+        const safeBase = sanitizeFilename(`${entry.index}-${entry.label}`, `qr-${entry.index}`);
+        if (bulkFormat === 'svg') {
+          const svg = await generateQrSvgString(entry.payload, qrOptions);
+          outputs.push(
+            createBlobOutput(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), {
+              label: entry.label,
+              fileName: `${safeBase}.svg`,
+              mimeType: 'image/svg+xml',
+              kind: 'image',
+            }),
+          );
+        } else {
+          const dataUrl = await generateQrDataUrl(entry.payload, qrOptions);
+          const response = await fetch(dataUrl);
+          const blob = await response.blob();
+          outputs.push(
+            createBlobOutput(blob, {
+              label: entry.label,
+              fileName: `${safeBase}.png`,
+              mimeType: 'image/png',
+              kind: 'image',
+            }),
+          );
+        }
+      }
+      const zip = await createZipFromOutputs(outputs, `toolora-bulk-qr-${bulkFormat}.zip`);
+      downloadBlob(zip.blob, zip.fileName);
+      setBulkStatus(
+        `Exported ${outputs.length} ${bulkFormat.toUpperCase()} QR code${outputs.length === 1 ? '' : 's'} into ${zip.fileName}.`,
+      );
+    } catch (err) {
+      setBulkStatus(err instanceof Error ? err.message : 'Unable to generate bulk QR ZIP.');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   const computed = useMemo(() => {
     switch (mode) {
@@ -85,6 +170,13 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
         const res = buildSmsQrPayload({ phone: smsPhone, message: smsBody });
         return { payload: res.valid ? res.payload : '', error: res.error };
       }
+      case 'bulk': {
+        const first = parsedBulk.entries[0];
+        return {
+          payload: first?.payload ?? '',
+          error: first ? undefined : 'Enter at least one line to generate bulk QR codes.',
+        };
+      }
     }
   }, [
     mode,
@@ -101,6 +193,7 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     phoneValue,
     smsPhone,
     smsBody,
+    parsedBulk.entries,
   ]);
 
   const handleModeSwitch = (nextMode: QrMode) => {
@@ -402,6 +495,88 @@ export const QrCodeGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
                     className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
                   />
                 </div>
+              </div>
+            )}
+
+            {mode === 'bulk' && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="qr-bulk-input"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
+                    Bulk Entries (one per line, or <code className="font-mono">Label, Payload</code>)
+                  </label>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    {parsedBulk.entries.length} / 100 codes ready
+                  </span>
+                </div>
+                <textarea
+                  id="qr-bulk-input"
+                  rows={6}
+                  value={bulkInput}
+                  onChange={(e) => setBulkInput(e.target.value)}
+                  placeholder={'Badge-01, https://example.com/1\nBadge-02, https://example.com/2'}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+                {parsedBulk.truncatedCount > 0 && (
+                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                    Limited to the first 100 entries ({parsedBulk.truncatedCount} extra line
+                    {parsedBulk.truncatedCount === 1 ? '' : 's'} skipped to protect browser memory).
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Bulk QR export format"
+                    value={bulkFormat}
+                    onChange={(e) => setBulkFormat(e.target.value as 'png' | 'svg')}
+                    className="min-h-10 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                  >
+                    <option value="png">PNG Images (ZIP)</option>
+                    <option value="svg">Vector SVG (ZIP)</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={bulkBusy || parsedBulk.entries.length === 0}
+                    onClick={() => void handleBulkExportZip()}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                    {bulkBusy
+                      ? 'Generating ZIP...'
+                      : `Download ${parsedBulk.entries.length} QR Codes (ZIP)`}
+                  </button>
+                </div>
+
+                {bulkStatus && (
+                  <p
+                    role="status"
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200"
+                  >
+                    {bulkStatus}
+                  </p>
+                )}
+
+                {bulkPreviews.length > 0 && (
+                  <div className="grid grid-cols-2 gap-2.5 pt-2 sm:grid-cols-4">
+                    {bulkPreviews.map((item, idx) => (
+                      <div
+                        key={`${item.label}-${idx}`}
+                        className="flex flex-col items-center rounded-lg border border-slate-200 bg-slate-50/70 p-2 text-center dark:border-slate-800 dark:bg-slate-950"
+                      >
+                        <img
+                          src={item.url}
+                          alt={`QR preview for ${item.label}`}
+                          className="h-24 w-24 rounded bg-white object-contain p-1"
+                        />
+                        <span className="mt-1.5 w-full truncate text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                          {item.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

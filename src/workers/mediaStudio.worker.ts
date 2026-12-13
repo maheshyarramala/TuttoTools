@@ -348,6 +348,23 @@ function buildVideoOptions(
     forceTranscode: true,
   };
   if (operation === 'rotate') videoOptions.rotate = options.rotation ?? 90;
+  if (operation === 'flip') {
+    const flipH = Boolean(options.flipHorizontal ?? true);
+    const flipV = Boolean(options.flipVertical);
+    const flipCanvas = new OffscreenCanvas(width, height);
+    const flipCtx = flipCanvas.getContext('2d');
+    if (flipCtx) {
+      videoOptions.process = (sample) => {
+        flipCtx.save();
+        flipCtx.clearRect(0, 0, width, height);
+        flipCtx.translate(flipH ? width : 0, flipV ? height : 0);
+        flipCtx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+        sample.draw(flipCtx, 0, 0, width, height);
+        flipCtx.restore();
+        return flipCanvas;
+      };
+    }
+  }
   if (operation === 'speed') {
     const speed = Math.min(2, Math.max(0.5, options.speed ?? 1));
     videoOptions.process = (sample) => {
@@ -427,8 +444,13 @@ async function runConversion(
     const quality = qualityFor(request.options);
     const videoWidth = videoTrack ? await videoTrack.getDisplayWidth() : 640;
     const videoHeight = videoTrack ? await videoTrack.getDisplayHeight() : 360;
-    const outputWidth = Math.min(MAX_VIDEO_DIMENSION, Math.max(2, Math.floor(videoWidth / 2) * 2));
-    const outputHeight = Math.min(MAX_VIDEO_DIMENSION, Math.max(2, Math.floor(videoHeight / 2) * 2));
+    const widthCap =
+      request.options.maxWidth && request.options.maxWidth > 0
+        ? Math.min(MAX_VIDEO_DIMENSION, request.options.maxWidth)
+        : MAX_VIDEO_DIMENSION;
+    const scale = videoWidth > widthCap ? widthCap / videoWidth : 1;
+    const outputWidth = Math.min(widthCap, Math.max(2, Math.floor((videoWidth * scale) / 2) * 2));
+    const outputHeight = Math.min(MAX_VIDEO_DIMENSION, Math.max(2, Math.floor((videoHeight * scale) / 2) * 2));
     const rotation = request.options.rotation ?? 90;
     const quarterTurn = request.operation === 'rotate' && (rotation === 90 || rotation === 270);
     const targetWidth = quarterTurn ? outputHeight : outputWidth;
@@ -800,6 +822,71 @@ async function pumpAudioTrack(
   }
 }
 
+async function runSplit(
+  request: MediaStudioRequest,
+  context: WorkerHandlerContext,
+  setCancel: (cancel: (() => void) | null) => void,
+): Promise<MediaStudioResult> {
+  const file = request.files[0];
+  const probeInput = makeInput(file);
+  let duration: number;
+  try {
+    duration = await validateInputDuration(probeInput);
+  } finally {
+    probeInput.dispose();
+  }
+
+  const splitAt = request.options.splitPointSec ?? Number((duration / 2).toFixed(2));
+  if (!Number.isFinite(splitAt) || splitAt <= 0.1 || splitAt >= duration - 0.1) {
+    throw new Error(
+      `Split point (${splitAt}s) must be strictly between 0.1s and ${(duration - 0.1).toFixed(1)}s.`,
+    );
+  }
+
+  const part1 = await runConversion(
+    {
+      ...request,
+      operation: 'trim',
+      options: { ...request.options, startSec: 0, endSec: splitAt },
+    },
+    {
+      ...context,
+      reportProgress: (p) => report(context, Math.round((p.percent ?? 0) * 0.5), `Part 1/2: ${p.message ?? ''}`),
+    },
+    setCancel,
+  );
+  assertNotCancelled(context);
+
+  const part2 = await runConversion(
+    {
+      ...request,
+      operation: 'trim',
+      options: { ...request.options, startSec: splitAt, endSec: duration },
+    },
+    {
+      ...context,
+      reportProgress: (p) => report(context, 50 + Math.round((p.percent ?? 0) * 0.5), `Part 2/2: ${p.message ?? ''}`),
+    },
+    setCancel,
+  );
+
+  const formatId = request.options.outputFormat ?? (request.kind === 'video' ? 'mp4' : 'mp3');
+  const format = getMediaFormat(formatId);
+  const outputs = [
+    ...(part1.outputs[0]
+      ? [{ ...part1.outputs[0], fileName: getOutputName(file, 'part-1', format) }]
+      : []),
+    ...(part2.outputs[0]
+      ? [{ ...part2.outputs[0], fileName: getOutputName(file, 'part-2', format) }]
+      : []),
+  ];
+  report(context, 100, 'Split complete (2 segments ready).');
+  return {
+    outputs,
+    note: `Split at ${splitAt.toFixed(1)}s into 2 playable clips.`,
+  };
+}
+
 async function processMedia(
   request: MediaStudioRequest,
   context: WorkerHandlerContext,
@@ -815,6 +902,7 @@ async function processMedia(
     return runFrames(request, context);
   }
   if (request.operation === 'merge') return runMerge(request, context);
+  if (request.operation === 'split') return runSplit(request, context, setCancel);
   return runConversion(request, context, setCancel);
 }
 

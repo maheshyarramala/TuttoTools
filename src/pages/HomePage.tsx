@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Clock, Lock, ShieldCheck, Trash2, Zap } from 'lucide-react';
+import { ArrowRight, ChevronDown, Clock, Lock, ShieldCheck, Star, Trash2, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../categories/categories';
@@ -6,6 +6,7 @@ import { SearchBox } from '../components/search/SearchBox';
 import { SeoHead } from '../components/seo/SeoHead';
 import { ToolCard } from '../components/ui/ToolCard';
 import { ToolIcon } from '../components/ui/ToolIcon';
+import { useFavoriteTools } from '../hooks/useFavoriteTools';
 import { useRecentTools } from '../hooks/useRecentTools';
 import { useToast } from '../hooks/useToast';
 import {
@@ -15,6 +16,13 @@ import {
   TOTAL_CATEGORIES_COUNT,
   TOTAL_TOOLS_COUNT,
 } from '../registry/toolRegistry';
+import {
+  buildFaqPageSchema,
+  buildOrganizationSchema,
+  buildWebApplicationSchema,
+  buildWebSiteSchema,
+  resolveSiteOrigin,
+} from '../services/seo/structuredData';
 
 const QUICK_SEARCH_LINKS = [
   { label: 'PDF Merger', to: '/tools/pdf-merger' },
@@ -90,6 +98,7 @@ export function HomePage() {
   const popularTools = getPopularTools(12);
   const statusCounts = getToolStatusCounts();
   const { recentTools, clearRecentTools } = useRecentTools();
+  const { favoriteTools, clearFavorites } = useFavoriteTools();
   const { showToast } = useToast();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -102,25 +111,31 @@ export function HomePage() {
     });
   };
 
+  const handleClearFavorites = () => {
+    clearFavorites();
+    showToast({
+      title: 'Favorites cleared',
+      description: 'Your saved favorite tools list has been cleared locally.',
+      variant: 'info',
+    });
+  };
+
   return (
     <>
       <SeoHead
         title="Toolora — All Your Everyday Tools. In One Place."
         description="Free, simple and powerful online tools for PDFs, images, developers, spreadsheets, business, calculators, text, design, QR codes, media, security, and productivity."
         canonicalPath="/"
-        structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'WebSite',
-          name: 'Toolora',
-          description:
-            'Everything You Need. One Simple Toolkit. Free browser-based online tools.',
-          url: window.location.origin,
-          potentialAction: {
-            '@type': 'SearchAction',
-            target: `${window.location.origin}/search?q={search_term_string}`,
-            'query-input': 'required name=search_term_string',
-          },
-        }}
+        structuredData={[
+          buildOrganizationSchema(resolveSiteOrigin()),
+          buildWebSiteSchema(resolveSiteOrigin()),
+          buildWebApplicationSchema(
+            resolveSiteOrigin(),
+            TOTAL_TOOLS_COUNT,
+            TOTAL_CATEGORIES_COUNT,
+          ),
+          buildFaqPageSchema(HOME_FAQS),
+        ]}
       />
 
       {/* Hero Section */}
@@ -145,13 +160,15 @@ export function HomePage() {
             </div>
 
             {/* Quick Search Suggestions */}
-            <div className="mt-4 flex flex-nowrap items-center justify-start gap-x-3 overflow-x-auto pb-2 text-xs text-slate-500 sm:flex-wrap sm:justify-center sm:overflow-visible dark:text-slate-400">
-              <span className="font-medium text-slate-700 dark:text-slate-300">Popular:</span>
+            <div className="mt-4 flex flex-nowrap items-center justify-start gap-x-3 overflow-x-auto pb-2 text-xs text-slate-600 sm:flex-wrap sm:justify-center sm:overflow-visible dark:text-slate-400">
+              <span className="shrink-0 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300">
+                Popular:
+              </span>
               {QUICK_SEARCH_LINKS.map((item, idx) => (
-                <span key={item.to} className="inline-flex items-center gap-3">
+                <span key={item.to} className="inline-flex shrink-0 items-center gap-3 whitespace-nowrap">
                   <Link
                     to={item.to}
-                    className="transition-colors hover:text-indigo-700 hover:underline dark:hover:text-indigo-400"
+                    className="inline-flex min-h-9 items-center transition-colors hover:text-indigo-700 hover:underline dark:hover:text-indigo-400"
                   >
                     {item.label}
                   </Link>
@@ -199,6 +216,46 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Saved Favorite Tools Section */}
+      {favoriteTools.length > 0 && (
+        <section
+          id="favorite-tools"
+          aria-labelledby="favorite-tools-heading"
+          className="border-b border-slate-200 bg-amber-50/30 dark:border-slate-800 dark:bg-amber-950/10"
+        >
+          <div className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2
+                  id="favorite-tools-heading"
+                  className="font-display inline-flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white"
+                >
+                  <Star className="h-5 w-5 text-amber-500" fill="currentColor" aria-hidden="true" />
+                  Saved Favorite Tools
+                </h2>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                  Your pinned everyday tools stored locally in this browser for instant access.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleClearFavorites}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Clear favorites
+              </button>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {favoriteTools.slice(0, 8).map((tool) => (
+                <ToolCard key={tool.id} tool={tool} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Recently Used Tools Section */}
       <section id="recent-tools" aria-labelledby="recent-tools-heading" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -420,26 +477,31 @@ export function HomePage() {
           <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
             {HOME_FAQS.map((faq, index) => {
               const isExpanded = openFaqIndex === index;
+              const panelId = `home-faq-panel-${index}`;
               return (
-                <div key={faq.question} className="py-4">
+                <div key={faq.question} className="py-3">
                   <button
                     type="button"
                     aria-expanded={isExpanded}
+                    aria-controls={panelId}
                     onClick={() => setOpenFaqIndex(isExpanded ? null : index)}
-                    className="flex w-full items-center justify-between gap-4 py-1 text-left"
+                    className="flex min-h-11 w-full items-center justify-between gap-4 py-1.5 text-left"
                   >
                     <span className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
                       {faq.question}
                     </span>
                     <ChevronDown
-                      className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-150 ${
+                      className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-150 ${
                         isExpanded ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''
                       }`}
                       aria-hidden="true"
                     />
                   </button>
                   {isExpanded && (
-                    <p className="mt-2.5 pr-8 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    <p
+                      id={panelId}
+                      className="mt-2 pr-4 pb-1 text-sm leading-relaxed text-slate-600 sm:pr-8 dark:text-slate-400"
+                    >
                       {faq.answer}
                     </p>
                   )}

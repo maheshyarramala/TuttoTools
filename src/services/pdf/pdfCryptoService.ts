@@ -631,3 +631,207 @@ export async function unlockPdfWithPassword(
     message: 'Password verified and PDF unlocked losslessly.',
   };
 }
+
+export type PdfEncryptionAlgorithm =
+  | 'none'
+  | 'rc4-40'
+  | 'rc4-128'
+  | 'aes-128'
+  | 'aes-256'
+  | 'unknown';
+
+export interface PdfSecurityInspection {
+  isEmpty: boolean;
+  isValidPdf: boolean;
+  isEncrypted: boolean;
+  isZeroPage: boolean;
+  pageCount: number;
+  encryptionAlgorithm: PdfEncryptionAlgorithm;
+  encryptionLabel: string;
+  canUnlockLocally: boolean;
+  guidance: string;
+}
+
+/**
+ * Inspects a PDF byte buffer without modifying it to detect empty/corrupted files,
+ * 0-page PDFs, and exact encryption algorithms (RC4-40/128 vs AES-128/AES-256/DRM).
+ */
+export async function inspectPdfSecurity(
+  sourceBytes: Uint8Array | ArrayBuffer,
+): Promise<PdfSecurityInspection> {
+  const bytes = sourceBytes instanceof Uint8Array ? sourceBytes : new Uint8Array(sourceBytes);
+
+  if (bytes.byteLength === 0) {
+    return {
+      isEmpty: true,
+      isValidPdf: false,
+      isEncrypted: false,
+      isZeroPage: false,
+      pageCount: 0,
+      encryptionAlgorithm: 'none',
+      encryptionLabel: 'Empty file',
+      canUnlockLocally: false,
+      guidance: 'This file is empty (0 bytes). Choose a valid PDF document.',
+    };
+  }
+
+  let doc: PDFDocument;
+  try {
+    doc = await PDFDocument.load(bytes, {
+      ignoreEncryption: true,
+      updateMetadata: false,
+    });
+  } catch {
+    return {
+      isEmpty: false,
+      isValidPdf: false,
+      isEncrypted: false,
+      isZeroPage: false,
+      pageCount: 0,
+      encryptionAlgorithm: 'none',
+      encryptionLabel: 'Invalid or corrupted PDF',
+      canUnlockLocally: false,
+      guidance:
+        'Unable to parse this PDF. The file may be truncated, corrupted, or not a valid PDF document.',
+    };
+  }
+
+  const context = doc.context;
+  const rootCatalog = context.trailerInfo.Root
+    ? context.lookup(context.trailerInfo.Root)
+    : undefined;
+  const hasValidStructure =
+    rootCatalog instanceof PDFDict && context.enumerateIndirectObjects().length > 0;
+
+  if (!hasValidStructure) {
+    return {
+      isEmpty: false,
+      isValidPdf: false,
+      isEncrypted: false,
+      isZeroPage: false,
+      pageCount: 0,
+      encryptionAlgorithm: 'none',
+      encryptionLabel: 'Invalid or corrupted PDF',
+      canUnlockLocally: false,
+      guidance:
+        'Unable to parse this PDF. The file may be truncated, corrupted, or not a valid PDF document.',
+    };
+  }
+
+  const encryptRefOrObj = context.trailerInfo.Encrypt;
+
+  if (!encryptRefOrObj) {
+    let pageCount = 0;
+    try {
+      pageCount = doc.getPageCount();
+    } catch {
+      // Keep default 0 when page tree cannot be read
+    }
+    const isZeroPage = pageCount === 0;
+    return {
+      isEmpty: false,
+      isValidPdf: true,
+      isEncrypted: false,
+      isZeroPage,
+      pageCount,
+      encryptionAlgorithm: 'none',
+      encryptionLabel: 'Not encrypted',
+      canUnlockLocally: false,
+      guidance: isZeroPage
+        ? 'This PDF contains 0 pages and cannot be edited or exported.'
+        : 'Unencrypted PDF ready for local browser editing.',
+    };
+  }
+
+  const encryptDict = context.lookup(encryptRefOrObj);
+  let pageCount = 0;
+  try {
+    pageCount = doc.getPageCount();
+  } catch {
+    // Keep default 0 when encrypted page tree cannot be read
+  }
+
+  if (!(encryptDict instanceof PDFDict)) {
+    return {
+      isEmpty: false,
+      isValidPdf: true,
+      isEncrypted: true,
+      isZeroPage: false,
+      pageCount,
+      encryptionAlgorithm: 'unknown',
+      encryptionLabel: 'Unrecognized encryption handler',
+      canUnlockLocally: false,
+      guidance:
+        'This PDF uses an unrecognized encryption structure that cannot be unlocked in the browser. Remove password protection in a desktop PDF app first.',
+    };
+  }
+
+  const filter = encryptDict.get(PDFName.of('Filter'));
+  const vNum = encryptDict.get(PDFName.of('V'));
+  const rNum = encryptDict.get(PDFName.of('R'));
+  const lenNum = encryptDict.get(PDFName.of('Length'));
+  const filterName = filter instanceof PDFName ? filter.decodeText() : '';
+  const v = vNum instanceof PDFNumber ? vNum.asNumber() : 0;
+  const r = rNum instanceof PDFNumber ? rNum.asNumber() : 0;
+  const keyLen = lenNum instanceof PDFNumber ? lenNum.asNumber() : v === 1 ? 40 : 128;
+
+  if (filterName === 'Standard' && (v === 1 || v === 2) && (r === 2 || r === 3)) {
+    const algo: PdfEncryptionAlgorithm = v === 1 || keyLen <= 40 ? 'rc4-40' : 'rc4-128';
+    const label =
+      algo === 'rc4-40' ? `Standard RC4-40 (V=${v}/R=${r})` : `Standard RC4-128 (V=${v}/R=${r})`;
+    return {
+      isEmpty: false,
+      isValidPdf: true,
+      isEncrypted: true,
+      isZeroPage: false,
+      pageCount,
+      encryptionAlgorithm: algo,
+      encryptionLabel: label,
+      canUnlockLocally: true,
+      guidance: `This PDF is protected with ${label}. Enter your authorized password to unlock it locally in your browser.`,
+    };
+  }
+
+  if (filterName === 'Standard' && v === 4) {
+    return {
+      isEmpty: false,
+      isValidPdf: true,
+      isEncrypted: true,
+      isZeroPage: false,
+      pageCount,
+      encryptionAlgorithm: 'aes-128',
+      encryptionLabel: `AES-128 (V=4/R=${r || 4})`,
+      canUnlockLocally: false,
+      guidance:
+        'This PDF uses AES-128 encryption (V=4). Browser-local lossless decryption currently supports Standard RC4-40/RC4-128 only. Unlock a copy in Adobe Reader, Apple Preview, or qpdf before editing.',
+    };
+  }
+
+  if (filterName === 'Standard' && (v >= 5 || r >= 5)) {
+    return {
+      isEmpty: false,
+      isValidPdf: true,
+      isEncrypted: true,
+      isZeroPage: false,
+      pageCount,
+      encryptionAlgorithm: 'aes-256',
+      encryptionLabel: `AES-256 (V=${v || 5}/R=${r || 6})`,
+      canUnlockLocally: false,
+      guidance:
+        'This PDF uses AES-256 encryption (V=5). Browser-local lossless decryption currently supports Standard RC4-40/RC4-128 only. Unlock a copy in Adobe Reader, Apple Preview, or qpdf before editing.',
+    };
+  }
+
+  return {
+    isEmpty: false,
+    isValidPdf: true,
+    isEncrypted: true,
+    isZeroPage: false,
+    pageCount,
+    encryptionAlgorithm: 'unknown',
+    encryptionLabel: filterName ? `${filterName} (V=${v || '?'}/R=${r || '?'})` : 'Custom / DRM encryption',
+    canUnlockLocally: false,
+    guidance: `This PDF uses an unsupported security handler (${filterName || 'custom/DRM'}). Remove protection in its original viewer before editing in Toolora.`,
+  };
+}
+

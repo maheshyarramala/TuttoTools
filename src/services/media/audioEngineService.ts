@@ -34,8 +34,41 @@ export interface AudioConversionOptions {
   gainPercent?: number; // 0..200 (100 = unity)
   fadeInSec?: number;
   fadeOutSec?: number;
+  speed?: number; // 0.5..2.0 (1 = normal)
+  removeSilence?: {
+    enabled: boolean;
+    thresholdDb?: number;
+    minSilenceSec?: number;
+  };
   signal?: AbortSignal;
   onProgress?: (percent: number, message: string) => void;
+}
+
+export interface AudioSplitSegment {
+  index: number;
+  startSec: number;
+  endSec: number;
+  durationSeconds: number;
+  channelData: Float32Array[];
+}
+
+export interface AudioSilenceRegion {
+  startSec: number;
+  endSec: number;
+  durationSec: number;
+}
+
+export interface AudioSilenceDetectionResult {
+  regions: AudioSilenceRegion[];
+  totalSilenceSec: number;
+  analyzedDurationSec: number;
+}
+
+export interface AudioSilenceRemovalResult {
+  channelData: Float32Array[];
+  durationSeconds: number;
+  removedSilenceSec: number;
+  removedRegionCount: number;
 }
 
 export interface AudioConversionResult {
@@ -233,6 +266,270 @@ export function applyAudioFade(
     }
     return out;
   });
+}
+
+/**
+ * Adjusts audio playback speed (0.5x to 2.0x) via linear time-scale resampling.
+ * Note: Time-domain resampling shifts pitch proportionally with speed.
+ */
+export function adjustAudioSpeed(
+  channelData: Float32Array[],
+  sampleRate: number,
+  speed: number,
+): { channelData: Float32Array[]; durationSeconds: number } {
+  if (channelData.length === 0 || channelData[0].length === 0) {
+    return { channelData: [], durationSeconds: 0 };
+  }
+  const safeSpeed = Math.max(0.5, Math.min(2.0, Number.isFinite(speed) ? speed : 1));
+  if (Math.abs(safeSpeed - 1) < 0.001) {
+    return {
+      channelData: channelData.map((ch) => new Float32Array(ch)),
+      durationSeconds: channelData[0].length / sampleRate,
+    };
+  }
+
+  const srcLen = channelData[0].length;
+  const dstLen = Math.max(1, Math.round(srcLen / safeSpeed));
+  const scaled = channelData.map((ch) => {
+    const out = new Float32Array(dstLen);
+    for (let i = 0; i < dstLen; i += 1) {
+      const srcIdx = i * safeSpeed;
+      const low = Math.floor(srcIdx);
+      const high = Math.min(srcLen - 1, low + 1);
+      const frac = srcIdx - low;
+      out[i] = (ch[low] ?? 0) * (1 - frac) + (ch[high] ?? 0) * frac;
+    }
+    return out;
+  });
+
+  return {
+    channelData: scaled,
+    durationSeconds: dstLen / sampleRate,
+  };
+}
+
+/**
+ * Splits decoded audio channels cleanly at one or more sorted split timestamps (in seconds).
+ */
+export function splitAudioAtPoints(
+  channelData: Float32Array[],
+  sampleRate: number,
+  splitPointsSec: number[],
+): AudioSplitSegment[] {
+  if (channelData.length === 0 || channelData[0].length === 0) {
+    throw new Error('Cannot split empty audio data.');
+  }
+  const totalDuration = channelData[0].length / sampleRate;
+  const validPoints = Array.from(
+    new Set(
+      splitPointsSec
+        .filter((pt) => Number.isFinite(pt) && pt > 0.05 && pt < totalDuration - 0.05)
+        .map((pt) => Number(pt.toFixed(3))),
+    ),
+  ).sort((a, b) => a - b);
+
+  if (validPoints.length === 0) {
+    throw new Error('Add at least one valid split point strictly inside the audio duration.');
+  }
+
+  const boundaries = [0, ...validPoints, totalDuration];
+  const segments: AudioSplitSegment[] = [];
+  for (let i = 0; i < boundaries.length - 1; i += 1) {
+    const startSec = boundaries[i];
+    const endSec = boundaries[i + 1];
+    const sliced = sliceAudioChannels(channelData, sampleRate, startSec, endSec);
+    segments.push({
+      index: i + 1,
+      startSec,
+      endSec,
+      durationSeconds: sliced.durationSeconds,
+      channelData: sliced.channelData,
+    });
+  }
+  return segments;
+}
+
+/**
+ * Detects silent regions below a configurable RMS dB threshold lasting at least minSilenceSec.
+ */
+export function detectAudioSilence(
+  channelData: Float32Array[],
+  sampleRate: number,
+  options: { thresholdDb?: number; minSilenceSec?: number } = {},
+): AudioSilenceDetectionResult {
+  if (channelData.length === 0 || channelData[0].length === 0 || sampleRate <= 0) {
+    return { regions: [], totalSilenceSec: 0, analyzedDurationSec: 0 };
+  }
+
+  const thresholdDb = Math.max(-70, Math.min(-10, options.thresholdDb ?? -40));
+  const minSilenceSec = Math.max(0.1, Math.min(10, options.minSilenceSec ?? 0.4));
+  const thresholdLinear = Math.pow(10, thresholdDb / 20);
+  const totalSamples = channelData[0].length;
+  const analyzedDurationSec = totalSamples / sampleRate;
+
+  const windowSize = Math.max(64, Math.round(sampleRate * 0.02)); // 20ms analysis window
+  const numWindows = Math.ceil(totalSamples / windowSize);
+  const regions: AudioSilenceRegion[] = [];
+
+  let silentStartWindow: number | null = null;
+
+  for (let w = 0; w < numWindows; w += 1) {
+    const start = w * windowSize;
+    const end = Math.min(totalSamples, start + windowSize);
+    let sumSq = 0;
+    let count = 0;
+
+    for (let s = start; s < end; s += 1) {
+      let avg = 0;
+      for (let ch = 0; ch < channelData.length; ch += 1) {
+        avg += channelData[ch][s] ?? 0;
+      }
+      avg /= channelData.length;
+      sumSq += avg * avg;
+      count += 1;
+    }
+
+    const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+    const isSilent = rms < thresholdLinear;
+
+    if (isSilent && silentStartWindow === null) {
+      silentStartWindow = w;
+    } else if (!isSilent && silentStartWindow !== null) {
+      const startSec = (silentStartWindow * windowSize) / sampleRate;
+      const endSec = Math.min(analyzedDurationSec, (w * windowSize) / sampleRate);
+      const durationSec = endSec - startSec;
+      if (durationSec >= minSilenceSec) {
+        regions.push({ startSec, endSec, durationSec });
+      }
+      silentStartWindow = null;
+    }
+  }
+
+  if (silentStartWindow !== null) {
+    const startSec = (silentStartWindow * windowSize) / sampleRate;
+    const endSec = analyzedDurationSec;
+    const durationSec = endSec - startSec;
+    if (durationSec >= minSilenceSec) {
+      regions.push({ startSec, endSec, durationSec });
+    }
+  }
+
+  const totalSilenceSec = regions.reduce((sum, r) => sum + r.durationSec, 0);
+  return { regions, totalSilenceSec, analyzedDurationSec };
+}
+
+/**
+ * Removes detected silent gaps from audio channels while preserving a short padding margin
+ * and applying 5ms edge micro-ramps to prevent audible clicks at splice points.
+ */
+export function removeAudioSilence(
+  channelData: Float32Array[],
+  sampleRate: number,
+  options: { thresholdDb?: number; minSilenceSec?: number; paddingSec?: number } = {},
+): AudioSilenceRemovalResult {
+  if (channelData.length === 0 || channelData[0].length === 0) {
+    throw new Error('Cannot remove silence from empty audio data.');
+  }
+
+  const totalSamples = channelData[0].length;
+  const totalDuration = totalSamples / sampleRate;
+  const detection = detectAudioSilence(channelData, sampleRate, options);
+  if (detection.regions.length === 0) {
+    return {
+      channelData: channelData.map((ch) => new Float32Array(ch)),
+      durationSeconds: totalDuration,
+      removedSilenceSec: 0,
+      removedRegionCount: 0,
+    };
+  }
+
+  const paddingSec = Math.max(0, Math.min(0.25, options.paddingSec ?? 0.05));
+  const keepRanges: Array<[number, number]> = [];
+  let cursor = 0;
+
+  for (const region of detection.regions) {
+    const cutStart = Math.min(totalDuration, region.startSec + paddingSec);
+    const cutEnd = Math.max(cutStart, region.endSec - paddingSec);
+    if (cutEnd <= cutStart + 0.02) continue;
+
+    if (cutStart > cursor) {
+      keepRanges.push([cursor, cutStart]);
+    }
+    cursor = cutEnd;
+  }
+  if (cursor < totalDuration) {
+    keepRanges.push([cursor, totalDuration]);
+  }
+
+  if (keepRanges.length === 0) {
+    throw new Error(
+      'The entire clip falls below the silence threshold. Lower the threshold (e.g., -50 dB) to keep audio content.',
+    );
+  }
+
+  const sampleRanges = keepRanges
+    .map(([startS, endS]) => [
+      Math.max(0, Math.floor(startS * sampleRate)),
+      Math.min(totalSamples, Math.round(endS * sampleRate)),
+    ] as [number, number])
+    .filter(([s, e]) => e > s);
+
+  const outLength = sampleRanges.reduce((sum, [s, e]) => sum + (e - s), 0);
+  if (outLength === 0) {
+    throw new Error('No audible samples remained after silence removal.');
+  }
+
+  const rampSamples = Math.min(Math.round(sampleRate * 0.005), 240);
+  const outChannels = channelData.map((src) => {
+    const dst = new Float32Array(outLength);
+    let offset = 0;
+    for (let r = 0; r < sampleRanges.length; r += 1) {
+      const [s, e] = sampleRanges[r];
+      const segLen = e - s;
+      dst.set(src.subarray(s, e), offset);
+      // Apply tiny click-free fade ramps at internal splice joins
+      const fadeLen = Math.min(rampSamples, Math.floor(segLen / 4));
+      if (r > 0 && fadeLen > 1) {
+        for (let i = 0; i < fadeLen; i += 1) {
+          dst[offset + i] *= i / fadeLen;
+        }
+      }
+      if (r < sampleRanges.length - 1 && fadeLen > 1) {
+        for (let i = 0; i < fadeLen; i += 1) {
+          dst[offset + segLen - 1 - i] *= i / fadeLen;
+        }
+      }
+      offset += segLen;
+    }
+    return dst;
+  });
+
+  const newDuration = outLength / sampleRate;
+  return {
+    channelData: outChannels,
+    durationSeconds: newDuration,
+    removedSilenceSec: Math.max(0, totalDuration - newDuration),
+    removedRegionCount: detection.regions.length,
+  };
+}
+
+/**
+ * Estimates exported audio byte size accurately for WAV PCM (exact) and compressed formats (bitrate-based).
+ */
+export function estimateAudioOutputBytes(
+  durationSeconds: number,
+  sampleRate: number,
+  numberOfChannels: number,
+  format: AudioExportFormatOption,
+  audioBitsPerSecond = 128_000,
+): number {
+  const safeDuration = Math.max(0, Number.isFinite(durationSeconds) ? durationSeconds : 0);
+  if (format.engine === 'wav-pcm') {
+    const bytesPerSample = (format.bitDepth ?? 16) / 8;
+    return 44 + Math.round(safeDuration * sampleRate) * Math.max(1, numberOfChannels) * bytesPerSample;
+  }
+  const safeBitrate = Math.max(16_000, audioBitsPerSecond);
+  return Math.max(2048, Math.round((safeDuration * safeBitrate) / 8) + 4096);
 }
 
 /**
@@ -673,6 +970,16 @@ export async function convertAudioFile(
     options.channels,
   );
   let dspChannels = processed.channelData;
+  if (options.removeSilence?.enabled) {
+    const trimmedSilence = removeAudioSilence(dspChannels, processed.sampleRate, {
+      thresholdDb: options.removeSilence.thresholdDb,
+      minSilenceSec: options.removeSilence.minSilenceSec,
+    });
+    dspChannels = trimmedSilence.channelData;
+  }
+  if (options.speed !== undefined && Math.abs(options.speed - 1) >= 0.001) {
+    dspChannels = adjustAudioSpeed(dspChannels, processed.sampleRate, options.speed).channelData;
+  }
   if (options.gainPercent !== undefined && options.gainPercent !== 100) {
     dspChannels = applyAudioGain(dspChannels, options.gainPercent);
   }
@@ -735,6 +1042,13 @@ export async function trimDecodedAudio(
     gainPercent?: number;
     fadeInSec?: number;
     fadeOutSec?: number;
+    speed?: number;
+    removeSilence?: {
+      enabled: boolean;
+      thresholdDb?: number;
+      minSilenceSec?: number;
+    };
+    suffix?: string;
     signal?: AbortSignal;
     onProgress?: (percent: number, message: string) => void;
   },
@@ -751,6 +1065,17 @@ export async function trimDecodedAudio(
     options.endSec,
   );
   let dspChannels = sliced.channelData;
+  if (options.removeSilence?.enabled) {
+    options.onProgress?.(35, 'Removing silent sections...');
+    dspChannels = removeAudioSilence(dspChannels, decoded.sampleRate, {
+      thresholdDb: options.removeSilence.thresholdDb,
+      minSilenceSec: options.removeSilence.minSilenceSec,
+    }).channelData;
+  }
+  if (options.speed !== undefined && Math.abs(options.speed - 1) >= 0.001) {
+    options.onProgress?.(45, `Adjusting playback speed (${options.speed}×)...`);
+    dspChannels = adjustAudioSpeed(dspChannels, decoded.sampleRate, options.speed).channelData;
+  }
   if (options.gainPercent !== undefined && options.gainPercent !== 100) {
     dspChannels = applyAudioGain(dspChannels, options.gainPercent);
   }
@@ -762,6 +1087,8 @@ export async function trimDecodedAudio(
       options.fadeOutSec ?? 0,
     );
   }
+
+  const finalDuration = dspChannels[0].length / decoded.sampleRate;
 
   let blob: Blob;
   if (options.format.engine === 'wav-pcm') {
@@ -786,12 +1113,16 @@ export async function trimDecodedAudio(
     );
   }
 
-  const fileName = generateOutputFilename(sourceFileName, 'trimmed', options.format.extension);
+  const fileName = generateOutputFilename(
+    sourceFileName,
+    options.suffix ?? 'trimmed',
+    options.format.extension,
+  );
   return {
     blob,
     fileName,
     mimeType: options.format.mimeType,
-    durationSeconds: sliced.durationSeconds,
+    durationSeconds: finalDuration,
     sampleRate: decoded.sampleRate,
     numberOfChannels: dspChannels.length,
     sizeBytes: blob.size,

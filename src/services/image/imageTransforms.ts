@@ -17,6 +17,10 @@ export interface CompressImageOptions {
   /** 0.05 to 1.0 (applies to JPEG, WebP, AVIF; PNG is lossless). */
   quality: number;
   backgroundHex?: string;
+  /** Optional maximum width in pixels (preserves aspect ratio; never upscales). */
+  maxWidth?: number;
+  /** Optional maximum height in pixels (preserves aspect ratio; never upscales). */
+  maxHeight?: number;
   /** Optional target file size in kilobytes (e.g., 50 for 50 KB). */
   targetSizeKb?: number;
   /** Allow progressive downscaling when quality alone cannot meet targetSizeKb. */
@@ -54,7 +58,7 @@ async function encodeScaledImage(
 }
 
 /**
- * Tool 13: Genuine browser-local image compression with optional Target-KB binary search.
+ * Tool 13: Genuine browser-local image compression with optional max dimensions and Target-KB/MB binary search.
  */
 export async function compressImage(
   file: Blob,
@@ -64,14 +68,35 @@ export async function compressImage(
   const bgHex = options.backgroundHex ?? '#ffffff';
   const targetKb =
     typeof options.targetSizeKb === 'number' && Number.isFinite(options.targetSizeKb) && options.targetSizeKb > 0
-      ? Math.max(5, Math.min(20000, Math.round(options.targetSizeKb)))
+      ? Math.max(5, Math.min(20480, Math.round(options.targetSizeKb)))
       : undefined;
+
+  // Apply optional maxWidth / maxHeight bounding box without upscaling
+  let baseWidth = loaded.width;
+  let baseHeight = loaded.height;
+  const maxW =
+    typeof options.maxWidth === 'number' && Number.isFinite(options.maxWidth) && options.maxWidth > 0
+      ? Math.round(options.maxWidth)
+      : undefined;
+  const maxH =
+    typeof options.maxHeight === 'number' && Number.isFinite(options.maxHeight) && options.maxHeight > 0
+      ? Math.round(options.maxHeight)
+      : undefined;
+  if (maxW || maxH) {
+    const scaleW = maxW ? maxW / Math.max(1, loaded.width) : 1;
+    const scaleH = maxH ? maxH / Math.max(1, loaded.height) : 1;
+    const capScale = Math.min(1, scaleW, scaleH);
+    if (capScale < 1) {
+      baseWidth = Math.max(1, Math.round(loaded.width * capScale));
+      baseHeight = Math.max(1, Math.round(loaded.height * capScale));
+    }
+  }
 
   try {
     let encoded: EncodedCanvasResult;
     let achievedQuality = options.quality;
     let targetMet: boolean | undefined;
-    let resizedForTarget = false;
+    let resizedForTarget = baseWidth !== loaded.width || baseHeight !== loaded.height;
 
     if (targetKb && options.outputMime !== 'image/png') {
       const targetBytes = targetKb * 1024;
@@ -84,8 +109,8 @@ export async function compressImage(
       let smallestOverall: { result: EncodedCanvasResult; quality: number; resized: boolean } | null = null;
 
       for (const scale of scaleFactors) {
-        const w = Math.max(32, Math.round(loaded.width * scale));
-        const h = Math.max(32, Math.round(loaded.height * scale));
+        const w = Math.max(32, Math.round(baseWidth * scale));
+        const h = Math.max(32, Math.round(baseHeight * scale));
         const isResized = w !== loaded.width || h !== loaded.height;
 
         // Fast check at max quality (0.94)
@@ -137,8 +162,8 @@ export async function compressImage(
     } else {
       encoded = await encodeScaledImage(
         loaded.drawable,
-        loaded.width,
-        loaded.height,
+        baseWidth,
+        baseHeight,
         options.outputMime,
         options.quality,
         bgHex,

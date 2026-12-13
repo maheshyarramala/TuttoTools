@@ -127,6 +127,8 @@ export interface UpiQrInput {
   amount?: string | number;
   note?: string;
   currency?: string;
+  transactionRef?: string;
+  merchantCode?: string;
 }
 
 export function buildUpiQrPayload(input: UpiQrInput): {
@@ -157,6 +159,13 @@ export function buildUpiQrPayload(input: UpiQrInput): {
         error: 'Enter a valid positive UPI amount or leave it blank for open amount.',
       };
     }
+    if (numeric > 10000000) {
+      return {
+        valid: false,
+        payload: '',
+        error: 'Amount exceeds the maximum supported UPI QR limit.',
+      };
+    }
     if (numeric > 0) {
       params.set('am', numeric.toFixed(2));
     }
@@ -169,9 +178,77 @@ export function buildUpiQrPayload(input: UpiQrInput): {
     params.set('tn', note.slice(0, 80));
   }
 
+  const tr = (input.transactionRef ?? '').trim();
+  if (tr) {
+    params.set('tr', tr.slice(0, 35));
+  }
+
+  const mc = (input.merchantCode ?? '').trim();
+  if (mc) {
+    if (!/^\d{4}$/.test(mc)) {
+      return {
+        valid: false,
+        payload: '',
+        error: 'Merchant Category Code (MCC) must be exactly 4 digits (for example: 5411).',
+      };
+    }
+    params.set('mc', mc);
+  }
+
   return {
     valid: true,
     payload: `upi://pay?${params.toString()}`,
+  };
+}
+
+export interface BulkQrEntry {
+  index: number;
+  label: string;
+  payload: string;
+}
+
+/**
+ * Parses multi-line text or CSV lines for Bulk QR Generation.
+ * Supports either `payload` per line or `label, payload` / `label | payload` pairs.
+ */
+export function parseBulkQrEntries(rawText: string, maxItems = 100): {
+  entries: BulkQrEntry[];
+  truncatedCount: number;
+} {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const sliced = lines.slice(0, maxItems);
+  const entries: BulkQrEntry[] = sliced.map((line, idx) => {
+    // Only split on pipe or comma when left side is a short label and right side looks like a payload
+    const pipeIdx = line.indexOf('|');
+    if (pipeIdx > 0 && pipeIdx < line.length - 1) {
+      return {
+        index: idx + 1,
+        label: line.slice(0, pipeIdx).trim() || `qr-${idx + 1}`,
+        payload: line.slice(pipeIdx + 1).trim(),
+      };
+    }
+    const commaIdx = line.indexOf(',');
+    if (commaIdx > 0 && commaIdx < line.length - 1 && !line.slice(0, commaIdx).includes('://')) {
+      return {
+        index: idx + 1,
+        label: line.slice(0, commaIdx).trim() || `qr-${idx + 1}`,
+        payload: line.slice(commaIdx + 1).trim(),
+      };
+    }
+    return {
+      index: idx + 1,
+      label: `qr-${String(idx + 1).padStart(2, '0')}`,
+      payload: line,
+    };
+  });
+
+  return {
+    entries: entries.filter((e) => e.payload.length > 0),
+    truncatedCount: Math.max(0, lines.length - maxItems),
   };
 }
 

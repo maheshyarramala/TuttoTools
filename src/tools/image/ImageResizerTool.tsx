@@ -24,16 +24,23 @@ import type { ToolDefinition } from '../../types/tool';
 
 interface DimensionPreset {
   label: string;
+  group: 'social' | 'standard';
   width: number;
   height: number;
 }
 
 const DIMENSION_PRESETS: DimensionPreset[] = [
-  { label: 'Full HD (1920×1080)', width: 1920, height: 1080 },
-  { label: 'HD (1280×720)', width: 1280, height: 720 },
-  { label: 'Square (1080×1080)', width: 1080, height: 1080 },
-  { label: 'Avatar (512×512)', width: 512, height: 512 },
-  { label: 'Thumb (640×360)', width: 640, height: 360 },
+  { label: 'Instagram Post (1080×1080)', group: 'social', width: 1080, height: 1080 },
+  { label: 'Instagram Story / Reel (1080×1920)', group: 'social', width: 1080, height: 1920 },
+  { label: 'YouTube Thumbnail (1280×720)', group: 'social', width: 1280, height: 720 },
+  { label: 'Facebook Cover (820×312)', group: 'social', width: 820, height: 312 },
+  { label: 'X / Twitter Header (1500×500)', group: 'social', width: 1500, height: 500 },
+  { label: 'LinkedIn Banner (1584×396)', group: 'social', width: 1584, height: 396 },
+  { label: 'WhatsApp DP (500×500)', group: 'social', width: 500, height: 500 },
+  { label: 'Full HD (1920×1080)', group: 'standard', width: 1920, height: 1080 },
+  { label: 'HD (1280×720)', group: 'standard', width: 1280, height: 720 },
+  { label: 'Avatar (512×512)', group: 'standard', width: 512, height: 512 },
+  { label: 'Thumb (640×360)', group: 'standard', width: 640, height: 360 },
 ];
 
 export default function ImageResizerTool({ tool }: { tool: ToolDefinition }) {
@@ -354,21 +361,40 @@ export default function ImageResizerTool({ tool }: { tool: ToolDefinition }) {
             </span>
           </button>
 
-          <div>
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Quick Presets
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {DIMENSION_PRESETS.map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                  className="min-h-[34px] rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-700 dark:hover:bg-indigo-950/50"
-                >
-                  {preset.label}
-                </button>
-              ))}
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Social Media Presets
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {DIMENSION_PRESETS.filter((p) => p.group === 'social').map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className="min-h-[36px] rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-700 dark:hover:bg-indigo-950/50"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Standard Presets
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {DIMENSION_PRESETS.filter((p) => p.group === 'standard').map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className="min-h-[36px] rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-700 dark:hover:bg-indigo-950/50"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>

@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
 import {
+  AlignCenter,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalDistributeCenter,
+  AlignLeft,
+  AlignRight,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalDistributeCenter,
   ArrowDown,
   ArrowUp,
   Check,
@@ -19,12 +30,14 @@ import {
   Ungroup,
   Unlock,
 } from 'lucide-react';
+import type { LayerAlignKind, LayerDistributeAxis } from '../../../services/image/photoEditorProUtils';
 import {
   BLEND_MODES,
   FONT_FAMILIES,
   type BlendModeValue,
   type LayerSummary,
   type ShapeKind,
+  type TextAlignmentValue,
 } from './types';
 
 interface SelectedObjectProps {
@@ -38,6 +51,11 @@ interface SelectedObjectProps {
   fontSize: number;
   fontBold: boolean;
   fontItalic: boolean;
+  textAlign: TextAlignmentValue;
+  textBackgroundColor: string;
+  charSpacing: number;
+  lineHeight: number;
+  angle: number;
   fillColor: string;
   strokeColor: string;
   strokeWidth: number;
@@ -65,6 +83,10 @@ interface PhotoEditorLayersPanelProps {
   onUngroupSelected: () => void;
   canGroupSelected: boolean;
   canUngroupSelected: boolean;
+  canAlignSelected?: boolean;
+  canDistributeSelected?: boolean;
+  onAlignLayers?: (kind: LayerAlignKind) => void;
+  onDistributeLayers?: (axis: LayerDistributeAxis) => void;
   selectedProps: SelectedObjectProps | null;
   onChangeOpacity: (opacity: number) => void;
   onChangeBlendMode: (mode: BlendModeValue) => void;
@@ -74,6 +96,11 @@ interface PhotoEditorLayersPanelProps {
     fontSize: number;
     fontBold: boolean;
     fontItalic: boolean;
+    textAlign: TextAlignmentValue;
+    textBackgroundColor: string;
+    charSpacing: number;
+    lineHeight: number;
+    angle: number;
     fill: string;
     stroke: string;
     strokeWidth: number;
@@ -110,6 +137,10 @@ export const PhotoEditorLayersPanel: React.FC<PhotoEditorLayersPanelProps> = ({
   onUngroupSelected,
   canGroupSelected,
   canUngroupSelected,
+  canAlignSelected = false,
+  canDistributeSelected = false,
+  onAlignLayers,
+  onDistributeLayers,
   selectedProps,
   onChangeOpacity,
   onChangeBlendMode,
@@ -171,6 +202,8 @@ export const PhotoEditorLayersPanel: React.FC<PhotoEditorLayersPanelProps> = ({
             <option value="rect">Rectangle</option>
             <option value="rounded">Rounded Rect</option>
             <option value="circle">Circle</option>
+            <option value="ellipse">Ellipse</option>
+            <option value="triangle">Triangle</option>
             <option value="line">Line</option>
           </select>
           <button
@@ -262,19 +295,19 @@ export const PhotoEditorLayersPanel: React.FC<PhotoEditorLayersPanelProps> = ({
           {/* Text properties */}
           {selectedProps.isText && (
             <div className="mt-2.5 space-y-2 border-t border-slate-200 pt-2.5 dark:border-slate-800">
-              <input
-                type="text"
+              <textarea
                 aria-label="Selected text content"
+                rows={2}
                 value={selectedProps.textContent}
                 onChange={(event) => onChangeTextStyle({ text: event.target.value })}
-                className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="min-h-[44px] w-full resize-y rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
                   aria-label="Font family"
                   value={selectedProps.fontFamily}
                   onChange={(event) => onChangeTextStyle({ fontFamily: event.target.value })}
-                  className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 >
                   {FONT_FAMILIES.map((family) => (
                     <option key={family} value={family}>
@@ -289,15 +322,17 @@ export const PhotoEditorLayersPanel: React.FC<PhotoEditorLayersPanelProps> = ({
                   max={280}
                   value={selectedProps.fontSize}
                   onChange={(event) => onChangeTextStyle({ fontSize: Math.max(8, Number(event.target.value) || 24) })}
-                  className="rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1.5 font-mono text-xs tabular-nums text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 />
               </div>
-              <div className="flex items-center gap-1.5">
+
+              {/* Bold / Italic / Alignment */}
+              <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   aria-pressed={selectedProps.fontBold}
                   onClick={() => onChangeTextStyle({ fontBold: !selectedProps.fontBold })}
-                  className={`rounded border px-2 py-1 text-xs font-bold ${
+                  className={`min-h-[32px] min-w-[32px] rounded border px-2 py-1 text-xs font-bold ${
                     selectedProps.fontBold
                       ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
                       : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'
@@ -309,7 +344,7 @@ export const PhotoEditorLayersPanel: React.FC<PhotoEditorLayersPanelProps> = ({
                   type="button"
                   aria-pressed={selectedProps.fontItalic}
                   onClick={() => onChangeTextStyle({ fontItalic: !selectedProps.fontItalic })}
-                  className={`rounded border px-2 py-1 text-xs italic ${
+                  className={`min-h-[32px] min-w-[32px] rounded border px-2 py-1 text-xs italic ${
                     selectedProps.fontItalic
                       ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
                       : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'
@@ -317,7 +352,38 @@ export const PhotoEditorLayersPanel: React.FC<PhotoEditorLayersPanelProps> = ({
                 >
                   I
                 </button>
-                <label className="ml-auto flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="mx-0.5 h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+                {(
+                  [
+                    { value: 'left', label: 'Align text left', icon: AlignLeft },
+                    { value: 'center', label: 'Align text center', icon: AlignCenter },
+                    { value: 'right', label: 'Align text right', icon: AlignRight },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = selectedProps.textAlign === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      aria-label={item.label}
+                      aria-pressed={active}
+                      onClick={() => onChangeTextStyle({ textAlign: item.value })}
+                      className={`inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded border ${
+                        active
+                          ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                          : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Fill, Outline & Text Background */}
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                   Fill
                   <input
                     type="color"
@@ -328,13 +394,87 @@ export const PhotoEditorLayersPanel: React.FC<PhotoEditorLayersPanelProps> = ({
                   />
                 </label>
                 <label className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                  Stroke
+                  Outline
                   <input
                     type="color"
                     aria-label="Text stroke color"
                     value={selectedProps.strokeColor}
-                    onChange={(event) => onChangeTextStyle({ stroke: event.target.value })}
+                    onChange={(event) => onChangeTextStyle({ stroke: event.target.value, strokeWidth: Math.max(1, selectedProps.strokeWidth) })}
                     className="h-6 w-7 cursor-pointer rounded border border-slate-300 bg-transparent dark:border-slate-700"
+                  />
+                </label>
+                <label className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  W
+                  <input
+                    type="number"
+                    aria-label="Text outline width"
+                    min={0}
+                    max={24}
+                    value={selectedProps.strokeWidth}
+                    onChange={(event) => onChangeTextStyle({ strokeWidth: Math.max(0, Number(event.target.value) || 0) })}
+                    className="w-12 rounded border border-slate-200 bg-white px-1 py-0.5 font-mono text-xs tabular-nums text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  />
+                </label>
+                <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span>BG</span>
+                  <input
+                    type="color"
+                    aria-label="Text background color"
+                    value={selectedProps.textBackgroundColor || '#fef08a'}
+                    onChange={(event) => onChangeTextStyle({ textBackgroundColor: event.target.value })}
+                    className="h-6 w-7 cursor-pointer rounded border border-slate-300 bg-transparent dark:border-slate-700"
+                  />
+                  {selectedProps.textBackgroundColor && (
+                    <button
+                      type="button"
+                      onClick={() => onChangeTextStyle({ textBackgroundColor: '' })}
+                      className="rounded border border-slate-200 px-1 py-0.5 text-[10px] text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Letter Spacing, Line Height & Rotation */}
+              <div className="grid grid-cols-3 gap-1.5">
+                <label className="flex flex-col gap-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                  <span>Tracking ({selectedProps.charSpacing})</span>
+                  <input
+                    type="range"
+                    aria-label="Letter spacing"
+                    min={-100}
+                    max={500}
+                    step={10}
+                    value={selectedProps.charSpacing}
+                    onChange={(event) => onChangeTextStyle({ charSpacing: Number(event.target.value) })}
+                    className="accent-blue-600"
+                  />
+                </label>
+                <label className="flex flex-col gap-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                  <span>Line ({selectedProps.lineHeight.toFixed(2)})</span>
+                  <input
+                    type="range"
+                    aria-label="Line spacing"
+                    min={0.7}
+                    max={2.5}
+                    step={0.05}
+                    value={selectedProps.lineHeight}
+                    onChange={(event) => onChangeTextStyle({ lineHeight: Number(event.target.value) })}
+                    className="accent-blue-600"
+                  />
+                </label>
+                <label className="flex flex-col gap-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                  <span>Angle ({Math.round(selectedProps.angle)}°)</span>
+                  <input
+                    type="range"
+                    aria-label="Text rotation"
+                    min={-180}
+                    max={180}
+                    step={1}
+                    value={Math.round(selectedProps.angle > 180 ? selectedProps.angle - 360 : selectedProps.angle)}
+                    onChange={(event) => onChangeTextStyle({ angle: Number(event.target.value) })}
+                    className="accent-blue-600"
                   />
                 </label>
               </div>
@@ -412,6 +552,66 @@ export const PhotoEditorLayersPanel: React.FC<PhotoEditorLayersPanelProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Align & Distribute Objects */}
+      {onAlignLayers && (
+        <div
+          aria-label="Align and distribute layers"
+          className="flex flex-wrap items-center justify-between gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 dark:border-slate-800 dark:bg-slate-900/50"
+        >
+          <div className="flex items-center gap-0.5">
+            {(
+              [
+                { id: 'left', label: 'Align left', icon: AlignStartVertical },
+                { id: 'center-h', label: 'Align center horizontally', icon: AlignCenterVertical },
+                { id: 'right', label: 'Align right', icon: AlignEndVertical },
+                { id: 'top', label: 'Align top', icon: AlignStartHorizontal },
+                { id: 'center-v', label: 'Align middle vertically', icon: AlignCenterHorizontal },
+                { id: 'bottom', label: 'Align bottom', icon: AlignEndHorizontal },
+              ] as const
+            ).map((btn) => {
+              const Icon = btn.icon;
+              return (
+                <button
+                  key={btn.id}
+                  type="button"
+                  disabled={!canAlignSelected}
+                  aria-label={btn.label}
+                  title={btn.label}
+                  onClick={() => onAlignLayers(btn.id)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded border border-transparent text-slate-600 hover:border-slate-200 hover:bg-white hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-35 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+          {onDistributeLayers && (
+            <div className="flex items-center gap-0.5 border-l border-slate-200 pl-1 dark:border-slate-700">
+              <button
+                type="button"
+                disabled={!canDistributeSelected}
+                aria-label="Distribute horizontally"
+                title="Distribute horizontally (select 3+ layers)"
+                onClick={() => onDistributeLayers('horizontal')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded border border-transparent text-slate-600 hover:border-slate-200 hover:bg-white hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-35 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                <AlignHorizontalDistributeCenter className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={!canDistributeSelected}
+                aria-label="Distribute vertically"
+                title="Distribute vertically (select 3+ layers)"
+                onClick={() => onDistributeLayers('vertical')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded border border-transparent text-slate-600 hover:border-slate-200 hover:bg-white hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-35 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                <AlignVerticalDistributeCenter className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Drag-and-Drop Layer Stack */}
       {displayLayers.length === 0 ? (

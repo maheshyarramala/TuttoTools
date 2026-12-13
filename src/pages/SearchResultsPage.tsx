@@ -25,6 +25,7 @@ export function SearchResultsPage() {
         title={query ? `Search: "${query}" | Toolora` : 'Search Tools | Toolora'}
         description={`Search across all ${TOTAL_TOOLS_COUNT} free browser-based tools on Toolora.`}
         canonicalPath="/search"
+        robots="noindex, follow"
       />
 
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Search' }]} />

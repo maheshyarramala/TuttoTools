@@ -52,6 +52,7 @@ const QrCodeScannerTool = lazy(() => import('../tools/qr/QrCodeScannerTool'));
 const WifiQrGeneratorTool = lazy(() => import('../tools/qr/WifiQrGeneratorTool'));
 const VCardQrGeneratorTool = lazy(() => import('../tools/qr/VCardQrGeneratorTool'));
 const BarcodeGeneratorTool = lazy(() => import('../tools/qr/BarcodeGeneratorTool'));
+const UpiQrGeneratorTool = lazy(() => import('../tools/qr/UpiQrGeneratorTool'));
 
 // Phase 8 — Productivity Tools (#99–#106)
 const UnitConverterTool = lazy(() => import('../tools/productivity/UnitConverterTool'));
@@ -63,6 +64,7 @@ const DateCalculatorTool = lazy(() => import('../tools/productivity/DateCalculat
 const CalendarGeneratorTool = lazy(() => import('../tools/productivity/CalendarGeneratorTool'));
 const WorldClockTool = lazy(() => import('../tools/productivity/WorldClockTool'));
 const DailyPlannerTool = lazy(() => import('../tools/productivity/DailyPlannerTool'));
+const BatchFileRenamerTool = lazy(() => import('../tools/productivity/BatchFileRenamerTool'));
 const AdvancedPdfStudioTool = lazy(() => import('../tools/pdf/AdvancedPdfStudioTool'));
 const PdfRedactionStudioTool = lazy(() => import('../tools/pdf/PdfRedactionStudioTool'));
 const PhotoEditorStudioTool = lazy(() => import('../tools/image/PhotoEditorStudioTool'));
@@ -2036,6 +2038,100 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: 'Runs 100% locally in your browser using Canvas and WebAssembly background removal. Your personal photos are never uploaded.',
     limitationsNote: 'Always verify current biometric lighting, eyewear, and expression guidelines for your specific passport or visa authority before submission.',
+  },
+
+  {
+    id: 'upi-qr-generator',
+    number: 120,
+    name: 'UPI Payment QR Generator',
+    slug: 'upi-qr-generator',
+    category: 'qr',
+    shortDescription: 'Create India-ready NPCI UPI payment QR codes (GPay, PhonePe, Paytm, BHIM) with INR amount presets and printable counter standee.',
+    description:
+      'Generate standard NPCI upi://pay QR codes locally in your browser with UPI ID validation, payee name, optional fixed ₹ INR amount, transaction note, reference ID, custom branding colors/frames, and a print-ready shop counter standee.',
+    keywords: [
+      'upi qr generator',
+      'upi payment qr code',
+      'gpay qr generator',
+      'phonepe qr generator',
+      'paytm qr maker',
+      'bhim upi qr',
+      'india payment qr',
+      'inr qr code',
+    ],
+    iconName: 'QrCode',
+    status: 'available',
+    phase: 25,
+    popular: true,
+    processingMode: 'browser-local',
+    component: UpiQrGeneratorTool,
+    seo: {
+      title: 'Free UPI Payment QR Generator (GPay, PhonePe, Paytm) | Toolora',
+      description: 'Generate standard NPCI UPI payment QR codes locally with VPA validation, fixed or open INR amount, PNG/SVG download, and printable counter standee.',
+    },
+    instructions: [
+      'Enter your valid UPI ID (VPA such as merchant@okaxis or name@upi) and payee or shop name.',
+      'Optionally enter a fixed amount in ₹ INR, transaction note, reference ID, or 4-digit MCC.',
+      'Customize QR colors, logo, or frame text, then download as PNG/SVG or click Print Standee.',
+    ],
+    faqs: [
+      {
+        question: 'Does Toolora process or verify UPI payments?',
+        answer: 'No. Toolora only encodes a standard NPCI upi://pay URI into a QR code locally in your browser. Actual payments happen directly inside the payer’s UPI app.',
+      },
+      {
+        question: 'Can customers enter their own amount?',
+        answer: 'Yes. Leave the Amount field blank to generate an open-amount UPI QR code suitable for shop counters.',
+      },
+    ],
+    privacyNote: ACTIVE_QR_PRIVACY_NOTE,
+    limitationsNote: 'Generates a standard static/dynamic UPI URI QR locally; does not connect to any payment gateway, bank API, or confirm whether a payment succeeded.',
+  },
+
+  {
+    id: 'batch-file-renamer',
+    number: 121,
+    name: 'Batch File Renamer',
+    slug: 'batch-file-renamer',
+    category: 'productivity',
+    shortDescription: 'Rename multiple files locally with live preview, prefix/suffix, find & replace, sequential numbering, date stamps, and ZIP export.',
+    description:
+      'Bulk rename photos, invoices, PDFs, and documents directly in your browser with instant before-and-after previews, case conversion, regex find/replace, sequential numbering, DD-MM-YYYY or ISO date stamps, conflict detection, renamed ZIP export, and .sh/.bat desktop rename scripts.',
+    keywords: [
+      'batch file renamer',
+      'bulk rename files',
+      'file renamer online',
+      'rename multiple files',
+      'sequential file renamer',
+      'bulk rename preview',
+    ],
+    iconName: 'FolderEdit',
+    status: 'available',
+    phase: 25,
+    popular: true,
+    processingMode: 'browser-local',
+    component: BatchFileRenamerTool,
+    seo: {
+      title: 'Batch File Renamer with Live Preview & ZIP Export | Toolora',
+      description: 'Rename multiple files locally in your browser with prefix/suffix, find & replace, numbering, date stamps, collision checks, and ZIP or script export.',
+    },
+    instructions: [
+      'Drop or select up to 200 files from your device.',
+      'Configure prefix, suffix, find & replace, case style, date stamp, or sequential numbering and review the live preview table.',
+      'Resolve any filename conflicts automatically if needed, then click Download Renamed ZIP or export a .sh / .bat script.',
+    ],
+    faqs: [
+      {
+        question: 'Are my files uploaded to a server to be renamed?',
+        answer: 'No. Files stay strictly in browser memory and are packaged into a renamed ZIP archive locally on your device.',
+      },
+      {
+        question: 'Can browsers overwrite original filenames directly on disk?',
+        answer: 'For browser security, web apps export a renamed ZIP archive or generate a local .sh (macOS/Linux) or .bat (Windows) rename script you can run in your folder.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Browser sandbox restrictions prevent direct in-place renaming of arbitrary disk folders; download the renamed ZIP archive or use the exported .sh/.bat script for large local folders.',
   },
 
 ];

@@ -4,10 +4,12 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
+  Star,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORY_MAP } from '../../categories/categories';
+import { useFavoriteTools } from '../../hooks/useFavoriteTools';
 import { useToast } from '../../hooks/useToast';
 import { getRelatedTools, getStatusLabel, TOTAL_TOOLS_COUNT } from '../../registry/toolRegistry';
 import type {
@@ -80,6 +82,19 @@ export function ToolWorkspace({
   const category = CATEGORY_MAP[tool.category];
   const relatedTools = getRelatedTools(tool, 4);
   const { showToast } = useToast();
+  const { isFavorite, toggleFavorite } = useFavoriteTools();
+  const savedFavorite = isFavorite(tool.id);
+
+  const handleToggleFavorite = () => {
+    const added = toggleFavorite(tool.id);
+    showToast({
+      title: added ? 'Saved to favorites' : 'Removed from favorites',
+      description: added
+        ? `${tool.name} is now pinned to your local favorites.`
+        : `${tool.name} was removed from your local favorites.`,
+      variant: 'info',
+    });
+  };
 
   const handleCopyLink = async () => {
     try {
@@ -150,14 +165,35 @@ export function ToolWorkspace({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopyLink}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 self-stretch rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 sm:w-auto sm:self-start whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-          Copy tool link
-        </button>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:self-start shrink-0">
+          {tool.status === 'available' && (
+            <button
+              type="button"
+              aria-pressed={savedFavorite}
+              onClick={handleToggleFavorite}
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                savedFavorite
+                  ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Star
+                className="h-3.5 w-3.5"
+                fill={savedFavorite ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+              {savedFavorite ? 'Favorited' : 'Favorite'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            Copy tool link
+          </button>
+        </div>
       </header>
 
       {/* Main Tool Workspace */}
@@ -354,7 +390,7 @@ export function ToolWorkspace({
               </div>
               <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
                 {relatedTools.map((related) => (
-                  <ToolCard key={related.id} tool={related} showCategory={false} />
+                  <ToolCard key={related.id} tool={related} showCategory={false} showFavoriteButton={false} />
                 ))}
               </div>
             </section>

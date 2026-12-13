@@ -1,5 +1,5 @@
-import { Info } from 'lucide-react';
-import { useState } from 'react';
+import { AlertTriangle, Info } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
 import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
 import { useProcessingLifecycle } from '../../hooks/useProcessingLifecycle';
@@ -11,6 +11,7 @@ import {
 } from '../../services/fileService';
 import {
   compressPdf,
+  estimatePdfCompression,
   type CompressionProfile,
   type PdfCompressionResult,
 } from '../../services/pdf/pdfManipulationService';
@@ -20,6 +21,7 @@ import type { ToolDefinition } from '../../types/tool';
 export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
   const [profile, setProfile] = useState<CompressionProfile>('standard');
   const [targetSizeKb, setTargetSizeKb] = useState<number>(300);
+  const [rasterQuality, setRasterQuality] = useState<number>(72);
   const [result, setResult] = useState<PdfCompressionResult | null>(null);
 
   const lifecycle = useProcessingLifecycle({
@@ -30,6 +32,16 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
   const activeFile = lifecycle.files[0];
   const pdfSource = useSinglePdfSource(activeFile);
 
+  const preflightEstimate = useMemo(() => {
+    if (!pdfSource.bytes) return null;
+    return estimatePdfCompression(
+      pdfSource.bytes.byteLength,
+      Math.max(1, pdfSource.pageCount),
+      profile,
+      targetSizeKb,
+    );
+  }, [pdfSource.bytes, pdfSource.pageCount, profile, targetSizeKb]);
+
   const handleCompress = () => {
     if (!pdfSource.bytes || !activeFile) return;
     const sourceBytes = pdfSource.bytes;
@@ -38,6 +50,10 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
     void lifecycle.startProcessing(async ({ reportProgress, signal }) => {
       const compressed = await compressPdf(sourceBytes, profile, reportProgress, signal, {
         targetSizeKb: profile === 'target-kb' ? targetSizeKb : undefined,
+        imageQuality:
+          profile === 'balanced-raster' || profile === 'extreme-raster'
+            ? rasterQuality / 100
+            : undefined,
       });
       setResult(compressed);
 
@@ -141,6 +157,20 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
             <p>{result.explanation}</p>
           </div>
+
+          {(!result.reduced || result.targetMet === false) && (
+            <div
+              role="status"
+              className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/80 p-3 text-xs leading-relaxed text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                {result.targetMet === false
+                  ? `Could not reach ≤ ${result.targetSizeKb} KB without making pages unreadable. Consider raising the target KB or splitting the PDF into smaller files.`
+                  : 'No further size reduction was achieved with this profile. Your original PDF is already well compressed.'}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -203,8 +233,12 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
             type="button"
             role="radio"
             aria-checked={profile === item.id}
-            onClick={() => setProfile(item.id)}
-            className={`w-full rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+            onClick={() => {
+              setProfile(item.id);
+              if (item.id === 'balanced-raster') setRasterQuality(72);
+              if (item.id === 'extreme-raster') setRasterQuality(48);
+            }}
+            className={`min-h-11 w-full rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
               profile === item.id
                 ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-100'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300'
@@ -222,6 +256,30 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
           </button>
         ))}
       </div>
+
+      {(profile === 'balanced-raster' || profile === 'extreme-raster') && (
+        <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-800 dark:text-slate-200">
+            <label htmlFor="pdf-image-quality">Embedded Page Image Quality</label>
+            <span className="font-mono tabular-nums">{rasterQuality}%</span>
+          </div>
+          <input
+            id="pdf-image-quality"
+            type="range"
+            min={35}
+            max={95}
+            step={1}
+            value={rasterQuality}
+            onChange={(e) => setRasterQuality(Number(e.target.value))}
+            className="w-full accent-indigo-600"
+          />
+          <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Smaller file (35%)</span>
+            <span>Balanced (72%)</span>
+            <span>Sharper (95%)</span>
+          </div>
+        </div>
+      )}
 
       {profile === 'target-kb' && (
         <div className="space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
@@ -246,7 +304,7 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
                     setTargetSizeKb(Math.max(50, Math.min(50000, Math.round(val))));
                   }
                 }}
-                className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="min-h-10 w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">KB</span>
             </div>
@@ -257,7 +315,7 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
                 key={kb}
                 type="button"
                 onClick={() => setTargetSizeKb(kb)}
-                className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                className={`min-h-9 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   targetSizeKb === kb
                     ? 'border-indigo-600 bg-indigo-600 text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
@@ -270,9 +328,13 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
         </div>
       )}
 
-      {(profile === 'balanced-raster' || profile === 'extreme-raster' || profile === 'target-kb') && (
+      {(preflightEstimate?.warning ||
+        profile === 'balanced-raster' ||
+        profile === 'extreme-raster' ||
+        profile === 'target-kb') && (
         <p className="rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-[11px] leading-relaxed text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
-          Note: Image compression profiles flatten pages into JPEG images to achieve large reductions, which makes embedded text non-selectable. Keep Standard Rebuild for pure text PDFs.
+          {preflightEstimate?.warning ??
+            'Note: Image compression profiles flatten pages into JPEG images to achieve large reductions, which makes embedded text non-selectable. Keep Standard Rebuild for pure text PDFs.'}
         </p>
       )}
 
@@ -289,6 +351,15 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
               <dt className="text-slate-500 dark:text-slate-400">Pages</dt>
               <dd className="font-semibold text-slate-900 dark:text-slate-100">
                 {pdfSource.pageCount}
+              </dd>
+            </div>
+          )}
+          {preflightEstimate && (
+            <div className="flex justify-between">
+              <dt className="text-slate-500 dark:text-slate-400">Estimated output</dt>
+              <dd className="font-semibold text-slate-900 dark:text-slate-100">
+                ~{formatFileSize(preflightEstimate.estimatedMinBytes)} –{' '}
+                {formatFileSize(preflightEstimate.estimatedMaxBytes)}
               </dd>
             </div>
           )}

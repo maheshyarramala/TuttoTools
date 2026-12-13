@@ -334,7 +334,24 @@ export default function ImageCropperTool({ tool }: { tool: ToolDefinition }) {
               <div
                 role="region"
                 aria-label="Draggable crop selection box"
+                tabIndex={0}
                 onPointerDown={(e) => startDrag('move', e)}
+                onKeyDown={(e) => {
+                  const step = e.shiftKey ? 0.05 : 0.01;
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setNormRect((prev) => ({ ...prev, x: Math.max(0, prev.x - step) }));
+                  } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setNormRect((prev) => ({ ...prev, x: Math.min(1 - prev.w, prev.x + step) }));
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setNormRect((prev) => ({ ...prev, y: Math.max(0, prev.y - step) }));
+                  } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setNormRect((prev) => ({ ...prev, y: Math.min(1 - prev.h, prev.y + step) }));
+                  }
+                }}
                 style={{
                   left: `${normRect.x * 100}%`,
                   top: `${normRect.y * 100}%`,
@@ -342,7 +359,7 @@ export default function ImageCropperTool({ tool }: { tool: ToolDefinition }) {
                   height: `${normRect.h * 100}%`,
                   boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.58)',
                 }}
-                className="absolute cursor-move border-2 border-white touch-none"
+                className="absolute cursor-move border-2 border-white touch-none focus-visible:outline-2 focus-visible:outline-indigo-400"
               >
                 {/* Subtle rule-of-thirds grid */}
                 <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
@@ -357,25 +374,48 @@ export default function ImageCropperTool({ tool }: { tool: ToolDefinition }) {
                   <div />
                 </div>
 
-                {/* Corner handles with generous touch targets */}
+                {/* Corner handles with WCAG 2.2 AA 44x44 touch targets and keyboard resizing */}
                 {(
                   [
-                    { handle: 'nw', pos: '-top-3 -left-3 cursor-nwse-resize', label: 'Resize top-left corner' },
-                    { handle: 'ne', pos: '-top-3 -right-3 cursor-nesw-resize', label: 'Resize top-right corner' },
-                    { handle: 'sw', pos: '-bottom-3 -left-3 cursor-nesw-resize', label: 'Resize bottom-left corner' },
-                    { handle: 'se', pos: '-bottom-3 -right-3 cursor-nwse-resize', label: 'Resize bottom-right corner' },
+                    { handle: 'nw', pos: '-top-5 -left-5 cursor-nwse-resize', label: 'Resize top-left corner' },
+                    { handle: 'ne', pos: '-top-5 -right-5 cursor-nesw-resize', label: 'Resize top-right corner' },
+                    { handle: 'sw', pos: '-bottom-5 -left-5 cursor-nesw-resize', label: 'Resize bottom-left corner' },
+                    { handle: 'se', pos: '-bottom-5 -right-5 cursor-nwse-resize', label: 'Resize bottom-right corner' },
                   ] as const
                 ).map((corner) => (
                   <div
                     key={corner.handle}
                     role="slider"
                     aria-label={corner.label}
+                    aria-valuemin={1}
+                    aria-valuemax={Math.max(1, source.width)}
                     aria-valuenow={pixelRect.width}
+                    aria-valuetext={`${pixelRect.width} by ${pixelRect.height} pixels`}
                     tabIndex={0}
                     onPointerDown={(e) => startDrag(corner.handle, e)}
-                    className={`absolute ${corner.pos} flex h-7 w-7 items-center justify-center touch-none`}
+                    onKeyDown={(e) => {
+                      const delta = e.shiftKey ? 0.05 : 0.015;
+                      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setNormRect((prev) => ({
+                          ...prev,
+                          w: Math.min(1 - prev.x, prev.w + delta),
+                          h: Math.min(1 - prev.y, prev.h + delta),
+                        }));
+                      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setNormRect((prev) => ({
+                          ...prev,
+                          w: Math.max(0.08, prev.w - delta),
+                          h: Math.max(0.08, prev.h - delta),
+                        }));
+                      }
+                    }}
+                    className={`absolute ${corner.pos} flex h-11 w-11 items-center justify-center touch-none`}
                   >
-                    <span className="h-3.5 w-3.5 rounded-sm border-2 border-indigo-700 bg-white shadow-xs" />
+                    <span className="h-4 w-4 rounded-sm border-2 border-indigo-700 bg-white shadow-sm" />
                   </div>
                 ))}
               </div>

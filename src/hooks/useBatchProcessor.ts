@@ -120,6 +120,7 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
 
   const urlManagerRef = useRef<ObjectUrlManager>(new ObjectUrlManager());
   const abortControllerRef = useRef<AbortController | null>(null);
+  const itemAbortControllersRef = useRef<Map<string, AbortController>>(new Map());
   const itemsRef = useRef<BatchQueueItem[]>(items);
   const configRef = useRef<TConfig>(config);
   const processorRef = useRef(processor);
@@ -132,9 +133,12 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
 
   useEffect(() => {
     const manager = urlManagerRef.current;
+    const itemControllers = itemAbortControllersRef.current;
     return () => {
       abortControllerRef.current?.abort();
       abortControllerRef.current = null;
+      itemControllers.forEach((ctrl) => ctrl.abort());
+      itemControllers.clear();
       manager.revokeAll();
     };
   }, []);
@@ -199,6 +203,8 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+    itemAbortControllersRef.current.forEach((ctrl) => ctrl.abort());
+    itemAbortControllersRef.current.clear();
     setItems((prev) =>
       prev.map((entry) =>
         entry.status === 'processing' || entry.status === 'queued'
@@ -207,6 +213,21 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
       ),
     );
     setIsRunning(false);
+  }, []);
+
+  const cancelItem = useCallback((id: string) => {
+    const itemCtrl = itemAbortControllersRef.current.get(id);
+    if (itemCtrl) {
+      itemCtrl.abort();
+      itemAbortControllersRef.current.delete(id);
+    }
+    setItems((prev) =>
+      prev.map((entry) =>
+        entry.id === id && (entry.status === 'processing' || entry.status === 'queued')
+          ? { ...entry, status: 'cancelled', statusMessage: 'Cancelled by user' }
+          : entry,
+      ),
+    );
   }, []);
 
   const executeIds = useCallback(
@@ -273,15 +294,20 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
             ),
           );
 
+          const itemController = new AbortController();
+          const abortItemFromQueue = () => itemController.abort();
+          controller.signal.addEventListener('abort', abortItemFromQueue, { once: true });
+          itemAbortControllersRef.current.set(entry.id, itemController);
+
           try {
             const rawOutput = await processorRef.current({
               item: entry.fileItem,
               index: currentIndex,
               total,
               config: configRef.current,
-              signal: controller.signal,
+              signal: itemController.signal,
               reportProgress: (percent, message) => {
-                if (controller.signal.aborted) return;
+                if (itemController.signal.aborted || controller.signal.aborted) return;
                 const clamped = Math.max(0, Math.min(100, Math.round(percent)));
                 setItems((prev) =>
                   prev.map((item) =>
@@ -297,7 +323,7 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
               },
             });
 
-            if (controller.signal.aborted) {
+            if (itemController.signal.aborted || controller.signal.aborted) {
               setItems((prev) =>
                 prev.map((item) =>
                   item.id === entry.id
@@ -305,11 +331,16 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
                     : item,
                 ),
               );
-              return;
+              if (controller.signal.aborted) return;
+              continue;
             }
 
             const uniqueName = deduplicateBatchFileName(rawOutput.fileName, usedNames);
-            const objectUrl = rawOutput.mimeType.startsWith('image/')
+            const isPreviewableMedia =
+              rawOutput.mimeType.startsWith('image/') ||
+              rawOutput.mimeType.startsWith('audio/') ||
+              rawOutput.mimeType.startsWith('video/');
+            const objectUrl = isPreviewableMedia
               ? urlManagerRef.current.create(rawOutput.blob)
               : undefined;
             const output: BatchFileOutput = {
@@ -337,7 +368,7 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
               ),
             );
           } catch (caught) {
-            if (isAbortError(caught, controller.signal)) {
+            if (isAbortError(caught, itemController.signal) || isAbortError(caught, controller.signal)) {
               setItems((prev) =>
                 prev.map((item) =>
                   item.id === entry.id
@@ -345,7 +376,8 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
                     : item,
                 ),
               );
-              return;
+              if (controller.signal.aborted) return;
+              continue;
             }
 
             const message =
@@ -363,6 +395,9 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
                   : item,
               ),
             );
+          } finally {
+            controller.signal.removeEventListener('abort', abortItemFromQueue);
+            itemAbortControllersRef.current.delete(entry.id);
           }
         }
       };
@@ -487,6 +522,7 @@ export function useBatchProcessor<TConfig = Record<string, unknown>>(
     retryItem,
     retryFailed,
     cancelQueue,
+    cancelItem,
     downloadItem,
     downloadAllZip,
     activeObjectUrlCount: () => urlManagerRef.current.count,

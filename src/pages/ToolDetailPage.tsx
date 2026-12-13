@@ -5,6 +5,7 @@ import { CATEGORY_MAP } from '../categories/categories';
 import { FileUploader, ToolWorkspace } from '../components/engine';
 import { SeoHead } from '../components/seo/SeoHead';
 import { ToolCardSkeleton } from '../components/ui/ToolCardSkeleton';
+import { ToolErrorBoundary } from '../components/ui/ToolErrorBoundary';
 import { useProcessingLifecycle } from '../hooks/useProcessingLifecycle';
 import { useRecentTools } from '../hooks/useRecentTools';
 import { useToast } from '../hooks/useToast';
@@ -15,6 +16,12 @@ import {
   TOTAL_TOOLS_COUNT,
 } from '../registry/toolRegistry';
 import { formatFileSize } from '../services/fileService';
+import {
+  buildBreadcrumbListSchema,
+  buildFaqPageSchema,
+  buildSoftwareApplicationSchema,
+  resolveSiteOrigin,
+} from '../services/seo/structuredData';
 import type { ToolEngineSpec } from '../types/engine';
 import type { ToolDefinition } from '../types/tool';
 import { NotFoundPage } from './NotFoundPage';
@@ -109,39 +116,50 @@ export function ToolDetailPage() {
     ? formatFileSize(engineSpec.validation.maxFileSizeBytes)
     : null;
 
+  const origin = resolveSiteOrigin();
+
   return (
     <>
       <SeoHead
         title={tool.seo.title}
         description={tool.seo.description}
         canonicalPath={`/tools/${tool.slug}`}
-        structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'SoftwareApplication',
-          name: `${tool.name} — Toolora`,
-          applicationCategory: category.name,
-          operatingSystem: 'All',
-          description: tool.description,
-          offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-          },
-        }}
+        structuredData={[
+          buildSoftwareApplicationSchema(origin, tool, category),
+          buildBreadcrumbListSchema(origin, [
+            { label: 'Home', to: '/' },
+            { label: 'All Tools', to: '/tools' },
+            { label: category.name, to: category.route },
+            { label: tool.name, to: `/tools/${tool.slug}` },
+          ]),
+          buildFaqPageSchema(tool.faqs),
+        ]}
       />
 
       {executable && ToolComponent ? (
-        <Suspense
-          fallback={
-            <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-              <ToolCardSkeleton />
-            </div>
-          }
-        >
-          <ToolComponent tool={tool} />
-        </Suspense>
+        <ToolErrorBoundary toolName={tool.name} resetKey={tool.slug}>
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-live="polite"
+                aria-label={`Loading ${tool.name} workspace`}
+                className="mx-auto max-w-6xl space-y-4 px-4 py-10 sm:px-6 lg:px-8"
+              >
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                  Loading {tool.name}…
+                </p>
+                <ToolCardSkeleton />
+              </div>
+            }
+          >
+            <ToolComponent tool={tool} />
+          </Suspense>
+        </ToolErrorBoundary>
       ) : executable && engineSpec.processor ? (
-        <EngineBackedToolRunner tool={tool} spec={engineSpec} />
+        <ToolErrorBoundary toolName={tool.name} resetKey={tool.slug}>
+          <EngineBackedToolRunner tool={tool} spec={engineSpec} />
+        </ToolErrorBoundary>
       ) : (
         <ToolWorkspace
           tool={tool}

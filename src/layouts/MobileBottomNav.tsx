@@ -21,20 +21,29 @@ export function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) {
       className="toolora-mobile-nav md:hidden"
     >
       {ITEMS.map(({ label, to, icon: Icon, end }) => {
+        const isRecentLink = to === '/#recent-tools';
         const active = end
-          ? location.pathname === '/'
-          : to === '/#recent-tools'
+          ? location.pathname === '/' && location.hash !== '#recent-tools'
+          : isRecentLink
             ? location.pathname === '/' && location.hash === '#recent-tools'
             : location.pathname === to || location.pathname.startsWith(`${to}/`);
         return (
           <Link
             key={label}
             to={to}
+            onClick={() => {
+              if (isRecentLink && location.pathname === '/') {
+                const el = document.getElementById('recent-tools');
+                if (el && typeof el.scrollIntoView === 'function') {
+                  el.scrollIntoView({ behavior: 'smooth' });
+                }
+              }
+            }}
             aria-current={active ? 'page' : undefined}
             className={`toolora-mobile-nav-item ${active ? 'is-active' : ''}`}
           >
             <Icon className="h-5 w-5" aria-hidden="true" />
-            <span>{label}</span>
+            <span className="truncate">{label}</span>
           </Link>
         );
       })}
@@ -45,7 +54,7 @@ export function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) {
         aria-label="Search tools"
       >
         <Search className="h-5 w-5" aria-hidden="true" />
-        <span>Search</span>
+        <span className="truncate">Search</span>
       </button>
     </nav>
   );

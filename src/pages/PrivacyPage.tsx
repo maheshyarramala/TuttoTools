@@ -48,7 +48,7 @@ export function PrivacyPage() {
           </h2>
           <p className="mt-2">
             Toolora uses your browser&apos;s built-in <code className="font-mono text-xs">localStorage</code>{' '}
-            strictly for two optional convenience features:
+            strictly for three optional convenience features:
           </p>
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
             <li>
@@ -63,6 +63,14 @@ export function PrivacyPage() {
               </strong>{' '}
               Stores up to 8 tool identifiers locally so you can return to frequent utilities
               quickly. You can clear this list anytime from the homepage or your browser settings.
+            </li>
+            <li>
+              <strong className="font-semibold text-slate-900 dark:text-slate-100">
+                Saved favorite tools (<code className="font-mono text-xs">toolora_favorite_tools</code>):
+              </strong>{' '}
+              Stores up to 24 pinned tool identifiers locally for quick access across the homepage,
+              mobile menu, search modal, and tool directory. You can remove individual favorites or
+              clear them all anytime.
             </li>
           </ul>
         </section>

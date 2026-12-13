@@ -8,9 +8,8 @@ export function ToastContainer() {
 
   return (
     <div
-      aria-live="polite"
       aria-label="Notifications"
-      className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
+      className="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex flex-col items-end gap-2.5 sm:inset-x-auto sm:right-4 sm:w-full sm:max-w-sm md:bottom-4"
     >
       {toasts.map((toast) => {
         const Icon =
@@ -25,12 +24,14 @@ export function ToastContainer() {
             : toast.variant === 'error'
               ? 'text-rose-600 dark:text-rose-400'
               : 'text-indigo-600 dark:text-indigo-400';
+        const isError = toast.variant === 'error';
 
         return (
           <div
             key={toast.id}
-            role="status"
-            className="pointer-events-auto flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+            role={isError ? 'alert' : 'status'}
+            aria-live={isError ? 'assertive' : 'polite'}
+            className="pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg sm:p-4 dark:border-slate-700 dark:bg-slate-900"
           >
             <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${iconColor}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">
@@ -47,7 +48,7 @@ export function ToastContainer() {
               type="button"
               onClick={() => dismissToast(toast.id)}
               aria-label="Dismiss notification"
-              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

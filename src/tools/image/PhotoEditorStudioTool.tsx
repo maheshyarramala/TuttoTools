@@ -4,6 +4,8 @@ import type { Canvas, FabricImage, FabricObject, IText } from 'fabric';
 import {
   AlertCircle,
   Check,
+  ChevronDown,
+  ChevronUp,
   Contrast,
   Crop,
   HardDrive,
@@ -23,6 +25,7 @@ import { PhotoEditorExportPanel } from '../../components/image/photoEditor/Photo
 import { PhotoEditorLayersPanel } from '../../components/image/photoEditor/PhotoEditorLayersPanel';
 import { PhotoEditorLeftRail } from '../../components/image/photoEditor/PhotoEditorLeftRail';
 import { PhotoEditorMaskPanel } from '../../components/image/photoEditor/PhotoEditorMaskPanel';
+import { PhotoEditorShortcutsModal } from '../../components/image/photoEditor/PhotoEditorShortcutsModal';
 import { PhotoEditorTopBar } from '../../components/image/photoEditor/PhotoEditorTopBar';
 import {
   CROP_ASPECT_PRESETS,
@@ -35,6 +38,7 @@ import {
   type LayerSummary,
   type ShapeKind,
   type StudioViewMode,
+  type TextAlignmentValue,
 } from '../../components/image/photoEditor/types';
 import { downloadBlob, formatFileSize, readFileAsText } from '../../services/fileService';
 import { canvasToBlob, createManagedCanvas, releaseCanvas, releaseCanvasCollection } from '../../services/image/imageCanvas';
@@ -46,6 +50,23 @@ import {
   type ImageFilterConfig,
 } from '../../services/image/imageFilters';
 import type { SupportedExportMime } from '../../services/image/imageValidation';
+import { removeBackgroundLocally } from '../../services/image/imageBackgroundRemoval';
+import { loadImageSource } from '../../services/image/imageLoader';
+import {
+  alignLayerBounds,
+  computeFitZoomPercent,
+  computePinchZoomAndPan,
+  distributeLayerBounds,
+  removeColorBackdropFromRgba,
+  resizeCropBoxFromHandle,
+  type ColorBackdropRemovalOptions,
+  type CropHandleKind,
+  type LayerAlignKind,
+  type LayerBoundsBox,
+  type LayerDistributeAxis,
+  type PinchGestureState,
+  type Point2D,
+} from '../../services/image/photoEditorProUtils';
 import {
   DEFAULT_PHOTO_BORDER,
   DEFAULT_PHOTO_DROP_SHADOW,
@@ -57,7 +78,7 @@ import {
   exportPhotoEditorSvg,
   parsePhotoEditorProject,
   serializePhotoEditorProject,
-  validateAndDecodeEditorImage,
+  validateAndDecodeEditorImageBlob,
   validatePhotoEditorDimensions,
   type PhotoBorderConfig,
   type PhotoDropShadowConfig,
@@ -108,8 +129,22 @@ const PREVIEW_MAX_EDGE = 1100;
 
 const layerMetaStore = new WeakMap<FabricObject, LayerMetaRecord>();
 const originalImageStore = new WeakMap<FabricImage, HTMLCanvasElement>();
+const thumbnailCacheStore = new WeakMap<HTMLCanvasElement, string>();
 const retainedOriginalCanvases = new Set<HTMLCanvasElement>();
 let layerIdCounter = 1;
+
+function applyTouchFriendlyControlStyle(object: FabricObject): void {
+  const isTouchDevice = typeof window !== 'undefined'
+    && (window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
+  object.set({
+    cornerSize: isTouchDevice ? 26 : 16,
+    touchCornerSize: 40,
+    transparentCorners: false,
+    cornerColor: '#2563eb',
+    cornerStrokeColor: '#ffffff',
+    borderColor: '#2563eb',
+  } as Record<string, unknown>);
+}
 
 function nextLayerId(): string {
   layerIdCounter += 1;
@@ -390,6 +425,10 @@ function captureObjectState(object: FabricObject): HistoryObjectState {
     'fontSize',
     'fontWeight',
     'fontStyle',
+    'textAlign',
+    'textBackgroundColor',
+    'charSpacing',
+    'lineHeight',
     'text',
     'shadow',
   ]) {
@@ -405,13 +444,21 @@ function captureObjectState(object: FabricObject): HistoryObjectState {
 
 function generateThumbnailForObject(object: FabricObject): string | undefined {
   if (isImageObject(object)) {
-    const el = originalImageStore.get(object) ?? (typeof object.getElement === 'function' ? object.getElement() : null);
+    const original = originalImageStore.get(object);
+    if (original) {
+      const cached = thumbnailCacheStore.get(original);
+      if (cached) return cached;
+    }
+    const el = original ?? (typeof object.getElement === 'function' ? object.getElement() : null);
     if (!el) return undefined;
     try {
       const { canvas, ctx } = createManagedCanvas(44, 44);
       ctx.drawImage(el as CanvasImageSource, 0, 0, 44, 44);
       const url = canvas.toDataURL('image/png');
       releaseCanvas(canvas);
+      if (original) {
+        thumbnailCacheStore.set(original, url);
+      }
       return url;
     } catch {
       return undefined;
@@ -487,23 +534,54 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
   const [localDrafts, setLocalDrafts] = useState<LocalPhotoProjectSummary[]>([]);
   const [draftNameInput, setDraftNameInput] = useState('Studio Project');
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(true);
+  const [bgRemovalState, setBgRemovalState] = useState<{
+    active: boolean;
+    percent: number | null;
+    message: string;
+  }>({ active: false, percent: null, message: '' });
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Refs
   const canvasElementRef = useRef<HTMLCanvasElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const fabricCanvasRef = useRef<Canvas | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const bgImageInputRef = useRef<HTMLInputElement | null>(null);
   const projectInputRef = useRef<HTMLInputElement | null>(null);
   const renderTimerRef = useRef<number | null>(null);
   const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const maskPaintActiveRef = useRef(false);
   const lastMaskPointRef = useRef<{ x: number; y: number } | null>(null);
   const panDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const activePointersRef = useRef<Map<number, Point2D>>(new Map());
+  const pinchStartRef = useRef<PinchGestureState | null>(null);
+  const cropDragRef = useRef<{
+    handle: CropHandleKind;
+    startClientX: number;
+    startClientY: number;
+    startBox: CropSelectionBox;
+  } | null>(null);
+  const spacePanRef = useRef(false);
+  const bgRemovalAbortRef = useRef<AbortController | null>(null);
+  const exportAbortRef = useRef<AbortController | null>(null);
   const snapToGridRef = useRef(snapToGrid);
   const showBeforeAfterRef = useRef(showBeforeAfter);
   const showMaskOverlayRef = useRef(showMaskOverlay);
   const multiSelectedIdsRef = useRef<string[]>(multiSelectedIds);
+  const shortcutActionsRef = useRef<{
+    duplicate: (index: number) => Promise<void>;
+    remove: (index: number) => void;
+    group: () => void;
+    ungroup: () => void;
+  }>({
+    duplicate: async () => {},
+    remove: () => {},
+    group: () => {},
+    ungroup: () => {},
+  });
 
   useEffect(() => {
     snapToGridRef.current = snapToGrid;
@@ -798,6 +876,8 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       if (renderTimerRef.current !== null) {
         window.clearTimeout(renderTimerRef.current);
       }
+      bgRemovalAbortRef.current?.abort();
+      exportAbortRef.current?.abort();
       releaseCanvas(maskCanvasRef.current);
       maskCanvasRef.current = null;
       releaseCanvasCollection(retainedOriginalCanvases);
@@ -832,6 +912,16 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     }
   }, [activeTool, brushColor, brushSize]);
 
+  const handleZoomFit = useCallback(() => {
+    const vp = viewportRef.current;
+    if (vp && vp.clientWidth > 80 && vp.clientHeight > 80) {
+      setZoomPercent(computeFitZoomPercent(vp.clientWidth, vp.clientHeight, canvasWidth, canvasHeight));
+    } else {
+      setZoomPercent(55);
+    }
+    setPanOffset({ x: 0, y: 0 });
+  }, [canvasWidth, canvasHeight]);
+
   // Keyboard shortcuts
   useEffect(() => {
     if (viewMode !== 'editor') return;
@@ -845,6 +935,26 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       );
       if (inField) return;
 
+      if (event.key === ' ' && !event.repeat) {
+        spacePanRef.current = true;
+        return;
+      }
+
+      if (event.key === '?') {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        if (shortcutsOpen) setShortcutsOpen(false);
+        if (cropActive) {
+          setCropActive(false);
+          setActiveTool('select');
+        }
+        return;
+      }
+
       const mod = event.metaKey || event.ctrlKey;
       if (mod && event.key.toLowerCase() === 'z') {
         event.preventDefault();
@@ -855,6 +965,58 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       if (mod && event.key.toLowerCase() === 'y') {
         event.preventDefault();
         handleRedo();
+        return;
+      }
+
+      const canvas = fabricCanvasRef.current;
+      const currentObj = canvas?.getActiveObject() ?? null;
+
+      if (mod && event.key.toLowerCase() === 'd' && canvas && currentObj) {
+        event.preventDefault();
+        const idx = canvas.getObjects().indexOf(currentObj);
+        if (idx >= 0) void shortcutActionsRef.current.duplicate(idx);
+        return;
+      }
+
+      if (mod && event.key.toLowerCase() === 'g') {
+        event.preventDefault();
+        if (event.shiftKey) shortcutActionsRef.current.ungroup();
+        else shortcutActionsRef.current.group();
+        return;
+      }
+
+      if ((event.key === 'Delete' || event.key === 'Backspace') && canvas && currentObj) {
+        if (getLayerMeta(currentObj).locked) {
+          setNotice('Unlock this layer before deleting it.');
+          return;
+        }
+        const idx = canvas.getObjects().indexOf(currentObj);
+        if (idx >= 0) {
+          event.preventDefault();
+          shortcutActionsRef.current.remove(idx);
+        }
+        return;
+      }
+
+      if (
+        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)
+        && canvas
+        && currentObj
+        && !isAdjustmentLayer(currentObj)
+      ) {
+        if (getLayerMeta(currentObj).locked) return;
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
+        const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
+        currentObj.set({
+          left: (currentObj.left ?? 0) + dx,
+          top: (currentObj.top ?? 0) + dy,
+        });
+        currentObj.setCoords();
+        canvas.requestRenderAll();
+        syncLayers();
+        pushHistory();
         return;
       }
 
@@ -892,17 +1054,24 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
           setZoomPercent((z) => Math.max(15, z - 15));
           break;
         case '0':
-          setZoomPercent(55);
-          setPanOffset({ x: 0, y: 0 });
+          handleZoomFit();
           break;
         default:
           break;
       }
     };
 
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === ' ') spacePanRef.current = false;
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [viewMode, handleRedo, handleUndo]);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [viewMode, handleRedo, handleUndo, handleZoomFit, cropActive, shortcutsOpen, pushHistory, syncLayers]);
 
   const activeMeta = useMemo(() => {
     void selectedTick;
@@ -953,6 +1122,11 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       fontSize: isTxt ? Number(activeObject.get('fontSize') || 48) : 48,
       fontBold: isTxt ? String(activeObject.get('fontWeight') || '') === 'bold' : false,
       fontItalic: isTxt ? String(activeObject.get('fontStyle') || '') === 'italic' : false,
+      textAlign: (isTxt ? String(activeObject.get('textAlign') || 'left') : 'left') as TextAlignmentValue,
+      textBackgroundColor: isTxt ? String(activeObject.get('textBackgroundColor') || '') : '',
+      charSpacing: isTxt ? Number(activeObject.get('charSpacing') || 0) : 0,
+      lineHeight: isTxt ? Number(activeObject.get('lineHeight') || 1.16) : 1.16,
+      angle: Number(activeObject.angle || 0),
       fillColor: fillVal,
       strokeColor: strokeVal,
       strokeWidth: Number(activeObject.strokeWidth || 0),
@@ -972,7 +1146,11 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       fontFamily: 'Arial',
       fontSize: Math.max(28, Math.round(Math.min(canvas.width, canvas.height) * 0.06)),
       fill: '#0f172a',
+      textAlign: 'left',
+      lineHeight: 1.16,
+      charSpacing: 0,
     });
+    applyTouchFriendlyControlStyle(textObj);
     getLayerMeta(textObj);
     canvas.add(textObj);
     canvas.setActiveObject(textObj);
@@ -989,12 +1167,37 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     const left = Math.round((canvas.width - baseSize) / 2);
     const top = Math.round((canvas.height - baseSize) / 2);
 
+    const fabricNs = fabric as unknown as {
+      Triangle?: new (opts: Record<string, unknown>) => FabricObject;
+      Ellipse?: new (opts: Record<string, unknown>) => FabricObject;
+    };
+
     let shape: FabricObject;
     if (shapeKind === 'circle') {
       shape = new fabric.Circle({
         left,
         top,
         radius: Math.round(baseSize / 2),
+        fill: '#3b82f6',
+        stroke: '#1e3a8a',
+        strokeWidth: 2,
+      });
+    } else if (shapeKind === 'ellipse' && typeof fabricNs.Ellipse === 'function') {
+      shape = new fabricNs.Ellipse({
+        left,
+        top,
+        rx: Math.round(baseSize * 0.6),
+        ry: Math.round(baseSize * 0.38),
+        fill: '#3b82f6',
+        stroke: '#1e3a8a',
+        strokeWidth: 2,
+      });
+    } else if (shapeKind === 'triangle' && typeof fabricNs.Triangle === 'function') {
+      shape = new fabricNs.Triangle({
+        left,
+        top,
+        width: baseSize,
+        height: baseSize,
         fill: '#3b82f6',
         stroke: '#1e3a8a',
         strokeWidth: 2,
@@ -1017,6 +1220,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
         strokeWidth: 2,
       });
     }
+    applyTouchFriendlyControlStyle(shape);
     getLayerMeta(shape);
     canvas.add(shape);
     canvas.setActiveObject(shape);
@@ -1054,7 +1258,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     setNotice('Added non-destructive Adjustment Layer. Adjust sliders to affect image layers below it.');
   };
 
-  const handleImportImageFiles = async (fileList: FileList | File[]) => {
+  const handleImportImageFiles = async (fileList: FileList | File[], asBackground = false) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
     const files = Array.from(fileList);
@@ -1062,32 +1266,47 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
 
     setErrorMessage(null);
     let importedCount = 0;
+    let downscaledNote = '';
 
     for (const file of files) {
+      let decoded: Awaited<ReturnType<typeof validateAndDecodeEditorImageBlob>> | null = null;
       try {
-        const decoded = await validateAndDecodeEditorImage(file);
-        const fabricImg = await fabric.FabricImage.fromURL(decoded.dataUrl);
-        const fitScale = Math.min(
-          1,
-          (canvas.width * 0.9) / Math.max(1, decoded.width),
-          (canvas.height * 0.9) / Math.max(1, decoded.height),
-        );
+        decoded = await validateAndDecodeEditorImageBlob(file);
+        const fabricImg = await fabric.FabricImage.fromURL(decoded.objectUrl);
+        const scale = asBackground
+          ? Math.max(canvas.width / Math.max(1, decoded.width), canvas.height / Math.max(1, decoded.height))
+          : Math.min(
+              1,
+              (canvas.width * 0.9) / Math.max(1, decoded.width),
+              (canvas.height * 0.9) / Math.max(1, decoded.height),
+            );
         fabricImg.set({
-          left: Math.round((canvas.width - decoded.width * fitScale) / 2),
-          top: Math.round((canvas.height - decoded.height * fitScale) / 2),
-          scaleX: fitScale,
-          scaleY: fitScale,
+          left: Math.round((canvas.width - decoded.width * scale) / 2),
+          top: Math.round((canvas.height - decoded.height * scale) / 2),
+          scaleX: scale,
+          scaleY: scale,
         });
+        applyTouchFriendlyControlStyle(fabricImg);
         const meta = getLayerMeta(fabricImg);
-        meta.customName = file.name.replace(/\.[^/.]+$/, '').slice(0, 32) || undefined;
+        meta.customName = asBackground
+          ? `Background: ${file.name.replace(/\.[^/.]+$/, '').slice(0, 22)}`
+          : file.name.replace(/\.[^/.]+$/, '').slice(0, 32) || undefined;
         meta.filters = { ...DEFAULT_IMAGE_FILTERS };
         captureOriginalSource(fabricImg);
 
         canvas.add(fabricImg);
+        if (asBackground) {
+          canvas.moveObjectTo(fabricImg, 0);
+        }
         canvas.setActiveObject(fabricImg);
         importedCount += 1;
+        if (decoded.wasDownscaled) {
+          downscaledNote = ` Large image scaled to ${decoded.width}×${decoded.height}px for browser memory safety.`;
+        }
       } catch (err) {
         setErrorMessage(err instanceof Error ? err.message : `Could not import "${file.name}".`);
+      } finally {
+        decoded?.revoke();
       }
     }
 
@@ -1095,7 +1314,11 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       canvas.requestRenderAll();
       syncLayers();
       pushHistory();
-      setNotice(`Imported ${importedCount} image layer${importedCount === 1 ? '' : 's'} locally.`);
+      setNotice(
+        asBackground
+          ? `Added background image layer at bottom of stack.${downscaledNote}`
+          : `Imported ${importedCount} image layer${importedCount === 1 ? '' : 's'} locally.${downscaledNote}`,
+      );
     }
   };
 
@@ -1314,6 +1537,87 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     setNotice(`Ungrouped ${children.length} layers.`);
   };
 
+  // Keep shortcut action handlers synced outside render
+  useEffect(() => {
+    shortcutActionsRef.current = {
+      duplicate: handleDuplicateLayer,
+      remove: handleDeleteLayer,
+      group: handleGroupSelected,
+      ungroup: handleUngroupSelected,
+    };
+  });
+
+  const getAlignmentTargets = (): FabricObject[] => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return [];
+    const selectedSet = new Set(multiSelectedIdsRef.current);
+    const multiTargets = canvas.getObjects().filter((obj) => (
+      selectedSet.has(getLayerMeta(obj).layerId) && !isAdjustmentLayer(obj) && !getLayerMeta(obj).locked
+    ));
+    if (multiTargets.length >= 2) return multiTargets;
+    if (activeObject && !isAdjustmentLayer(activeObject) && !getLayerMeta(activeObject).locked) {
+      return [activeObject];
+    }
+    return [];
+  };
+
+  const handleAlignLayers = (kind: LayerAlignKind) => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    const targets = getAlignmentTargets();
+    if (targets.length === 0) return;
+
+    const boxes: LayerBoundsBox[] = targets.map((obj) => ({
+      id: getLayerMeta(obj).layerId,
+      left: obj.left ?? 0,
+      top: obj.top ?? 0,
+      width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
+      height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
+    }));
+    const aligned = alignLayerBounds(boxes, kind, canvas.width, canvas.height);
+    const lookup = new Map(aligned.map((entry) => [entry.id, entry]));
+
+    for (const obj of targets) {
+      const next = lookup.get(getLayerMeta(obj).layerId);
+      if (next) {
+        obj.set({ left: next.left, top: next.top });
+        obj.setCoords();
+      }
+    }
+    canvas.requestRenderAll();
+    syncLayers();
+    pushHistory();
+  };
+
+  const handleDistributeLayers = (axis: LayerDistributeAxis) => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    const targets = getAlignmentTargets();
+    if (targets.length < 3) return;
+
+    const boxes: LayerBoundsBox[] = targets.map((obj) => ({
+      id: getLayerMeta(obj).layerId,
+      left: obj.left ?? 0,
+      top: obj.top ?? 0,
+      width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
+      height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
+    }));
+    const distributed = distributeLayerBounds(boxes, axis);
+    const lookup = new Map(distributed.map((entry) => [entry.id, entry]));
+
+    for (const obj of targets) {
+      const next = lookup.get(getLayerMeta(obj).layerId);
+      if (next) {
+        obj.set({ left: next.left, top: next.top });
+        obj.setCoords();
+      }
+    }
+    canvas.requestRenderAll();
+    syncLayers();
+    pushHistory();
+    setNotice(`Distributed ${targets.length} layers ${axis === 'horizontal' ? 'horizontally' : 'vertically'}.`);
+  };
+
   // Layer Opacity, Blend Mode, Text & Shape Properties
   const handleChangeOpacity = (opacity: number) => {
     const canvas = fabricCanvasRef.current;
@@ -1339,6 +1643,11 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     fontSize: number;
     fontBold: boolean;
     fontItalic: boolean;
+    textAlign: TextAlignmentValue;
+    textBackgroundColor: string;
+    charSpacing: number;
+    lineHeight: number;
+    angle: number;
     fill: string;
     stroke: string;
     strokeWidth: number;
@@ -1350,10 +1659,16 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     if (patch.fontSize !== undefined) activeObject.set('fontSize', patch.fontSize);
     if (patch.fontBold !== undefined) activeObject.set('fontWeight', patch.fontBold ? 'bold' : 'normal');
     if (patch.fontItalic !== undefined) activeObject.set('fontStyle', patch.fontItalic ? 'italic' : 'normal');
+    if (patch.textAlign !== undefined) activeObject.set('textAlign', patch.textAlign);
+    if (patch.textBackgroundColor !== undefined) activeObject.set('textBackgroundColor', patch.textBackgroundColor);
+    if (patch.charSpacing !== undefined) activeObject.set('charSpacing', patch.charSpacing);
+    if (patch.lineHeight !== undefined) activeObject.set('lineHeight', patch.lineHeight);
+    if (patch.angle !== undefined) activeObject.set('angle', patch.angle);
     if (patch.fill !== undefined) activeObject.set('fill', patch.fill);
     if (patch.stroke !== undefined) activeObject.set('stroke', patch.stroke);
     if (patch.strokeWidth !== undefined) activeObject.set('strokeWidth', patch.strokeWidth);
     if (typeof activeObject.initDimensions === 'function') activeObject.initDimensions();
+    activeObject.setCoords();
     canvas.requestRenderAll();
     syncLayers();
   };
@@ -1526,6 +1841,129 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     setNotice('Layer mask removed; original image restored.');
   };
 
+  // Convert an RGBA alpha channel into a non-destructive grayscale layer mask
+  const attachAlphaMaskToImageLayer = (img: FabricImage, rgba: Uint8ClampedArray, w: number, h: number) => {
+    let maskCanvas: HTMLCanvasElement | null = null;
+    try {
+      const managed = createManagedCanvas(w, h);
+      maskCanvas = managed.canvas;
+      const maskData = managed.ctx.createImageData(w, h);
+      for (let i = 0; i < w * h; i += 1) {
+        const off = i * 4;
+        const alpha = rgba[off + 3];
+        maskData.data[off] = alpha;
+        maskData.data[off + 1] = alpha;
+        maskData.data[off + 2] = alpha;
+        maskData.data[off + 3] = 255;
+      }
+      managed.ctx.putImageData(maskData, 0, 0);
+      const maskUrl = maskCanvas.toDataURL('image/png');
+      const meta = getLayerMeta(img);
+      meta.mask = {
+        enabled: true,
+        inverted: false,
+        width: w,
+        height: h,
+        maskDataUrl: maskUrl,
+      };
+    } finally {
+      releaseCanvas(maskCanvas);
+    }
+  };
+
+  const handleRunColorBackdropRemoval = (options: ColorBackdropRemovalOptions) => {
+    if (!activeObject || !activeIsImage) return;
+    const original = captureOriginalSource(activeObject);
+    if (!original) return;
+    const maxEdge = 1200;
+    const scale = Math.min(1, maxEdge / Math.max(1, original.width, original.height));
+    const w = Math.max(1, Math.round(original.width * scale));
+    const h = Math.max(1, Math.round(original.height * scale));
+    let sampleCanvas: HTMLCanvasElement | null = null;
+    try {
+      const managed = createManagedCanvas(w, h);
+      sampleCanvas = managed.canvas;
+      managed.ctx.drawImage(original, 0, 0, w, h);
+      const data = managed.ctx.getImageData(0, 0, w, h);
+      const { output, removedPixels } = removeColorBackdropFromRgba(data.data, w, h, options);
+      attachAlphaMaskToImageLayer(activeObject, output, w, h);
+      syncLayers();
+      pushHistory();
+      schedulePreviewRefresh();
+      setNotice(
+        removedPixels > 0
+          ? 'Backdrop keyed out as a non-destructive mask. Refine edges with Hide/Reveal brush or export transparent PNG.'
+          : 'No matching backdrop pixels found. Try increasing tolerance or picking the exact backdrop color.',
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not key out backdrop.');
+    } finally {
+      releaseCanvas(sampleCanvas);
+    }
+  };
+
+  const handleRunNeuralBackgroundRemoval = async () => {
+    if (!activeObject || !activeIsImage) return;
+    const original = captureOriginalSource(activeObject);
+    if (!original) return;
+
+    bgRemovalAbortRef.current?.abort();
+    const controller = new AbortController();
+    bgRemovalAbortRef.current = controller;
+    setErrorMessage(null);
+    setBgRemovalState({ active: true, percent: 5, message: 'Preparing layer for local segmentation...' });
+
+    let extractCanvas: HTMLCanvasElement | null = null;
+    try {
+      const srcBlob = await canvasToBlob(original, 'image/png', 1);
+      const result = await removeBackgroundLocally(srcBlob, {
+        signal: controller.signal,
+        onProgress: (prog) => {
+          setBgRemovalState({
+            active: true,
+            percent: prog.percent,
+            message: prog.message,
+          });
+        },
+      });
+      if (controller.signal.aborted) return;
+
+      const loaded = await loadImageSource(result.blob, 'image/png');
+      try {
+        const w = Math.min(1200, loaded.width);
+        const h = Math.max(1, Math.round((loaded.height / Math.max(1, loaded.width)) * w));
+        const managed = createManagedCanvas(w, h);
+        extractCanvas = managed.canvas;
+        managed.ctx.drawImage(loaded.drawable, 0, 0, w, h);
+        const imgData = managed.ctx.getImageData(0, 0, w, h);
+        attachAlphaMaskToImageLayer(activeObject, imgData.data, w, h);
+      } finally {
+        loaded.dispose();
+        releaseCanvas(extractCanvas);
+      }
+
+      syncLayers();
+      pushHistory();
+      schedulePreviewRefresh();
+      setNotice('Background removed locally as a non-destructive mask. Original pixels remain intact.');
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') {
+        setNotice('Background removal cancelled.');
+      } else {
+        setErrorMessage(err instanceof Error ? err.message : 'Local background removal failed.');
+      }
+    } finally {
+      setBgRemovalState({ active: false, percent: null, message: '' });
+      if (bgRemovalAbortRef.current === controller) {
+        bgRemovalAbortRef.current = null;
+      }
+    }
+  };
+
+  const handleCancelBackgroundRemoval = () => {
+    bgRemovalAbortRef.current?.abort();
+  };
+
   // Interactive Canvas Mask Painting (translates viewport pointer to layer-local mask coordinates)
   const mapPointerToImageMaskCoords = (
     event: React.PointerEvent<HTMLDivElement>,
@@ -1566,8 +2004,76 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     && activeIsImage
     && Boolean(activeMeta?.mask);
 
+  const activeCropRatio = useMemo(() => {
+    const preset = CROP_ASPECT_PRESETS.find((p) => p.id === cropAspectId);
+    if (cropAspectId === 'custom') return Math.max(0.05, customRatioW / Math.max(1, customRatioH));
+    return preset?.ratio ?? null;
+  }, [cropAspectId, customRatioW, customRatioH]);
+
+  const handleViewportWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const step = event.deltaY < 0 ? 10 : -10;
+    setZoomPercent((z) => Math.max(15, Math.min(300, z + step)));
+  };
+
+  const handleCropHandlePointerDown = (
+    event: React.PointerEvent<HTMLElement>,
+    handle: CropHandleKind,
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    cropDragRef.current = {
+      handle,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      startBox: { ...cropBox },
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handleCropHandlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    if (!cropDragRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const scale = Math.max(0.05, zoomPercent / 100);
+    const dx = (event.clientX - cropDragRef.current.startClientX) / scale;
+    const dy = (event.clientY - cropDragRef.current.startClientY) / scale;
+    const nextBox = resizeCropBoxFromHandle(
+      cropDragRef.current.startBox,
+      cropDragRef.current.handle,
+      dx,
+      dy,
+      canvasWidth,
+      canvasHeight,
+      activeCropRatio,
+    );
+    setCropBox(nextBox);
+  };
+
+  const handleCropHandlePointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    if (!cropDragRef.current) return;
+    event.stopPropagation();
+    cropDragRef.current = null;
+  };
+
   const handleStagePointerDown = async (event: React.PointerEvent<HTMLDivElement>) => {
-    if (activeTool === 'pan') {
+    activePointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    // Two-finger pinch-to-zoom & pan on touchscreens
+    if (activePointersRef.current.size === 2) {
+      const [p1, p2] = Array.from(activePointersRef.current.values());
+      pinchStartRef.current = {
+        distance: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+        midpoint: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
+        zoomPercent,
+        panOffset: { ...panOffset },
+      };
+      panDragRef.current = null;
+      return;
+    }
+
+    if (activeTool === 'pan' || spacePanRef.current) {
       panDragRef.current = {
         startX: event.clientX,
         startY: event.clientY,
@@ -1604,7 +2110,20 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
   };
 
   const handleStagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (panDragRef.current && activeTool === 'pan') {
+    if (activePointersRef.current.has(event.pointerId)) {
+      activePointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+
+    if (activePointersRef.current.size === 2 && pinchStartRef.current) {
+      event.preventDefault();
+      const [p1, p2] = Array.from(activePointersRef.current.values());
+      const next = computePinchZoomAndPan(pinchStartRef.current, p1, p2);
+      setZoomPercent(next.zoomPercent);
+      setPanOffset(next.panOffset);
+      return;
+    }
+
+    if (panDragRef.current && (activeTool === 'pan' || spacePanRef.current)) {
       setPanOffset({
         x: panDragRef.current.origX + (event.clientX - panDragRef.current.startX),
         y: panDragRef.current.origY + (event.clientY - panDragRef.current.startY),
@@ -1629,7 +2148,15 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     schedulePreviewRefresh();
   };
 
-  const handleStagePointerUp = () => {
+  const handleStagePointerUp = (event?: React.PointerEvent<HTMLDivElement>) => {
+    if (event) {
+      activePointersRef.current.delete(event.pointerId);
+    } else {
+      activePointersRef.current.clear();
+    }
+    if (activePointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
     panDragRef.current = null;
     if (maskPaintActiveRef.current) {
       maskPaintActiveRef.current = false;
@@ -1771,6 +2298,10 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
   const handleRotateLayer = (angle: number) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas || !activeObject) return;
+    if (getLayerMeta(activeObject).locked) {
+      setNotice('Unlock this layer before rotating it.');
+      return;
+    }
     activeObject.set('angle', angle);
     activeObject.setCoords();
     canvas.requestRenderAll();
@@ -1781,6 +2312,10 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
   const handleFlipLayer = (axis: 'x' | 'y') => {
     const canvas = fabricCanvasRef.current;
     if (!canvas || !activeObject) return;
+    if (getLayerMeta(activeObject).locked) {
+      setNotice('Unlock this layer before flipping it.');
+      return;
+    }
     if (axis === 'x') activeObject.set('flipX', !activeObject.flipX);
     else activeObject.set('flipY', !activeObject.flipY);
     canvas.requestRenderAll();
@@ -1791,6 +2326,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
   const handleChangePerspective = (patch: { skewX?: number; skewY?: number }) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas || !activeObject) return;
+    if (getLayerMeta(activeObject).locked) return;
     if (patch.skewX !== undefined) activeObject.set('skewX', patch.skewX);
     if (patch.skewY !== undefined) activeObject.set('skewY', patch.skewY);
     activeObject.setCoords();
@@ -1972,6 +2508,9 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
   ) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
+    exportAbortRef.current?.abort();
+    const controller = new AbortController();
+    exportAbortRef.current = controller;
     setIsExporting(true);
     setErrorMessage(null);
     const prevBeforeAfter = showBeforeAfterRef.current;
@@ -1979,8 +2518,14 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     try {
       showBeforeAfterRef.current = false;
       showMaskOverlayRef.current = false;
-      await refreshAllImageLayers(false);
+      await refreshAllImageLayers(false, controller.signal);
+      if (controller.signal.aborted) {
+        throw new DOMException('Export cancelled.', 'AbortError');
+      }
       const result = await exportPhotoEditorCanvas(canvas, mime, quality, options);
+      if (controller.signal.aborted) {
+        throw new DOMException('Export cancelled.', 'AbortError');
+      }
       const base = fileName.replace(/\.[^/.]+$/, '');
       const fullName = `${base}${result.extension}`;
       downloadBlob(result.blob, fullName);
@@ -1993,13 +2538,24 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       });
       setNotice(`Exported ${fullName} (${result.width}×${result.height}, ${formatFileSize(result.sizeBytes)}).`);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Could not export image.');
+      if ((err as { name?: string })?.name === 'AbortError') {
+        setNotice('Image export cancelled.');
+      } else {
+        setErrorMessage(err instanceof Error ? err.message : 'Could not export image.');
+      }
     } finally {
       showBeforeAfterRef.current = prevBeforeAfter;
       showMaskOverlayRef.current = prevOverlay;
       await refreshAllImageLayers(true);
       setIsExporting(false);
+      if (exportAbortRef.current === controller) {
+        exportAbortRef.current = null;
+      }
     }
+  };
+
+  const handleCancelExport = () => {
+    exportAbortRef.current?.abort();
   };
 
   const handleExportSvg = (fileName: string) => {
@@ -2045,6 +2601,16 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
     return nonAdj.length >= 2;
   }, [layers]);
 
+  const canAlignSelected = useMemo(() => {
+    const multiCount = layers.filter((l) => l.multiSelected && l.layerKind !== 'adjustment' && !l.locked).length;
+    if (multiCount >= 2) return true;
+    return Boolean(activeObject && !activeIsAdjustment && !activeMeta?.locked);
+  }, [layers, activeObject, activeIsAdjustment, activeMeta]);
+
+  const canDistributeSelected = useMemo(() => {
+    return layers.filter((l) => l.multiSelected && l.layerKind !== 'adjustment' && !l.locked).length >= 3;
+  }, [layers]);
+
   const canUngroupSelected = isGroupObject(activeObject);
 
   const stageScale = zoomPercent / 100;
@@ -2052,7 +2618,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
   const scaledH = Math.round(canvasHeight * stageScale);
 
   return (
-    <div className="toolora-photo-editor mx-auto max-w-[1600px] px-3 py-5 sm:px-5 lg:px-6">
+    <div className="toolora-photo-editor mx-auto max-w-[1600px] px-3 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl dark:text-white">
@@ -2078,7 +2644,18 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
           aria-label="Import image layers"
           className="hidden"
           onChange={(event) => {
-            if (event.target.files) void handleImportImageFiles(event.target.files);
+            if (event.target.files) void handleImportImageFiles(event.target.files, false);
+            event.target.value = '';
+          }}
+        />
+        <input
+          ref={bgImageInputRef}
+          type="file"
+          accept="image/*,.svg"
+          aria-label="Import background image layer"
+          className="hidden"
+          onChange={(event) => {
+            if (event.target.files) void handleImportImageFiles(event.target.files, true);
             event.target.value = '';
           }}
         />
@@ -2106,10 +2683,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
           zoomPercent={zoomPercent}
           onZoomIn={() => setZoomPercent((z) => Math.min(300, z + 15))}
           onZoomOut={() => setZoomPercent((z) => Math.max(15, z - 15))}
-          onZoomFit={() => {
-            setZoomPercent(55);
-            setPanOffset({ x: 0, y: 0 });
-          }}
+          onZoomFit={handleZoomFit}
           canUndo={historyMeta.index > 0}
           canRedo={historyMeta.index < historyMeta.length - 1}
           historyIndex={historyMeta.index}
@@ -2129,6 +2703,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
           onToggleLocalDrafts={() => setDraftsOpen((prev) => !prev)}
           onOpenExportPanel={() => setExportOpen(true)}
           onRequestClearCanvas={() => setConfirmClearOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
           localDraftCount={localDrafts.length}
         />
 
@@ -2301,6 +2876,8 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
 
             {/* Center Canvas Viewport */}
             <div
+              ref={viewportRef}
+              onWheel={handleViewportWheel}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => {
                 event.preventDefault();
@@ -2308,7 +2885,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
                   void handleImportImageFiles(event.dataTransfer.files);
                 }
               }}
-              className="relative flex min-h-[28rem] flex-1 flex-col items-center justify-center overflow-auto bg-slate-100/80 p-6 lg:min-h-[38rem] dark:bg-slate-900/90"
+              className="relative flex min-h-[24rem] flex-1 flex-col items-center justify-center overflow-hidden bg-slate-100/80 p-4 sm:min-h-[28rem] sm:p-6 lg:min-h-[38rem] dark:bg-slate-900/90"
             >
               {/* Empty Canvas Quick Import Hint (non-blocking) */}
               {layers.length === 0 && (
@@ -2339,19 +2916,20 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
                 </div>
               )}
 
-              {/* Scaled Canvas Wrapper */}
+              {/* Scaled Canvas Wrapper (touch-none prevents accidental page scroll during pinch/drag/paint) */}
               <div
                 aria-label="Photo editor canvas"
                 onPointerDown={(event) => void handleStagePointerDown(event)}
                 onPointerMove={handleStagePointerMove}
-                onPointerUp={handleStagePointerUp}
-                onPointerLeave={handleStagePointerUp}
+                onPointerUp={(event) => handleStagePointerUp(event)}
+                onPointerCancel={(event) => handleStagePointerUp(event)}
+                onPointerLeave={(event) => handleStagePointerUp(event)}
                 style={{
                   width: scaledW,
                   height: scaledH,
                   transform: `translate(${panOffset.x}px, ${panOffset.y}px)`,
                 }}
-                className={`relative shrink-0 overflow-hidden rounded-xs border border-slate-300 shadow-md dark:border-slate-700 ${
+                className={`relative shrink-0 touch-none overflow-hidden rounded-xs border border-slate-300 shadow-md select-none dark:border-slate-700 ${
                   activeTool === 'pan'
                     ? 'cursor-grab active:cursor-grabbing'
                     : isMaskPaintMode
@@ -2380,7 +2958,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
                     height: canvasHeight,
                     transform: `scale(${stageScale})`,
                     transformOrigin: 'top left',
-                    pointerEvents: activeTool === 'pan' || isMaskPaintMode ? 'none' : 'auto',
+                    pointerEvents: activeTool === 'pan' || isMaskPaintMode || cropActive ? 'none' : 'auto',
                   }}
                 >
                   <canvas ref={canvasElementRef} />
@@ -2399,35 +2977,96 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
                   />
                 )}
 
-                {/* Visual Crop Overlay */}
+                {/* Interactive Touch-Friendly Visual Crop Overlay */}
                 {cropActive && (
                   <div
                     aria-label="Crop selection overlay"
-                    className="pointer-events-none absolute inset-0 bg-slate-950/45"
+                    className="absolute inset-0 touch-none bg-slate-950/45"
                   >
                     <div
+                      role="presentation"
+                      onPointerDown={(event) => handleCropHandlePointerDown(event, 'move')}
+                      onPointerMove={handleCropHandlePointerMove}
+                      onPointerUp={handleCropHandlePointerUp}
+                      onPointerCancel={handleCropHandlePointerUp}
                       style={{
                         left: `${(cropBox.x / Math.max(1, canvasWidth)) * 100}%`,
                         top: `${(cropBox.y / Math.max(1, canvasHeight)) * 100}%`,
                         width: `${(cropBox.width / Math.max(1, canvasWidth)) * 100}%`,
                         height: `${(cropBox.height / Math.max(1, canvasHeight)) * 100}%`,
                       }}
-                      className="absolute border-2 border-white shadow-[0_0_0_9999px_rgba(15,23,42,0.42)]"
+                      className="absolute cursor-move touch-none border-2 border-white shadow-[0_0_0_9999px_rgba(15,23,42,0.42)]"
                     >
-                      <span className="absolute -top-6 left-0 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-white">
+                      <span className="pointer-events-none absolute -top-6 left-0 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-white">
                         {Math.round(cropBox.width)} × {Math.round(cropBox.height)} px
                       </span>
+
+                      {/* Rule-of-thirds guides */}
+                      <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+                        <div className="border-r border-b border-white/35" />
+                        <div className="border-r border-b border-white/35" />
+                        <div className="border-b border-white/35" />
+                        <div className="border-r border-b border-white/35" />
+                        <div className="border-r border-b border-white/35" />
+                        <div className="border-b border-white/35" />
+                        <div className="border-r border-white/35" />
+                        <div className="border-r border-white/35" />
+                        <div />
+                      </div>
+
+                      {/* Touch-friendly 44x44px corner handles */}
+                      {(
+                        [
+                          { id: 'nw', label: 'Resize crop top-left', pos: '-top-5 -left-5 cursor-nwse-resize' },
+                          { id: 'ne', label: 'Resize crop top-right', pos: '-top-5 -right-5 cursor-nesw-resize' },
+                          { id: 'sw', label: 'Resize crop bottom-left', pos: '-bottom-5 -left-5 cursor-nesw-resize' },
+                          { id: 'se', label: 'Resize crop bottom-right', pos: '-bottom-5 -right-5 cursor-nwse-resize' },
+                        ] as const
+                      ).map((corner) => (
+                        <button
+                          key={corner.id}
+                          type="button"
+                          aria-label={corner.label}
+                          onPointerDown={(event) => handleCropHandlePointerDown(event, corner.id)}
+                          onPointerMove={handleCropHandlePointerMove}
+                          onPointerUp={handleCropHandlePointerUp}
+                          onPointerCancel={handleCropHandlePointerUp}
+                          className={`absolute flex h-11 w-11 touch-none items-center justify-center ${corner.pos}`}
+                        >
+                          <span className="h-3.5 w-3.5 rounded-full border-2 border-blue-600 bg-white shadow-sm" />
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
               </div>
+
+              {/* Mobile Canvas Touch Tip */}
+              <div className="pointer-events-none mt-2 text-center text-[11px] text-slate-500 lg:hidden dark:text-slate-400">
+                Pinch to zoom · Two-finger drag to pan · Drag objects directly
+              </div>
             </div>
 
-            {/* Right Tabbed Inspector */}
+            {/* Right Tabbed Inspector (Collapsible bottom drawer on mobile) */}
             <aside
               aria-label="Inspector panels"
               className="flex w-full flex-col border-t border-slate-200 bg-white lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-slate-800 dark:bg-slate-950"
             >
+              {/* Mobile Collapsible Header */}
+              <button
+                type="button"
+                aria-expanded={mobileInspectorOpen}
+                onClick={() => setMobileInspectorOpen((prev) => !prev)}
+                className="flex min-h-[44px] w-full items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 lg:hidden dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <span>Inspector &amp; Editing Panels</span>
+                {mobileInspectorOpen ? (
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+
               {/* Inspector Tabs */}
               <div
                 role="tablist"
@@ -2451,8 +3090,11 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => setInspectorTab(tab.id)}
-                      className={`flex flex-col items-center justify-center gap-0.5 border-b-2 px-1 py-2 text-[11px] font-medium transition-colors ${
+                      onClick={() => {
+                        setInspectorTab(tab.id);
+                        setMobileInspectorOpen(true);
+                      }}
+                      className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 border-b-2 px-1 py-2 text-[11px] font-medium transition-colors lg:min-h-0 ${
                         active
                           ? 'border-blue-600 bg-white text-blue-700 dark:border-blue-400 dark:bg-slate-950 dark:text-blue-300'
                           : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -2466,7 +3108,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
               </div>
 
               {/* Active Inspector Panel */}
-              <div className="flex-1 p-3">
+              <div className={`${mobileInspectorOpen ? 'block' : 'hidden'} flex-1 p-3 lg:block`}>
                 {inspectorTab === 'layers' && (
                   <PhotoEditorLayersPanel
                     layers={layers}
@@ -2488,6 +3130,10 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
                     onUngroupSelected={handleUngroupSelected}
                     canGroupSelected={canGroupSelected}
                     canUngroupSelected={canUngroupSelected}
+                    canAlignSelected={canAlignSelected}
+                    canDistributeSelected={canDistributeSelected}
+                    onAlignLayers={handleAlignLayers}
+                    onDistributeLayers={handleDistributeLayers}
                     selectedProps={selectedPropsForLayersPanel}
                     onChangeOpacity={handleChangeOpacity}
                     onChangeBlendMode={handleChangeBlendMode}
@@ -2537,6 +3183,13 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
                     brushOptions={maskBrushOptions}
                     isMaskPainting={isMaskPaintMode}
                     showMaskOverlay={showMaskOverlay}
+                    backgroundColor={backgroundColor}
+                    onChangeBackgroundColor={handleChangeBackgroundColor}
+                    onImportBackgroundImage={() => bgImageInputRef.current?.click()}
+                    onRunColorBackdropRemoval={handleRunColorBackdropRemoval}
+                    onRunNeuralBackgroundRemoval={() => void handleRunNeuralBackgroundRemoval()}
+                    onCancelBackgroundRemoval={handleCancelBackgroundRemoval}
+                    bgRemovalState={bgRemovalState}
                     onCreateMask={handleCreateMask}
                     onToggleMaskEnabled={handleToggleMaskEnabled}
                     onInvertMask={() => void handleInvertMask()}
@@ -2604,11 +3257,14 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
               <span>Tool: {activeTool}</span>
             </div>
             <div>
-              Processed locally in your browser · Non-destructive layers &amp; masks
+              Processed locally in your browser · Press <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-900">?</kbd> for shortcuts
             </div>
           </div>
         )}
       </div>
+
+      {/* Keyboard Shortcuts & Touch Gestures Modal */}
+      <PhotoEditorShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       {/* Dedicated Export Modal */}
       {exportOpen && (
@@ -2625,6 +3281,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
           onExportRaster={handleExportRaster}
           onExportSvg={handleExportSvg}
           onExportProjectJson={(name) => void handleSaveProjectFile(name)}
+          onCancelExport={handleCancelExport}
         />
       )}
     </div>

@@ -22,12 +22,14 @@ export const MAX_PHOTO_EDITOR_PROJECT_BYTES = 100 * 1024 * 1024;
 export const MAX_GROUP_NESTING_DEPTH = 8;
 
 export const PHOTO_CANVAS_PRESETS = [
-  { id: 'square', label: 'Square post', width: 1080, height: 1080 },
-  { id: 'portrait', label: 'Portrait post', width: 1080, height: 1350 },
-  { id: 'story', label: 'Story / reel', width: 1080, height: 1920 },
-  { id: 'landscape', label: 'Landscape post', width: 1200, height: 675 },
-  { id: 'cover', label: 'Social cover', width: 1500, height: 500 },
-  { id: 'thumbnail', label: 'Video thumbnail', width: 1280, height: 720 },
+  { id: 'square', label: 'Instagram Post', width: 1080, height: 1080 },
+  { id: 'portrait', label: 'Portrait Post (4:5)', width: 1080, height: 1350 },
+  { id: 'story', label: 'Story / Reel (9:16)', width: 1080, height: 1920 },
+  { id: 'thumbnail', label: 'YouTube Thumbnail', width: 1280, height: 720 },
+  { id: 'landscape', label: 'X / Twitter Post', width: 1600, height: 900 },
+  { id: 'linkedin', label: 'LinkedIn Banner', width: 1584, height: 396 },
+  { id: 'pinterest', label: 'Pinterest Pin', width: 1000, height: 1500 },
+  { id: 'cover', label: 'Social Cover', width: 1500, height: 500 },
 ] as const;
 
 export interface PhotoExportPreset {
@@ -94,6 +96,33 @@ export const PHOTO_EXPORT_PRESETS: readonly PhotoExportPreset[] = [
     mimeType: 'image/jpeg',
     quality: 0.88,
     description: '1200 × 630 social feed image.',
+  },
+  {
+    id: 'linkedin-banner',
+    label: 'LinkedIn Banner',
+    width: 1584,
+    height: 396,
+    mimeType: 'image/jpeg',
+    quality: 0.9,
+    description: '1584 × 396 LinkedIn profile cover banner.',
+  },
+  {
+    id: 'x-post',
+    label: 'X / Twitter Post',
+    width: 1600,
+    height: 900,
+    mimeType: 'image/jpeg',
+    quality: 0.9,
+    description: '1600 × 900 16:9 social feed card.',
+  },
+  {
+    id: 'pinterest-pin',
+    label: 'Pinterest Pin',
+    width: 1000,
+    height: 1500,
+    mimeType: 'image/jpeg',
+    quality: 0.9,
+    description: '1000 × 1500 2:3 vertical Pinterest pin.',
   },
   {
     id: 'website-image',
@@ -201,6 +230,19 @@ export interface DecodedEditorImage {
   height: number;
   mimeType: string;
   fileName: string;
+}
+
+export interface DecodedEditorImageBlob {
+  blob: Blob;
+  objectUrl: string;
+  width: number;
+  height: number;
+  mimeType: string;
+  fileName: string;
+  wasDownscaled: boolean;
+  originalWidth: number;
+  originalHeight: number;
+  revoke: () => void;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -642,6 +684,62 @@ export async function validateAndDecodeEditorImage(file: File): Promise<DecodedE
       height: targetH,
       mimeType: loaded.mimeType,
       fileName: file.name,
+    };
+  } finally {
+    loaded.dispose();
+    releaseCanvas(canvas);
+  }
+}
+
+/**
+ * Memory-efficient Object URL decoder for importing images into Photo Editor Studio
+ * without creating redundant multi-megabyte Base64 copies in JS heap memory.
+ * Callers must invoke `result.revoke()` once the image is loaded into the canvas.
+ */
+export async function validateAndDecodeEditorImageBlob(file: File): Promise<DecodedEditorImageBlob> {
+  const validation = await validateFiles([file], [], SINGLE_IMAGE_VALIDATION);
+  if (!validation.valid || validation.accepted.length === 0) {
+    throw new Error(validation.errors[0]?.message ?? `Unsupported or invalid image file "${file.name}".`);
+  }
+
+  const loaded = await loadImageSource(file, file.type);
+  let canvas: HTMLCanvasElement | null = null;
+  try {
+    const originalWidth = loaded.width;
+    const originalHeight = loaded.height;
+    let targetW = originalWidth;
+    let targetH = originalHeight;
+    const maxEdge = Math.min(MAX_SAFE_IMAGE_DIMENSION, 4096);
+    let wasDownscaled = false;
+    if (targetW > maxEdge || targetH > maxEdge) {
+      const scale = Math.min(maxEdge / targetW, maxEdge / targetH);
+      targetW = Math.max(1, Math.round(targetW * scale));
+      targetH = Math.max(1, Math.round(targetH * scale));
+      wasDownscaled = true;
+    }
+
+    const managed = createManagedCanvas(targetW, targetH);
+    canvas = managed.canvas;
+    managed.ctx.drawImage(loaded.drawable, 0, 0, targetW, targetH);
+    const blob = await canvasToBlob(canvas, 'image/png', 1);
+    const objectUrl = URL.createObjectURL(blob);
+    let revoked = false;
+    return {
+      blob,
+      objectUrl,
+      width: targetW,
+      height: targetH,
+      mimeType: loaded.mimeType,
+      fileName: file.name,
+      wasDownscaled,
+      originalWidth,
+      originalHeight,
+      revoke: () => {
+        if (!revoked) {
+          revoked = true;
+          URL.revokeObjectURL(objectUrl);
+        }
+      },
     };
   } finally {
     loaded.dispose();

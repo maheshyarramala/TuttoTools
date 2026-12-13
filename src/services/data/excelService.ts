@@ -337,3 +337,193 @@ export function convertExcelSheetsToOutputs(
     });
   });
 }
+
+export interface SheetDiffCell {
+  row: number;
+  column: number;
+  address: string;
+  leftValue: string;
+  rightValue: string;
+}
+
+export interface SheetComparisonResult {
+  leftName: string;
+  rightName: string;
+  leftRows: number;
+  rightRows: number;
+  comparedCells: number;
+  differenceCount: number;
+  truncated: boolean;
+  differences: SheetDiffCell[];
+}
+
+/**
+ * Compares two tabular sheet matrices cell-by-cell (supports both intra-workbook and cross-workbook sheet diff).
+ */
+export function compareExcelSheets(
+  left: { name: string; rows: string[][] },
+  right: { name: string; rows: string[][] },
+  maxDiffs = 300,
+): SheetComparisonResult {
+  const maxRows = Math.max(left.rows.length, right.rows.length);
+  const maxCols = Math.max(
+    left.rows.reduce((m, r) => Math.max(m, r.length), 0),
+    right.rows.reduce((m, r) => Math.max(m, r.length), 0),
+  );
+  const differences: SheetDiffCell[] = [];
+  let differenceCount = 0;
+
+  for (let r = 0; r < maxRows; r += 1) {
+    const lRow = left.rows[r] ?? [];
+    const rRow = right.rows[r] ?? [];
+    for (let c = 0; c < maxCols; c += 1) {
+      const lv = String(lRow[c] ?? '');
+      const rv = String(rRow[c] ?? '');
+      if (lv !== rv) {
+        differenceCount += 1;
+        if (differences.length < maxDiffs) {
+          differences.push({
+            row: r + 1,
+            column: c + 1,
+            address: `${columnIndexToLetter(c)}${r + 1}`,
+            leftValue: lv,
+            rightValue: rv,
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    leftName: left.name,
+    rightName: right.name,
+    leftRows: left.rows.length,
+    rightRows: right.rows.length,
+    comparedCells: maxRows * maxCols,
+    differenceCount,
+    truncated: differenceCount > differences.length,
+    differences,
+  };
+}
+
+export interface SheetCleanupOptions {
+  removeEmptyRows?: boolean;
+  removeEmptyCols?: boolean;
+  removeDuplicates?: boolean;
+  trimCells?: boolean;
+}
+
+export interface SheetCleanupResult {
+  rows: string[][];
+  removedRows: number;
+  removedCols: number;
+  removedDuplicates: number;
+}
+
+/**
+ * Cleans an Excel worksheet string matrix by removing empty rows, empty columns, and/or duplicate rows.
+ */
+export function cleanExcelSheetMatrix(
+  sourceRows: string[][],
+  options: SheetCleanupOptions,
+): SheetCleanupResult {
+  let working = sourceRows.map((row) =>
+    row.map((cell) => (options.trimCells ? cell.trim() : cell)),
+  );
+  const initialRowCount = working.length;
+  const initialColCount = working.reduce((max, row) => Math.max(max, row.length), 0);
+
+  let removedRows = 0;
+  if (options.removeEmptyRows) {
+    const kept = working.filter((row) => row.some((cell) => cell.trim() !== ''));
+    removedRows = working.length - kept.length;
+    working = kept;
+  }
+
+  let removedDuplicates = 0;
+  if (options.removeDuplicates && working.length > 1) {
+    const [header, ...body] = working;
+    const seen = new Set<string>();
+    const uniqueBody: string[][] = [];
+    for (const row of body) {
+      const key = JSON.stringify(row);
+      if (seen.has(key)) {
+        removedDuplicates += 1;
+      } else {
+        seen.add(key);
+        uniqueBody.push(row);
+      }
+    }
+    working = [header, ...uniqueBody];
+  }
+
+  let removedCols = 0;
+  if (options.removeEmptyCols && initialColCount > 0 && working.length > 0) {
+    const keepColIndices: number[] = [];
+    for (let c = 0; c < initialColCount; c += 1) {
+      const hasData = working.some((row) => (row[c] ?? '').trim() !== '');
+      if (hasData) keepColIndices.push(c);
+    }
+    removedCols = initialColCount - keepColIndices.length;
+    if (keepColIndices.length > 0 && removedCols > 0) {
+      working = working.map((row) => keepColIndices.map((c) => row[c] ?? ''));
+    }
+  }
+
+  return {
+    rows: initialRowCount === 0 ? [] : working,
+    removedRows,
+    removedCols,
+    removedDuplicates,
+  };
+}
+
+function sanitizeExcelSheetName(raw: string, fallback: string): string {
+  const cleaned = raw.replace(/[\\/?*[\]:]/g, '_').trim().slice(0, 31);
+  return cleaned || fallback;
+}
+
+/**
+ * Exports headers + rows into an .xlsx Blob strictly in browser memory (lazy-loads SheetJS).
+ * Note: exports raw cell values only; macros, pivot tables, and rich formatting are not included.
+ */
+export async function exportMatrixToXlsxBlob(
+  headers: string[],
+  rows: string[][],
+  sheetName = 'Sheet1',
+): Promise<Blob> {
+  return exportWorkbookSheetsToXlsxBlob([
+    { name: sheetName, rows: [headers, ...rows] },
+  ]);
+}
+
+/**
+ * Exports one or more named worksheets into a multi-sheet .xlsx Blob in browser memory.
+ */
+export async function exportWorkbookSheetsToXlsxBlob(
+  sheets: Array<{ name: string; rows: string[][] }>,
+): Promise<Blob> {
+  const XLSX = await import('xlsx');
+  const wb = XLSX.utils.book_new();
+  const usedNames = new Set<string>();
+  const targetSheets = sheets.length > 0 ? sheets : [{ name: 'Sheet1', rows: [[]] }];
+
+  targetSheets.forEach((sheet, idx) => {
+    const base = sanitizeExcelSheetName(sheet.name, `Sheet${idx + 1}`);
+    let name = base;
+    let counter = 2;
+    while (usedNames.has(name)) {
+      name = `${base.slice(0, 27)}_${counter}`;
+      counter += 1;
+    }
+    usedNames.add(name);
+    const ws = XLSX.utils.aoa_to_sheet(sheet.rows);
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  });
+
+  const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  return new Blob([out], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+}
+

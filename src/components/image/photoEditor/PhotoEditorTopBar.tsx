@@ -6,6 +6,7 @@ import {
   Grid3X3,
   HardDrive,
   ImagePlus,
+  Keyboard,
   Layers,
   Redo2,
   Save,
@@ -48,6 +49,7 @@ interface PhotoEditorTopBarProps {
   onToggleLocalDrafts: () => void;
   onOpenExportPanel: () => void;
   onRequestClearCanvas: () => void;
+  onOpenShortcuts?: () => void;
   localDraftCount: number;
 }
 
@@ -81,6 +83,7 @@ export const PhotoEditorTopBar: React.FC<PhotoEditorTopBarProps> = ({
   onToggleLocalDrafts,
   onOpenExportPanel,
   onRequestClearCanvas,
+  onOpenShortcuts,
   localDraftCount,
 }) => {
   return (
@@ -296,6 +299,18 @@ export const PhotoEditorTopBar: React.FC<PhotoEditorTopBarProps> = ({
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             {showBeforeAfter ? 'Original' : 'Before / After'}
           </button>
+
+          {onOpenShortcuts && (
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              title="Keyboard shortcuts & touch gestures (?)"
+              aria-label="Keyboard shortcuts"
+              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
 
           <button
             type="button"

@@ -40,6 +40,7 @@ import {
   FileText,
   Film,
   Fingerprint,
+  FolderEdit,
   GitCompare,
   Globe,
   Hash,
@@ -186,6 +187,7 @@ const ICON_MAP: Record<ToolIconName, LucideIcon> = {
   Hourglass,
   Globe,
   CheckSquare,
+  FolderEdit,
 };
 
 interface ToolIconProps {

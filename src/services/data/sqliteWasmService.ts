@@ -8,7 +8,11 @@ export type SqliteQueryResult = Array<{
   totalRows: number;
 }>;
 
-type PendingRequest = { resolve: (value: unknown) => void; reject: (reason: Error) => void };
+type PendingRequest = {
+  resolve: (value: unknown) => void;
+  reject: (reason: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
 export type SqliteSession = {
   worker: Worker;
   tables: string[];
@@ -16,16 +20,33 @@ export type SqliteSession = {
   nextId: number;
 };
 
+export const SQLITE_DEFAULT_MAX_ROWS = 1_000;
+export const SQLITE_HARD_MAX_ROWS = 5_000;
+export const SQLITE_REQUEST_TIMEOUT_MS = 30_000;
+
+export function clampSqliteRowLimit(limit?: number): number {
+  if (!Number.isFinite(limit)) return SQLITE_DEFAULT_MAX_ROWS;
+  return Math.max(1, Math.min(SQLITE_HARD_MAX_ROWS, Math.floor(limit as number)));
+}
+
+export function quoteSqliteIdentifier(name: string): string {
+  return `"${name.replace(/"/g, '""')}"`;
+}
+
 const SQLITE_WORKER_SOURCE = `
 let database = null;
 let SQL = null;
 const base = '${SQLJS_BASE}';
 self.onmessage = async (event) => {
-  const { id, type, buffer, sql } = event.data || {};
+  const { id, type, buffer, sql, maxRows } = event.data || {};
   try {
     if (type === 'open') {
-      importScripts(base + 'sql-wasm.js');
-      SQL = await self.initSqlJs({ locateFile: (file) => base + file });
+      try {
+        importScripts(base + 'sql-wasm.js');
+        SQL = await self.initSqlJs({ locateFile: (file) => base + file });
+      } catch {
+        throw new Error('Could not load the optional SQLite WebAssembly engine (sql.js). Check your internet connection or content-blocker settings and try again.');
+      }
       database = new SQL.Database(new Uint8Array(buffer));
       const found = database.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
       const tables = found[0]?.values.map((row) => String(row[0])) || [];
@@ -34,6 +55,7 @@ self.onmessage = async (event) => {
     }
     if (type === 'query') {
       if (!database) throw new Error('Open a database first.');
+      const rowCap = Math.max(1, Math.min(${SQLITE_HARD_MAX_ROWS}, Number(maxRows) || ${SQLITE_DEFAULT_MAX_ROWS}));
       const statement = database.prepare(sql);
       try {
         const columns = statement.getColumnNames();
@@ -41,13 +63,13 @@ self.onmessage = async (event) => {
         let totalRows = 0;
         while (statement.step()) {
           totalRows += 1;
-          if (rows.length < 1000) {
+          if (rows.length < rowCap) {
             const record = statement.getAsObject();
             rows.push(columns.map((column) => record[column] ?? null));
           }
-          if (totalRows > 1000) break;
+          if (totalRows > rowCap) break;
         }
-        self.postMessage({ id, ok: true, result: [{ columns, rows, truncated: totalRows > 1000, totalRows }] });
+        self.postMessage({ id, ok: true, result: [{ columns, rows, truncated: totalRows > rowCap, totalRows }] });
       } finally {
         statement.free();
       }
@@ -83,12 +105,52 @@ export function validateReadOnlySql(sql: string) {
   return normalized;
 }
 
-function request<T>(session: SqliteSession, type: 'open' | 'query', payload: Record<string, unknown>, transfer: Transferable[] = []): Promise<T> {
+function request<T>(
+  session: SqliteSession,
+  type: 'open' | 'query',
+  payload: Record<string, unknown>,
+  transfer: Transferable[] = [],
+  timeoutMs = SQLITE_REQUEST_TIMEOUT_MS,
+): Promise<T> {
   const id = session.nextId++;
   return new Promise<T>((resolve, reject) => {
-    session.pending.set(id, { resolve: resolve as (value: unknown) => void, reject });
+    const timer = setTimeout(() => {
+      session.pending.delete(id);
+      reject(
+        new Error(
+          type === 'open'
+            ? 'Opening the SQLite database timed out. Check your connection for loading sql.js or try a smaller file.'
+            : 'SQLite query timed out after 30 seconds. Try adding a LIMIT clause or simpler filter.',
+        ),
+      );
+    }, timeoutMs);
+
+    session.pending.set(id, {
+      resolve: (value: unknown) => {
+        clearTimeout(timer);
+        resolve(value as T);
+      },
+      reject: (reason: Error) => {
+        clearTimeout(timer);
+        reject(reason);
+      },
+      timer,
+    });
     session.worker.postMessage({ id, type, ...payload }, transfer);
   });
+}
+
+function rejectAllPending(session: SqliteSession, message: string): void {
+  for (const pending of session.pending.values()) {
+    clearTimeout(pending.timer);
+    pending.reject(new Error(message));
+  }
+  session.pending.clear();
+}
+
+export function closeSqliteSession(session: SqliteSession): void {
+  rejectAllPending(session, 'SQLite session was closed.');
+  session.worker.terminate();
 }
 
 export async function openSqliteReadOnly(file: File): Promise<SqliteSession> {
@@ -96,6 +158,9 @@ export async function openSqliteReadOnly(file: File): Promise<SqliteSession> {
   const buffer = await file.arrayBuffer();
   const header = new TextDecoder().decode(buffer.slice(0, 16));
   if (header !== 'SQLite format 3\u0000') throw new Error('This is not a valid SQLite 3 database file.');
+  if (typeof Worker === 'undefined') {
+    throw new Error('This browser does not support Web Workers required to inspect SQLite files safely.');
+  }
   const workerUrl = URL.createObjectURL(new Blob([SQLITE_WORKER_SOURCE], { type: 'text/javascript' }));
   const worker = new Worker(workerUrl);
   const session: SqliteSession = { worker, tables: [], pending: new Map(), nextId: 1 };
@@ -107,8 +172,10 @@ export async function openSqliteReadOnly(file: File): Promise<SqliteSession> {
     else pending.resolve(event.data.tables ?? event.data.result ?? []);
   };
   worker.onerror = () => {
-    for (const pending of session.pending.values()) pending.reject(new Error('SQLite worker stopped unexpectedly.'));
-    session.pending.clear();
+    rejectAllPending(session, 'SQLite worker stopped unexpectedly.');
+  };
+  worker.onmessageerror = () => {
+    rejectAllPending(session, 'SQLite worker returned an unreadable message.');
   };
   try {
     const tables = await request<string[]>(session, 'open', { buffer }, [buffer]);
@@ -117,12 +184,17 @@ export async function openSqliteReadOnly(file: File): Promise<SqliteSession> {
     return session;
   } catch (error) {
     URL.revokeObjectURL(workerUrl);
-    worker.terminate();
+    closeSqliteSession(session);
     throw error;
   }
 }
 
-export async function runReadOnlySql(session: SqliteSession, sql: string): Promise<SqliteQueryResult> {
+export async function runReadOnlySql(
+  session: SqliteSession,
+  sql: string,
+  options?: { maxRows?: number },
+): Promise<SqliteQueryResult> {
   const normalized = validateReadOnlySql(sql);
-  return request<SqliteQueryResult>(session, 'query', { sql: normalized });
+  const maxRows = clampSqliteRowLimit(options?.maxRows);
+  return request<SqliteQueryResult>(session, 'query', { sql: normalized, maxRows });
 }

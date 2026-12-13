@@ -36,6 +36,31 @@ export default defineConfig(() => {
         '@': projectRoot,
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('react-dom') || id.includes('react-router-dom') || id.includes('/react/')) {
+              return 'react-vendor';
+            }
+            if (id.includes('lucide-react')) {
+              return 'icons-vendor';
+            }
+            if (id.includes('pdf-lib') || id.includes('pdfjs-dist')) {
+              return 'pdf-vendor';
+            }
+            if (id.includes('/xlsx/')) {
+              return 'xlsx-vendor';
+            }
+            if (id.includes('/fabric/')) {
+              return 'fabric-vendor';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

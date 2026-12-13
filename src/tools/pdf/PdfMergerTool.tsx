@@ -6,7 +6,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
 import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
 import { useProcessingLifecycle } from '../../hooks/useProcessingLifecycle';
@@ -16,7 +16,8 @@ import {
   generateOutputFilename,
   readFileAsArrayBuffer,
 } from '../../services/fileService';
-import { getPdfPageCount, mergePdfs } from '../../services/pdf/pdfManipulationService';
+import { inspectPdfSecurity } from '../../services/pdf/pdfCryptoService';
+import { mergePdfs } from '../../services/pdf/pdfManipulationService';
 import { MULTI_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import type { ToolDefinition } from '../../types/tool';
 
@@ -32,10 +33,12 @@ interface PdfPageMeta {
 export default function PdfMergerTool({ tool }: PdfToolProps) {
   const [pageMetaMap, setPageMetaMap] = useState<Record<string, PdfPageMeta>>({});
   const [outputName, setOutputName] = useState('merged-document.pdf');
+  const [insertBlankBetweenFiles, setInsertBlankBetweenFiles] = useState(false);
   const [previewBytes, setPreviewBytes] = useState<Uint8Array | null>(null);
   const [previewPages, setPreviewPages] = useState(0);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const pointerDragRef = useRef<{ pointerId: number; fromIndex: number } | null>(null);
 
   const lifecycle = useProcessingLifecycle({
     validation: MULTI_PDF_VALIDATION,
@@ -47,7 +50,9 @@ export default function PdfMergerTool({ tool }: PdfToolProps) {
         sources.push({ name: files[i].name, bytes: new Uint8Array(buffer) });
       }
 
-      const merged = await mergePdfs(sources, reportProgress, signal);
+      const merged = await mergePdfs(sources, reportProgress, signal, {
+        insertBlankBetweenFiles,
+      });
       setPreviewBytes(merged.bytes);
       setPreviewPages(merged.pageCount);
 
@@ -70,7 +75,7 @@ export default function PdfMergerTool({ tool }: PdfToolProps) {
     },
   });
 
-  // Inspect page counts for newly added PDFs
+  // Inspect page counts & encryption status for newly added PDFs
   useEffect(() => {
     let cancelled = false;
     const missing = lifecycle.files.filter((item) => !(item.id in pageMetaMap));
@@ -80,12 +85,19 @@ export default function PdfMergerTool({ tool }: PdfToolProps) {
       for (const item of missing) {
         try {
           const buffer = await readFileAsArrayBuffer(item.file);
-          const count = await getPdfPageCount(new Uint8Array(buffer));
+          const sec = await inspectPdfSecurity(new Uint8Array(buffer));
           if (!cancelled) {
-            setPageMetaMap((prev) => ({
-              ...prev,
-              [item.id]: { pageCount: count, error: null },
-            }));
+            if (!sec.isValidPdf || sec.isZeroPage || sec.isEncrypted) {
+              setPageMetaMap((prev) => ({
+                ...prev,
+                [item.id]: { pageCount: null, error: sec.guidance },
+              }));
+            } else {
+              setPageMetaMap((prev) => ({
+                ...prev,
+                [item.id]: { pageCount: sec.pageCount, error: null },
+              }));
+            }
           }
         } catch (err) {
           if (!cancelled) {
@@ -132,12 +144,57 @@ export default function PdfMergerTool({ tool }: PdfToolProps) {
     setDragOverIndex(null);
   };
 
+  const handleGripPointerDown = (event: ReactPointerEvent<HTMLButtonElement>, index: number) => {
+    event.preventDefault();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore in non-supporting environments
+    }
+    pointerDragRef.current = { pointerId: event.pointerId, fromIndex: index };
+    setDragIndex(index);
+    setDragOverIndex(index);
+  };
+
+  const handleGripPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const active = pointerDragRef.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    if (typeof document.elementFromPoint !== 'function') return;
+    const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(
+      '[data-merge-queue-index]',
+    );
+    if (!row) return;
+    const idx = Number.parseInt(row.dataset.mergeQueueIndex ?? '', 10);
+    if (!Number.isNaN(idx) && idx >= 0 && idx < lifecycle.files.length) {
+      setDragOverIndex(idx);
+    }
+  };
+
+  const handleGripPointerUp = (event: ReactPointerEvent<HTMLButtonElement>, commit: boolean) => {
+    const active = pointerDragRef.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore in non-supporting environments
+    }
+    if (commit && dragOverIndex !== null && active.fromIndex !== dragOverIndex) {
+      lifecycle.reorderFiles(active.fromIndex, dragOverIndex);
+    }
+    pointerDragRef.current = null;
+    setDragIndex(null);
+    setDragOverIndex(null);
+  };
+
   const handleReset = () => {
     lifecycle.resetWorkspace();
     setPageMetaMap({});
     setPreviewBytes(null);
     setPreviewPages(0);
     setOutputName('merged-document.pdf');
+    setInsertBlankBetweenFiles(false);
   };
 
   const inputPanel = (
@@ -186,20 +243,28 @@ export default function PdfMergerTool({ tool }: PdfToolProps) {
               return (
                 <li
                   key={item.id}
+                  data-merge-queue-index={index}
                   draggable
                   onDragStart={() => handleDragStart(index)}
                   onDragOver={(e) => handleDragOver(e, index)}
                   onDrop={(e) => handleDrop(e, index)}
                   onDragEnd={handleDragEnd}
-                  className={`flex items-center justify-between gap-3 px-4 py-3 transition-colors ${
+                  className={`flex items-center justify-between gap-2 px-3 py-3 transition-colors sm:gap-3 sm:px-4 ${
                     isDragTarget ? 'bg-indigo-50/70 dark:bg-indigo-950/40' : ''
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <GripVertical
-                      className="h-4 w-4 shrink-0 cursor-grab text-slate-400"
-                      aria-hidden="true"
-                    />
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                    <button
+                      type="button"
+                      aria-label={`Drag to reorder ${item.name}`}
+                      onPointerDown={(e) => handleGripPointerDown(e, index)}
+                      onPointerMove={handleGripPointerMove}
+                      onPointerUp={(e) => handleGripPointerUp(e, true)}
+                      onPointerCancel={(e) => handleGripPointerUp(e, false)}
+                      className="inline-flex min-h-11 min-w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    >
+                      <GripVertical className="h-4 w-4" aria-hidden="true" />
+                    </button>
                     <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
                       {index + 1}.
                     </span>
@@ -295,6 +360,19 @@ export default function PdfMergerTool({ tool }: PdfToolProps) {
         />
       </div>
 
+      <label className="flex min-h-11 items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+        <input
+          type="checkbox"
+          checked={insertBlankBetweenFiles}
+          onChange={(e) => setInsertBlankBetweenFiles(e.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-indigo-600"
+        />
+        <span>
+          <strong className="block text-slate-900 dark:text-slate-100">Insert blank separator pages</strong>
+          Adds one blank page between each merged PDF (helpful for double-sided printing).
+        </span>
+      </label>
+
       <dl className="space-y-2 border-t border-slate-200 pt-4 text-xs tabular-nums dark:border-slate-800">
         <div className="flex justify-between">
           <dt className="text-slate-500 dark:text-slate-400">Selected PDFs</dt>
@@ -305,7 +383,10 @@ export default function PdfMergerTool({ tool }: PdfToolProps) {
         <div className="flex justify-between">
           <dt className="text-slate-500 dark:text-slate-400">Resulting pages</dt>
           <dd className="font-semibold text-slate-900 dark:text-slate-100">
-            {totalCombinedPages}
+            {totalCombinedPages +
+              (insertBlankBetweenFiles && lifecycle.files.length > 1
+                ? lifecycle.files.length - 1
+                : 0)}
           </dd>
         </div>
       </dl>
