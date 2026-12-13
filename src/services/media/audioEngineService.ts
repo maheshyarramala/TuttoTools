@@ -94,7 +94,10 @@ export async function decodeAudioFile(file: File): Promise<DecodedAudioData> {
       channelData,
     };
   } catch (err) {
-    if (err instanceof Error && err.message.includes('zero samples')) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('zero samples') || err.message.includes('30-minute browser memory safeguard'))
+    ) {
       throw err;
     }
     throw new Error(
