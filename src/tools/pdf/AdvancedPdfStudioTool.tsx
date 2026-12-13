@@ -897,7 +897,7 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
   const currentPageNotes = stickyNotes.filter((note) => note.pageNumber === safePage);
 
   return (
-    <div className="space-y-5">
+    <div className="toolora-pdf-studio space-y-5">
       <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/70 dark:bg-indigo-950/30">
         <div className="flex items-start gap-3">
           <FileText className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700 dark:text-indigo-300" aria-hidden="true" />
