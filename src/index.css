@@ -350,3 +350,42 @@
     }
   }
 }
+
+
+/* Stage 3: larger, easier-to-hit controls in the three editing studios. */
+@media (max-width: 767px) {
+  .toolora-photo-editor-topbar :where(button, select) {
+    min-height: 2.75rem;
+  }
+
+  .toolora-photo-editor :where([role='tab']) {
+    min-height: 2.75rem;
+  }
+
+  .toolora-photo-editor :where(button:not([data-compact-control])) {
+    min-height: 2.75rem;
+  }
+
+  .toolora-meme-maker :where(button, [role='tab']) {
+    min-height: 2.75rem;
+  }
+
+  .toolora-meme-maker :where(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+    min-height: 2.75rem;
+    font-size: 16px;
+  }
+
+  .toolora-pdf-studio :where(button, [role='button']) {
+    min-height: 2.75rem;
+    touch-action: manipulation;
+  }
+
+  .toolora-pdf-studio :where(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+    min-height: 2.75rem;
+    font-size: 16px;
+  }
+
+  .toolora-pdf-studio :where(canvas) {
+    touch-action: none;
+  }
+}
