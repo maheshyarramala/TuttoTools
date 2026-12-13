@@ -19,7 +19,7 @@ export function DelimiterSelect({
   includeAuto?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <label
         htmlFor={id}
         className="text-xs font-semibold text-slate-700 dark:text-slate-300"
@@ -34,7 +34,7 @@ export function DelimiterSelect({
           if (v === 'tab') onChange('\t');
           else if (v === 'auto' || v === ',' || v === ';' || v === '|') onChange(v);
         }}
-        className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        className="min-h-11 max-w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       >
         {includeAuto && <option value="auto">Auto-detect</option>}
         <option value=",">Comma (,)</option>
@@ -147,7 +147,7 @@ export function CopyTextButton({
       type="button"
       disabled={disabled || !text}
       onClick={() => void handleCopy()}
-      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
     >
       {copied ? (
         <>
