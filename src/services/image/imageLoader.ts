@@ -37,8 +37,16 @@ function loadViaHtmlImage(blob: Blob, mimeType: string): Promise<LoadedImageSour
     const img = new Image();
     img.decoding = 'async';
 
+    let urlRevoked = false;
     const cleanupUrl = () => {
+      if (urlRevoked) return;
+      urlRevoked = true;
       URL.revokeObjectURL(objectUrl);
+    };
+    const releaseImage = () => {
+      img.onload = null;
+      img.onerror = null;
+      img.src = '';
     };
 
     img.onload = () => {
@@ -47,6 +55,7 @@ function loadViaHtmlImage(blob: Blob, mimeType: string): Promise<LoadedImageSour
       const height = img.naturalHeight || img.height;
       const check = validateOutputDimensions(width, height);
       if (!check.valid) {
+        releaseImage();
         reject(new Error(check.error ?? 'Image dimensions are invalid or too large.'));
         return;
       }
@@ -55,14 +64,13 @@ function loadViaHtmlImage(blob: Blob, mimeType: string): Promise<LoadedImageSour
         height,
         mimeType,
         drawable: img,
-        dispose: () => {
-          img.src = '';
-        },
+        dispose: releaseImage,
       });
     };
 
     img.onerror = () => {
       cleanupUrl();
+      releaseImage();
       reject(
         new Error(
           'Unable to decode this image in your browser. The file may be corrupted or in an unsupported format.',
