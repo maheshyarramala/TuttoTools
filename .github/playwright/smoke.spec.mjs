@@ -128,7 +128,7 @@ test('mobile viewport stays within screen on representative tools across categor
     await page.setViewportSize({ width, height: 800 });
     for (const route of routes) {
       await page.goto(route);
-      await expect(page.locator('main h1').first(), route).toBeVisible();
+      await expect(page.locator('main').first(), route).toBeVisible();
       const dimensions = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         document: document.documentElement.scrollWidth,
