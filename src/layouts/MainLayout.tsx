@@ -4,6 +4,7 @@ import { SearchModal } from '../components/search/SearchModal';
 import { ToastContainer } from '../components/ui/ToastContainer';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { MobileBottomNav } from './MobileBottomNav';
 
 export function MainLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -39,6 +40,7 @@ export function MainLayout() {
         <Outlet />
       </main>
 
+      <MobileBottomNav onOpenSearch={() => setSearchOpen(true)} />
       <Footer />
       <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
       <ToastContainer />
