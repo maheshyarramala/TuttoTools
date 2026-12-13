@@ -7,6 +7,7 @@ import { MemeLayersPanel } from '../components/image/memeMaker/MemeLayersPanel';
 import { MemeTemplatesPanel } from '../components/image/memeMaker/MemeTemplatesPanel';
 import { getToolBySlug } from '../registry/toolRegistry';
 import { clearMemeBrandKit, loadMemeBrandKit } from '../services/image/memeStorage';
+import { disposeMemeImageCache } from '../services/image/memeRenderer';
 
 function stubCanvas2d(): void {
   const gradient = { addColorStop: vi.fn() };
@@ -387,3 +388,22 @@ describe('MemeMakerTool UI', () => {
   });
 });
 
+
+describe('Meme Maker image resource cleanup', () => {
+  it('clears decoded image sources and empties the workspace cache', () => {
+    const image = document.createElement('img');
+    image.src = 'data:image/png;base64,AA==';
+    const onLoad = vi.fn();
+    const onError = vi.fn();
+    image.onload = onLoad;
+    image.onerror = onError;
+    const cache = new Map([['large-image', image]]);
+
+    disposeMemeImageCache(cache);
+
+    expect(image.getAttribute('src')).toBeNull();
+    expect(image.onload).toBeNull();
+    expect(image.onerror).toBeNull();
+    expect(cache.size).toBe(0);
+  });
+});
