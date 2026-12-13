@@ -683,10 +683,14 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
     setIsComparingDiff(true);
     setCompareError(null);
     let compareDoc: PDFDocumentProxy | null = null;
+    const cleanupPages: Array<() => void> = [];
+    const canvases: HTMLCanvasElement[] = [];
     try {
       compareDoc = await loadPdfJsDocument(compareBytes);
       const leftPage = await pdfDocument.getPage(activePlanItem.sourcePageNumber);
+      cleanupPages.push(() => leftPage.cleanup());
       const rightPage = await compareDoc.getPage(Math.min(activePlanItem.sourcePageNumber, compareDoc.numPages));
+      cleanupPages.push(() => rightPage.cleanup());
       const leftVp = leftPage.getViewport({ scale: 1 });
       const scale = Math.min(1.2, 640 / Math.max(1, leftVp.width));
       const vpA = leftPage.getViewport({ scale });
@@ -697,6 +701,7 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
       const canvasA = document.createElement('canvas');
       const canvasB = document.createElement('canvas');
       const canvasOut = document.createElement('canvas');
+      canvases.push(canvasA, canvasB, canvasOut);
       canvasA.width = canvasB.width = canvasOut.width = w;
       canvasA.height = canvasB.height = canvasOut.height = h;
       const ctxA = canvasA.getContext('2d');
@@ -714,17 +719,17 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
       const dataA = ctxA.getImageData(0, 0, w, h).data;
       const dataB = ctxB.getImageData(0, 0, w, h).data;
       const diff = computeVisualPixelDiff(dataA, dataB, w, h);
-      const outImg = new ImageData(new Uint8ClampedArray(diff.diffImageData), w, h);
-      ctxOut.putImageData(outImg, 0, 0);
+      ctxOut.putImageData(new ImageData(new Uint8ClampedArray(diff.diffImageData), w, h), 0, 0);
       setVisualDiffUrl(canvasOut.toDataURL('image/png'));
       setVisualDiffPercent(diff.diffPercent);
-
-      leftPage.cleanup();
-      rightPage.cleanup();
-      canvasA.width = canvasB.width = canvasOut.width = 0;
     } catch (error) {
       setCompareError(messageFromError(error));
     } finally {
+      cleanupPages.forEach((cleanup) => cleanup());
+      canvases.forEach((canvas) => {
+        canvas.width = 0;
+        canvas.height = 0;
+      });
       if (compareDoc) await destroyPdfJsDocument(compareDoc);
       setIsComparingDiff(false);
     }
