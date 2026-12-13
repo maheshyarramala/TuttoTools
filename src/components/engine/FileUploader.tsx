@@ -307,7 +307,7 @@ export function FileUploader({
                       disabled={disabled}
                       onClick={() => onRemoveFile(item.id)}
                       aria-label={`Remove ${item.name}`}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
