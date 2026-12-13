@@ -48,6 +48,32 @@ export interface ExcelCsvExportOptions {
 export const EXCEL_MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB safety cap
 const MAX_EXCEL_ROWS = 50000;
 const MAX_EXCEL_COLS = 500;
+export const EXCEL_MAX_PREVIEW_CELLS = 1_000_000;
+export const EXCEL_MAX_PREVIEW_SHEETS = 20;
+
+export interface ExcelPreviewBounds {
+  rows: number;
+  columns: number;
+  retainedCells: number;
+  truncatedRows: number;
+  truncatedCols: number;
+}
+
+/** Calculates a safe worksheet preview within the remaining shared workbook cell budget. */
+export function getExcelPreviewBounds(totalRows: number, totalCols: number, remainingCells: number): ExcelPreviewBounds {
+  const rowsInSheet = Math.max(0, Math.floor(totalRows));
+  const columnsInSheet = Math.max(0, Math.floor(totalCols));
+  const budget = Math.max(0, Math.floor(remainingCells));
+  const columns = Math.min(columnsInSheet, MAX_EXCEL_COLS, budget);
+  const rows = columns > 0 ? Math.min(rowsInSheet, MAX_EXCEL_ROWS, Math.floor(budget / columns)) : 0;
+  return {
+    rows,
+    columns,
+    retainedCells: rows * columns,
+    truncatedRows: Math.max(0, rowsInSheet - rows),
+    truncatedCols: Math.max(0, columnsInSheet - columns),
+  };
+}
 
 export const EXCEL_FILE_VALIDATION_RULES: FileValidationRule = {
   allowedExtensions: ['.xlsx', '.xls'],
@@ -113,8 +139,13 @@ export async function parseExcelWorkbook(file: File): Promise<ParsedExcelWorkboo
   const warnings: string[] = [
     'Excel macros (VBA), embedded charts, pivot tables, images, and conditional styling are not executed or rendered.',
   ];
+  const selectedSheetNames = sheetNames.slice(0, EXCEL_MAX_PREVIEW_SHEETS);
+  if (sheetNames.length > EXCEL_MAX_PREVIEW_SHEETS) {
+    warnings.push(`Only the first ${EXCEL_MAX_PREVIEW_SHEETS} worksheets are previewed to protect browser memory.`);
+  }
+  let remainingCells = EXCEL_MAX_PREVIEW_CELLS;
 
-  const sheets: ExcelSheetData[] = sheetNames.map((sheetName) => {
+  const sheets: ExcelSheetData[] = selectedSheetNames.map((sheetName) => {
     const ws = workbook.Sheets[sheetName];
     if (!ws || !ws['!ref']) {
       return {
@@ -133,10 +164,9 @@ export async function parseExcelWorkbook(file: File): Promise<ParsedExcelWorkboo
     const totalRows = Math.max(0, range.e.r - range.s.r + 1);
     const totalCols = Math.max(0, range.e.c - range.s.c + 1);
 
-    const cappedRows = Math.min(totalRows, MAX_EXCEL_ROWS);
-    const cappedCols = Math.min(totalCols, MAX_EXCEL_COLS);
-    const truncatedRows = Math.max(0, totalRows - cappedRows);
-    const truncatedCols = Math.max(0, totalCols - cappedCols);
+    const bounds = getExcelPreviewBounds(totalRows, totalCols, remainingCells);
+    const { rows: cappedRows, columns: cappedCols, truncatedRows, truncatedCols } = bounds;
+    remainingCells -= bounds.retainedCells;
 
     if (truncatedRows > 0) {
       warnings.push(
@@ -145,8 +175,11 @@ export async function parseExcelWorkbook(file: File): Promise<ParsedExcelWorkboo
     }
     if (truncatedCols > 0) {
       warnings.push(
-        `Worksheet "${sheetName}" exceeded ${MAX_EXCEL_COLS} columns; showing the first ${MAX_EXCEL_COLS} columns.`,
+        `Worksheet "${sheetName}" exceeded the ${MAX_EXCEL_COLS}-column limit or remaining workbook preview budget; showing ${cappedCols} columns.`,
       );
+    }
+    if (remainingCells === 0 && (totalRows > cappedRows || totalCols > cappedCols)) {
+      warnings.push(`Workbook preview reached its ${EXCEL_MAX_PREVIEW_CELLS.toLocaleString()}-cell memory limit.`);
     }
 
     const headers = Array.from({ length: cappedCols }, (_, idx) =>

@@ -13,6 +13,7 @@ import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import {
   createCsvBlob,
   CSV_FILE_VALIDATION_RULES,
+  CSV_MAX_FILE_SIZE_BYTES,
   parseCsvText,
   SAMPLE_CSV_ORDERS_A,
   SAMPLE_CSV_ORDERS_B,
@@ -45,6 +46,7 @@ export default function CsvMergerTool({ tool }: { tool: ToolDefinition }) {
     const result = await validateFiles(list, files, {
       ...CSV_FILE_VALIDATION_RULES,
       maxFiles: 25,
+      maxTotalSizeBytes: CSV_MAX_FILE_SIZE_BYTES * 2,
     });
 
     if (result.errors.length > 0) {
@@ -141,7 +143,7 @@ export default function CsvMergerTool({ tool }: { tool: ToolDefinition }) {
             <FileUploader
               files={files}
               multiple
-              validationRules={{ ...CSV_FILE_VALIDATION_RULES, maxFiles: 25 }}
+              validationRules={{ ...CSV_FILE_VALIDATION_RULES, maxFiles: 25, maxTotalSizeBytes: CSV_MAX_FILE_SIZE_BYTES * 2 }}
               validationErrors={validationErrors}
               onFilesSelected={handleFilesSelected}
               onRemoveFile={handleRemoveDataset}
