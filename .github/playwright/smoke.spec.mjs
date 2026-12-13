@@ -165,3 +165,22 @@ test('mobile bottom navigation does not cover the final page content', async ({ 
     expect(documentWidth).toBeLessThanOrEqual(width + 1);
   }
 });
+
+test('heavy tool code is downloaded only when its tool page is opened', async ({ page }) => {
+  const requestedUrls = [];
+  page.on('request', (request) => requestedUrls.push(request.url()));
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('All Your Everyday Tools');
+
+  const heavyToolChunk = /AdvancedPdfStudioTool|PhotoEditorStudioTool|AdvancedDataStudioTool/i;
+  expect(
+    requestedUrls.some((url) => heavyToolChunk.test(url)),
+    'The homepage should not download advanced PDF, image, or data studio code',
+  ).toBeFalsy();
+
+  await page.goto('/tools/advanced-pdf-studio');
+  await expect(page.getByText(/Advanced PDF Studio/i).first()).toBeVisible();
+
+  await expect.poll(() => requestedUrls.some((url) => /AdvancedPdfStudioTool/i.test(url))).toBeTruthy();
+});
