@@ -4,6 +4,8 @@ import { protectPdfWithPassword } from '../services/pdf/pdfCryptoService';
 import { SINGLE_PDF_VALIDATION } from '../services/pdf/pdfValidationPreset';
 import {
   exportPdfStudioDocument,
+  getPdfVisualDiffScale,
+  PDF_VISUAL_DIFF_MAX_PIXELS,
   extractPdfText,
   inspectPdfStudioFormFields,
   parsePdfPageSelection,
@@ -35,6 +37,26 @@ async function createStudioPdf(): Promise<Uint8Array> {
   document.setTitle('Studio source');
   return document.save({ useObjectStreams: false });
 }
+
+describe('PDF visual comparison memory bounds', () => {
+  it('scales wide pages to the configured width cap', () => {
+    const scale = getPdfVisualDiffScale(2400, 1600);
+    expect(scale).toBeCloseTo(640 / 2400, 6);
+    expect(2400 * scale).toBeLessThanOrEqual(640);
+  });
+
+  it('scales extremely tall pages to stay within the pixel budget', () => {
+    const width = 1000;
+    const height = 10000;
+    const scale = getPdfVisualDiffScale(width, height);
+    expect(width * height * scale * scale).toBeLessThanOrEqual(PDF_VISUAL_DIFF_MAX_PIXELS);
+  });
+
+  it('rejects invalid page dimensions before canvas allocation', () => {
+    expect(() => getPdfVisualDiffScale(0, 100)).toThrow(/positive finite/i);
+    expect(() => getPdfVisualDiffScale(100, Number.POSITIVE_INFINITY)).toThrow(/positive finite/i);
+  });
+});
 
 describe('Advanced PDF Studio services', () => {
   it('parses page numbers and inclusive ranges, preserving order and removing duplicates', () => {

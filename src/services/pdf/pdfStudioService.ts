@@ -106,6 +106,30 @@ export interface PdfOcrDetailedResult {
   averageConfidence: number;
 }
 
+export const PDF_VISUAL_DIFF_MAX_PIXELS = 4_000_000;
+
+/**
+ * Keeps visual comparison canvases and pixel buffers within a predictable memory budget.
+ */
+export function getPdfVisualDiffScale(
+  width: number,
+  height: number,
+  maxPixels = PDF_VISUAL_DIFF_MAX_PIXELS,
+  maxWidth = 640,
+  maxScale = 1.2,
+): number {
+  if (
+    !Number.isFinite(width) || !Number.isFinite(height) ||
+    width <= 0 || height <= 0 ||
+    !Number.isFinite(maxPixels) || maxPixels <= 0 ||
+    !Number.isFinite(maxWidth) || maxWidth <= 0 ||
+    !Number.isFinite(maxScale) || maxScale <= 0
+  ) {
+    throw new Error('PDF comparison page dimensions must be positive finite numbers.');
+  }
+  return Math.min(maxScale, maxWidth / width, Math.sqrt(maxPixels / (width * height)));
+}
+
 export interface PdfVisualDiffResult {
   changedPixels: number;
   totalPixels: number;

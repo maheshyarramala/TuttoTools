@@ -48,6 +48,7 @@ import {
   computeVisualPixelDiff,
   createSearchablePdfFromOcr,
   exportPdfStudioDocument,
+  getPdfVisualDiffScale,
   extractPdfStudioPageRange,
   parsePdfPageSelection,
   extractPdfText,
@@ -691,8 +692,12 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
       cleanupPages.push(() => leftPage.cleanup());
       const rightPage = await compareDoc.getPage(Math.min(activePlanItem.sourcePageNumber, compareDoc.numPages));
       cleanupPages.push(() => rightPage.cleanup());
-      const leftVp = leftPage.getViewport({ scale: 1 });
-      const scale = Math.min(1.2, 640 / Math.max(1, leftVp.width));
+      const leftBase = leftPage.getViewport({ scale: 1 });
+      const rightBase = rightPage.getViewport({ scale: 1 });
+      const scale = getPdfVisualDiffScale(
+        Math.max(leftBase.width, rightBase.width),
+        Math.max(leftBase.height, rightBase.height),
+      );
       const vpA = leftPage.getViewport({ scale });
       const vpB = rightPage.getViewport({ scale });
       const w = Math.max(Math.ceil(vpA.width), Math.ceil(vpB.width));
