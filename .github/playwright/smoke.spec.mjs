@@ -49,7 +49,7 @@ test('mobile navigation remains usable on narrow phone viewports', async ({ page
     expect(documentWidth, `Unexpected horizontal overflow at ${width}px viewport`).toBeLessThanOrEqual(viewportWidth + 1);
 
     await searchButton.click();
-    await expect(page.getByRole('dialog', { name: 'Global tool search' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Search Toolora' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Global tool search' })).toHaveCount(0);
   }

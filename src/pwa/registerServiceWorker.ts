@@ -1,6 +1,7 @@
 export const SW_UPDATE_EVENT = 'toolora:sw-update-available';
 
 let waitingWorker: ServiceWorker | null = null;
+let reloadAfterControllerChange = false;
 let reloadingForUpdate = false;
 
 function notifyUpdateAvailable(worker: ServiceWorker) {
@@ -10,6 +11,10 @@ function notifyUpdateAvailable(worker: ServiceWorker) {
 
 export function applyServiceWorkerUpdate(): boolean {
   if (!waitingWorker) return false;
+  // Reload only after the user explicitly chooses to apply an available update.
+  // The first service-worker installation also fires controllerchange, but
+  // must not interrupt the initial page load or automated browser checks.
+  reloadAfterControllerChange = true;
   waitingWorker.postMessage({ type: 'SKIP_WAITING' });
   return true;
 }
@@ -41,7 +46,7 @@ export function registerServiceWorker() {
       });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloadingForUpdate) return;
+      if (!reloadAfterControllerChange || reloadingForUpdate) return;
       reloadingForUpdate = true;
       window.location.reload();
     });
