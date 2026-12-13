@@ -101,7 +101,7 @@ export function ToolWorkspace({
   const isProcessing = status === 'processing' || status === 'validating';
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="toolora-tool-workspace mx-auto w-full max-w-6xl min-w-0 px-3 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       <Breadcrumbs
         items={[
           { label: 'Home', to: '/' },
@@ -112,21 +112,21 @@ export function ToolWorkspace({
       />
 
       {/* Tool Heading & Honest Metadata */}
-      <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-7 sm:flex-row sm:items-start dark:border-slate-800">
-        <div className="flex items-start gap-4">
+      <header className="flex min-w-0 flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:gap-4 sm:pb-7 md:flex-row md:items-start dark:border-slate-800">
+        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${category.accentClass}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${category.accentClass}`}
           >
             <ToolIcon name={tool.iconName} className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+            <h1 className="font-display break-words text-xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
               {tool.name}
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
               {tool.description}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
               <span>{category.name}</span>
               <span aria-hidden="true">·</span>
               <span
@@ -153,7 +153,7 @@ export function ToolWorkspace({
         <button
           type="button"
           onClick={handleCopyLink}
-          className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 self-stretch rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 sm:w-auto sm:self-start whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
           Copy tool link
@@ -161,17 +161,17 @@ export function ToolWorkspace({
       </header>
 
       {/* Main Tool Workspace */}
-      <section aria-label="Tool workspace" className="mt-8 space-y-6">
+      <section aria-label="Tool workspace" className="mt-5 min-w-0 space-y-5 sm:mt-8 sm:space-y-6">
         {workspaceOverride ? (
           workspaceOverride
         ) : (
           <>
             <div className={`grid grid-cols-1 gap-6 ${configPanel ? 'lg:grid-cols-12' : ''}`}>
-              <div className={configPanel ? 'lg:col-span-8' : ''}>{children ?? inputPanel}</div>
+              <div className={configPanel ? 'min-w-0 lg:col-span-8' : 'min-w-0'}>{children ?? inputPanel}</div>
               {configPanel && (
                 <aside
                   aria-label="Tool options"
-                  className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900/70"
+                  className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900/70"
                 >
                   {configPanel}
                 </aside>
@@ -180,14 +180,14 @@ export function ToolWorkspace({
 
             {/* Processing Controls */}
             {(onPrimaryAction || (onReset && !hideResetButton)) && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
-                <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col items-stretch justify-between gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:pt-5 dark:border-slate-800">
+                <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                   {onPrimaryAction && (
                     <button
                       type="button"
                       disabled={primaryActionDisabled || isProcessing}
                       onClick={onPrimaryAction}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-indigo-700 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
                     >
                       <Play className="h-4 w-4" aria-hidden="true" />
                       {isProcessing ? 'Processing...' : primaryActionLabel}
@@ -199,7 +199,7 @@ export function ToolWorkspace({
                       type="button"
                       disabled={isProcessing}
                       onClick={onReset}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 sm:w-auto whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
                       Reset Workspace
@@ -233,7 +233,7 @@ export function ToolWorkspace({
       {tool.engine?.externalProcessingDisclosure && (
         <section
           aria-label="External processing disclosure"
-          className="mt-6 flex items-start gap-3.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 dark:border-indigo-900/60 dark:bg-indigo-950/30"
+          className="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 sm:mt-6 sm:gap-3.5 sm:p-5 dark:border-indigo-900/60 dark:bg-indigo-950/30"
         >
           <AlertTriangle
             className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700 dark:text-indigo-400"
@@ -254,7 +254,7 @@ export function ToolWorkspace({
       {tool.limitationsNote && (
         <section
           aria-label="Important scope and limitations"
-          className="mt-6 flex items-start gap-3.5 rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900/60 dark:bg-amber-950/30"
+          className="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 sm:mt-6 sm:gap-3.5 sm:p-5 dark:border-amber-900/60 dark:bg-amber-950/30"
         >
           <AlertTriangle
             className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400"
@@ -274,7 +274,7 @@ export function ToolWorkspace({
       {showDetailsSections && (
         <>
           {/* Instructions + Privacy Grid */}
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="mt-8 grid min-w-0 grid-cols-1 gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-12">
             <section className="lg:col-span-7">
               <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
                 {tool.status === 'available' ? 'How to Use' : 'Planned Workflow'}
@@ -291,7 +291,7 @@ export function ToolWorkspace({
               </ol>
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900/70">
+            <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900/70">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck
                   className="h-5 w-5 text-emerald-600 dark:text-emerald-400"
@@ -319,7 +319,7 @@ export function ToolWorkspace({
 
           {/* Tool FAQs */}
           {tool.faqs.length > 0 && (
-            <section className="mt-12 border-t border-slate-200 pt-10 dark:border-slate-800">
+            <section className="mt-9 border-t border-slate-200 pt-7 sm:mt-12 sm:pt-10 dark:border-slate-800">
               <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
                 Frequently Asked Questions about {tool.name}
               </h2>
@@ -352,7 +352,7 @@ export function ToolWorkspace({
                   View all →
                 </Link>
               </div>
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
                 {relatedTools.map((related) => (
                   <ToolCard key={related.id} tool={related} showCategory={false} />
                 ))}
