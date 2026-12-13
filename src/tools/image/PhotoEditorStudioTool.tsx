@@ -37,7 +37,7 @@ import {
   type StudioViewMode,
 } from '../../components/image/photoEditor/types';
 import { downloadBlob, formatFileSize, readFileAsText } from '../../services/fileService';
-import { createManagedCanvas, releaseCanvas } from '../../services/image/imageCanvas';
+import { createManagedCanvas, releaseCanvas, releaseCanvasCollection } from '../../services/image/imageCanvas';
 import {
   DEFAULT_IMAGE_FILTERS,
   PHOTO_EFFECT_PRESETS,
@@ -108,6 +108,7 @@ const PREVIEW_MAX_EDGE = 1100;
 
 const layerMetaStore = new WeakMap<FabricObject, LayerMetaRecord>();
 const originalImageStore = new WeakMap<FabricImage, HTMLCanvasElement>();
+const retainedOriginalCanvases = new Set<HTMLCanvasElement>();
 let layerIdCounter = 1;
 
 function nextLayerId(): string {
@@ -185,6 +186,7 @@ function captureOriginalSource(img: FabricImage): HTMLCanvasElement | null {
     const { canvas, ctx } = createManagedCanvas(w, h);
     ctx.drawImage(element as CanvasImageSource, 0, 0, w, h);
     originalImageStore.set(img, canvas);
+    retainedOriginalCanvases.add(canvas);
     return canvas;
   } catch {
     return null;
@@ -798,6 +800,7 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
       }
       releaseCanvas(maskCanvasRef.current);
       maskCanvasRef.current = null;
+      releaseCanvasCollection(retainedOriginalCanvases);
       canvas.off();
       void canvas.dispose();
       fabricCanvasRef.current = null;
@@ -1489,7 +1492,9 @@ const PhotoEditorStudioTool: React.FC<PhotoEditorStudioToolProps> = ({ tool }) =
         ctx.putImageData(imgData, 0, 0);
       }
       releaseCanvas(original);
+      retainedOriginalCanvases.delete(original);
       originalImageStore.set(activeObject, baked);
+      retainedOriginalCanvases.add(baked);
       delete meta.mask;
       setShowMaskOverlay(false);
       syncLayers();
