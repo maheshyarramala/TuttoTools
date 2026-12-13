@@ -103,3 +103,41 @@ test('mobile file upload and PDF queue controls meet touch target size', async (
   expect((await removeButton.boundingBox())?.width).toBeGreaterThanOrEqual(44);
 });
 
+test('mobile viewport stays within screen on representative tools across categories', async ({ page }) => {
+  const routes = [
+    '/tools/pdf-splitter',
+    '/tools/image-compressor',
+    '/tools/image-resizer',
+    '/tools/json-formatter',
+    '/tools/csv-viewer-editor',
+    '/tools/invoice-generator',
+    '/tools/loan-emi-calculator',
+    '/tools/word-counter',
+    '/tools/qr-code-generator',
+    '/tools/audio-trimmer',
+    '/tools/video-trimmer',
+    '/tools/password-generator',
+    '/tools/advanced-pdf-studio',
+    '/tools/photo-editor-studio',
+    '/tools/advanced-data-studio',
+    '/tools/meme-maker',
+    '/tools/passport-photo-maker',
+  ];
+
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const route of routes) {
+      await page.goto(route);
+      await expect(page.locator('main h1').first(), route).toBeVisible();
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+      }));
+      expect(
+        dimensions.document,
+        `Horizontal overflow at ${width}px on ${route}: ${JSON.stringify(dimensions)}`,
+      ).toBeLessThanOrEqual(dimensions.viewport + 1);
+    }
+  }
+});
+
