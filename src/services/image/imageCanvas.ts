@@ -120,3 +120,9 @@ export function yieldToMainThread(): Promise<void> {
     window.setTimeout(resolve, 0);
   });
 }
+
+/** Releases every retained working canvas and empties its ownership set. */
+export function releaseCanvasCollection(canvases: Set<HTMLCanvasElement>): void {
+  for (const canvas of canvases) releaseCanvas(canvas);
+  canvases.clear();
+}
