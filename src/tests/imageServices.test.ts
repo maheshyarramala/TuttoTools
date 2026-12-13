@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { detectMimeFromSignature } from '../services/fileService';
 import { removeBackgroundLocally } from '../services/image/imageBackgroundRemoval';
 import { decodeBase64ToImage, encodeImageFileToBase64 } from '../services/image/imageBase64';
-import { releaseCanvas } from '../services/image/imageCanvas';
+import { releaseCanvas, releaseCanvasCollection } from '../services/image/imageCanvas';
 import { loadImageSource } from '../services/image/imageLoader';
 import {
   extractDominantColorsFromPixels,
@@ -576,4 +576,23 @@ describe('Phase 4 Image Processing Engine', () => {
     expect(canvas.width).toBe(0);
     expect(canvas.height).toBe(0);
   });
+
+  it('releases all retained editor canvases and clears their ownership set', () => {
+    const first = document.createElement('canvas');
+    const second = document.createElement('canvas');
+    first.width = 1200;
+    first.height = 900;
+    second.width = 2400;
+    second.height = 1600;
+    const retained = new Set([first, second]);
+
+    releaseCanvasCollection(retained);
+
+    expect(first.width).toBe(0);
+    expect(first.height).toBe(0);
+    expect(second.width).toBe(0);
+    expect(second.height).toBe(0);
+    expect(retained.size).toBe(0);
+  });
+
 });
