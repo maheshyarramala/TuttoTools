@@ -300,3 +300,53 @@
     font-size: 0.6rem;
   }
 }
+
+
+/* Shared responsive ergonomics for every standard tool workspace. */
+@layer components {
+  .toolora-tool-workspace {
+    min-width: 0;
+  }
+
+  .toolora-tool-workspace :where(*, *::before, *::after) {
+    min-width: 0;
+  }
+
+  .toolora-tool-workspace :where(pre, .overflow-x-auto, [data-mobile-scroll]) {
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .toolora-tool-workspace :where(pre) {
+    overflow-x: auto;
+  }
+
+  .toolora-tool-workspace :where(img, video, iframe) {
+    max-width: 100%;
+  }
+
+  @media (max-width: 767px) {
+    .toolora-tool-workspace :where(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+      max-width: 100%;
+      min-height: 2.75rem;
+      font-size: 16px;
+    }
+
+    .toolora-tool-workspace :where(button, [role='button']) {
+      touch-action: manipulation;
+    }
+
+    .toolora-tool-workspace :where(button:not([data-compact-control])) {
+      min-height: 2.75rem;
+    }
+
+    .toolora-tool-workspace :where(table) {
+      max-width: 100%;
+    }
+
+    .toolora-tool-workspace :where(th, td) {
+      overflow-wrap: anywhere;
+    }
+  }
+}
