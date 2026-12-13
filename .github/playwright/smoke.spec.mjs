@@ -28,3 +28,57 @@ test('homepage has no critical WCAG 2.1 accessibility violations', async ({ page
   const critical = results.violations.filter((violation) => violation.impact === 'critical');
   expect(critical, critical.map((item) => `${item.id}: ${item.help}`).join('\n')).toEqual([]);
 });
+
+test('mobile navigation remains usable on narrow phone viewports', async ({ page }) => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto('/');
+    const quickNav = page.getByRole('navigation', { name: 'Quick navigation' });
+    await expect(quickNav).toBeVisible();
+    for (const label of ['Home', 'Tools', 'Categories', 'Recent']) {
+      await expect(quickNav.getByRole('link', { name: label })).toBeVisible();
+    }
+
+    const searchButton = quickNav.getByRole('button', { name: 'Search tools' });
+    await expect(searchButton).toBeVisible();
+    const searchBounds = await searchButton.boundingBox();
+    expect(searchBounds?.height).toBeGreaterThanOrEqual(44);
+
+    const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    const viewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(documentWidth, `Unexpected horizontal overflow at ${width}px viewport`).toBeLessThanOrEqual(viewportWidth + 1);
+
+    await searchButton.click();
+    await expect(page.getByRole('dialog', { name: 'Global tool search' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Global tool search' })).toHaveCount(0);
+  }
+});
+
+test('mobile tool workspace avoids page-level horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const route of ['/tools/pdf-merger', '/tools/document-studio', '/tools/csv-viewer-editor']) {
+    await page.goto(route);
+    await expect(page.locator('main h1').first()).toBeVisible();
+    const widths = await page.evaluate(() => ({
+      document: document.documentElement.scrollWidth,
+      viewport: document.documentElement.clientWidth,
+    }));
+    expect(widths.document, `Horizontal overflow on ${route}`).toBeLessThanOrEqual(widths.viewport + 1);
+  }
+});
+
+test('production PWA manifest and service worker are available', async ({ page, request }) => {
+  const manifestResponse = await request.get('/manifest.webmanifest');
+  expect(manifestResponse.ok()).toBeTruthy();
+  const manifest = await manifestResponse.json();
+  expect(manifest.name).toContain('Toolora');
+  expect(manifest.display).toBe('standalone');
+  expect(manifest.icons.length).toBeGreaterThan(0);
+
+  const workerResponse = await request.get('/sw.js');
+  expect(workerResponse.ok()).toBeTruthy();
+  expect(await workerResponse.text()).toContain('addEventListener(\'fetch\'');
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => 'serviceWorker' in navigator)).toBeTruthy();
+});
