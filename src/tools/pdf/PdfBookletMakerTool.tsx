@@ -16,7 +16,7 @@ export default function PdfBookletMakerTool({ tool }: { tool: ToolDefinition }) 
       if (signal.aborted) throw new DOMException('Operation cancelled.', 'AbortError');
       reportProgress({ percent: 10, message: 'Reading source PDF…' });
       const bytes = new Uint8Array(await readFileAsArrayBuffer(files[0].file));
-      const result = await createPdfBooklet(bytes, { paper });
+      const result = await createPdfBooklet(bytes, { paper, signal });
       if (signal.aborted) throw new DOMException('Operation cancelled.', 'AbortError');
       reportProgress({ percent: 90, message: 'Preparing imposed booklet PDF…' });
       setSummary(result.sourcePages + ' source pages arranged into ' + result.outputSheets + ' duplex sheets. ' + (result.paddedPages - result.sourcePages) + ' blank page(s) added to complete the final sheet.');

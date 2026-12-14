@@ -6,6 +6,7 @@ export interface PdfBookletOptions {
   paper?: PdfBookletPaper;
   marginPt?: number;
   gapPt?: number;
+  signal?: AbortSignal;
 }
 
 /**
@@ -16,6 +17,7 @@ export async function createPdfBooklet(
   sourceBytes: Uint8Array,
   options: PdfBookletOptions = {},
 ): Promise<{ bytes: Uint8Array; sourcePages: number; outputSheets: number; paddedPages: number }> {
+  if (options.signal?.aborted) throw new DOMException('Operation cancelled.', 'AbortError');
   if (sourceBytes.byteLength === 0) throw new Error('The selected PDF is empty.');
   const source = await PDFDocument.load(sourceBytes, { updateMetadata: false });
   const sourcePages = source.getPageCount();
@@ -31,6 +33,7 @@ export async function createPdfBooklet(
   const paddedPages = Math.ceil(sourcePages / 4) * 4;
   const output = await PDFDocument.create();
   const embedded = await output.embedPdf(sourceBytes, Array.from({ length: sourcePages }, (_, index) => index));
+  if (options.signal?.aborted) throw new DOMException('Operation cancelled.', 'AbortError');
 
   const drawSlot = (page: ReturnType<PDFDocument['addPage']>, sourcePageNumber: number, x: number) => {
     if (sourcePageNumber < 1 || sourcePageNumber > sourcePages) return;
@@ -48,6 +51,7 @@ export async function createPdfBooklet(
 
   const outputSheets = paddedPages / 4;
   for (let sheet = 0; sheet < outputSheets; sheet += 1) {
+    if (options.signal?.aborted) throw new DOMException('Operation cancelled.', 'AbortError');
     const front = output.addPage([pageWidth, pageHeight]);
     drawSlot(front, paddedPages - sheet * 2, margin);
     drawSlot(front, sheet * 2 + 1, margin + slotWidth + gap);
@@ -57,6 +61,7 @@ export async function createPdfBooklet(
     drawSlot(back, paddedPages - sheet * 2 - 1, margin + slotWidth + gap);
   }
 
+  if (options.signal?.aborted) throw new DOMException('Operation cancelled.', 'AbortError');
   const bytes = await output.save({ useObjectStreams: true, objectsPerTick: 100 });
   return { bytes, sourcePages, outputSheets, paddedPages };
 }
