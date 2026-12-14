@@ -2,22 +2,13 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
-import { TOTAL_CATEGORIES_COUNT, TOTAL_TOOLS_COUNT } from '../registry/toolRegistry';
+import { TOTAL_CATEGORIES_COUNT, TOTAL_TOOLS_COUNT, getToolsByCategory } from '../registry/toolRegistry';
+import { CATEGORIES } from '../categories/categories';
 import {
   buildBreadcrumbListSchema,
   buildOrganizationSchema,
   resolveSiteOrigin,
 } from '../services/seo/structuredData';
-
-const ROADMAP_PHASES = [
-  { phase: 'Phase 1–2', title: 'Platform Foundation & Tool Engine', status: 'Completed', detail: 'Branding, design system, light/dark themes, search, routing, SEO, binary file validation, ZIP downloads, Blob URL cleanup, and Web Worker pipeline.' },
-  { phase: 'Phase 3–4', title: 'PDF & Image Suites', status: 'Completed', detail: 'Browser-local PDF manipulation (pdf-lib, PDF.js, JSZip) and canvas/WASM image processing including compression, resizing, cropping, conversion, filters, EXIF, and local background removal.' },
-  { phase: 'Phase 5–6', title: 'Developer & Data Suites', status: 'Completed', detail: '15 developer utilities (JSON, XML, HTML, CSS, JS, SQL, Worker-safe Regex, JWT, YAML, Markdown, Diff) and CSV/Excel spreadsheet tools with formula-injection protection.' },
-  { phase: 'Phase 7–9', title: 'Business, Calculators, Text, Design, QR, Media & Security', status: 'Completed', detail: 'Commercial document & PDF generators, decimal-safe financial calculators, Unicode text tools, WCAG design generators, QR/Barcode tools, Web Audio/Canvas media utilities, and Web Crypto security tools.' },
-  { phase: 'Phase 10–12', title: 'Advanced PDF, Photo Editor & Media Studios', status: 'Completed', detail: 'Browser-local OCR, PDF annotations/redaction/comparison, layered Photo Editor Studio, and worker-based Media Studio for audio/video conversion, trimming, merging, and GIF export.' },
-  { phase: 'Phase 13–17', title: 'Document, Data & SEO Studios', status: 'Completed', detail: 'Document Studio with Markdown, DOCX & PDF export, Advanced Data Studio (profiling, pivots, SQLite, JSON/XML trees), Website SEO Studio, and PDF Redaction Studio.' },
-  { phase: 'Phase 18', title: 'Pro Photo Editor, Meme Maker & Office Converters', status: 'Completed', detail: 'Upgraded Photo Editor with masks & batch processing, Telugu + English Photo & Video Meme Maker, plus Excel-to-Word, Excel/CSV-to-JSON/HTML, Word/Images-to-PDF, and PDF-to-Word/Text converters.' },
-];
 
 export function AboutPage() {
   return (
@@ -139,27 +130,51 @@ export function AboutPage() {
 
       <section className="mt-12 border-t border-slate-200 pt-10 dark:border-slate-800">
         <h2 className="font-display text-2xl font-bold text-slate-950 dark:text-white">
-          Phased Development Roadmap
+          Features & Tools
         </h2>
-        <div className="mt-6 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-          {ROADMAP_PHASES.map((item) => (
-            <div
-              key={item.phase}
-              className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  <span className="font-mono text-blue-700 dark:text-blue-400">{item.phase}</span>
-                  <span className="mx-2 text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
-                  {item.title}
+        <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          Explore {TOTAL_TOOLS_COUNT} practical tools across {TOTAL_CATEGORIES_COUNT} categories.
+          Choose a category below to see the tools available in TuttoTools.
+        </p>
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {CATEGORIES.map((category) => {
+            const categoryTools = getToolsByCategory(category.id);
+            return (
+              <div
+                key={category.id}
+                className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0D172E]/70"
+              >
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  {category.name}
+                  <span className="ml-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {categoryTools.length} tools
+                  </span>
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {category.description}
                 </p>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{item.detail}</p>
+                <ul className="mt-3 space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
+                  {categoryTools.map((tool) => (
+                    <li key={tool.id}>
+                      <Link
+                        to={`/tools/${tool.slug}`}
+                        className="transition-colors hover:text-blue-700 dark:hover:text-blue-400"
+                      >
+                        {tool.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={category.route}
+                  className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                >
+                  Explore {category.shortName}
+                  <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
-              <span className="shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
-                {item.status}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
