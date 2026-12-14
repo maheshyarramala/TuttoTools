@@ -73,7 +73,7 @@ describe('Cloudflare Pages deployment assets', () => {
 
   it('ships static TuttoTools organization, website and application structured data', () => {
     const html = readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
-    expect(html).toContain('data-toolora-jsonld="true"');
+    expect(html).toContain('data-tuttotools-jsonld="true"');
     expect(html).toContain('"@type": "Organization"');
     expect(html).toContain('"@type": "WebSite"');
     expect(html).toContain('"@type": "WebApplication"');
