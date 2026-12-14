@@ -61,7 +61,7 @@ describe('Cloudflare Pages deployment assets', () => {
     expect(manifest.theme_color).toBe('#0B152B');
     for (const icon of manifest.icons) {
       expect(icon.src.toLowerCase()).not.toContain('toolora');
-      expect(existsSync(path.resolve(process.cwd(), 'public', icon.src.replace(/^\\//, '')))).toBe(true);
+      expect(existsSync(path.resolve(process.cwd(), 'public', (icon.src.startsWith('/') ? icon.src.slice(1) : icon.src)))).toBe(true);
     }
   });
 
