@@ -141,4 +141,7 @@
   <url><loc>https://tuttotools.pages.dev/tools/passport-photo-maker</loc><priority>0.8</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/upi-qr-generator</loc><priority>0.8</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/batch-file-renamer</loc><priority>0.8</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/gstin-validator</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/hsn-sac-finder</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/inventory-label-maker</loc><priority>0.7</priority></url>
 </urlset>
