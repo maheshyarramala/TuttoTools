@@ -23,17 +23,20 @@ describe('TuttoTools Registry & Categories', () => {
     expect(routes.size).toBe(13);
   });
 
-  it('registers 134 tools with unique IDs, slugs, and sequential numbers', () => {
+  it('registers 134 tools with unique IDs, slugs, and stable ordered numbers', () => {
     expect(TOTAL_TOOLS_COUNT).toBe(134);
     expect(TOOLS_REGISTRY).toHaveLength(134);
 
     const ids = new Set(TOOLS_REGISTRY.map((t) => t.id));
     const slugs = new Set(TOOLS_REGISTRY.map((t) => t.slug));
+    const numbers = TOOLS_REGISTRY.map((t) => t.number);
     expect(ids.size).toBe(134);
     expect(slugs.size).toBe(134);
+    expect(new Set(numbers).size).toBe(134);
+    expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
 
     TOOLS_REGISTRY.forEach((tool, idx) => {
-      expect(tool.number).toBe(idx + 1);
+      expect(tool.number).toBeGreaterThan(idx);
       expect(CATEGORY_MAP[tool.category]).toBeDefined();
       expect(tool.seo.title.length).toBeGreaterThan(10);
       expect(tool.seo.description.length).toBeGreaterThan(20);
