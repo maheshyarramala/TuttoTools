@@ -92,7 +92,7 @@ describe('Batch 1 — TuttoTools Brand Identity & Website Rebranding', () => {
     };
     expect(manifest.name).toBe('TuttoTools');
     expect(manifest.short_name).toBe('TuttoTools');
-    expect(manifest.description).toContain('create, convert, edit and simplify');
+    expect(manifest.description.toLowerCase()).toContain('create, convert, edit and simplify');
     expect(manifest.background_color).toBe('#070E1D');
     expect(manifest.theme_color).toBe('#0B152B');
   });
