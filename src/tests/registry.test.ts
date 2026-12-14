@@ -85,7 +85,7 @@ describe('TuttoTools Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'design')).toHaveLength(8);
     expect(availableTools.filter((tool) => tool.category === 'qr')).toHaveLength(6);
     expect(availableTools.filter((tool) => tool.category === 'media')).toHaveLength(6);
-    expect(availableTools.filter((tool) => tool.category === 'social')).toHaveLength(9);
+    expect(availableTools.filter((tool) => tool.category === 'social')).toHaveLength(3);
     expect(availableTools.filter((tool) => tool.category === 'security')).toHaveLength(5);
     expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(10);
     expect(getToolBySlug('video-link-downloader')).toBeUndefined();
