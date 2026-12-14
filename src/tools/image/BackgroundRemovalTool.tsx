@@ -249,6 +249,12 @@ export default function BackgroundRemovalTool({ tool }: { tool: ToolDefinition }
         <p className="leading-relaxed">
           Always exported as a lossless PNG with full alpha transparency.
         </p>
+        <div className="pt-1 font-semibold text-slate-900 dark:text-slate-100">
+          About cancellation
+        </div>
+        <p className="leading-relaxed">
+          Cancel discards the result and stops progress updates. If ONNX inference is already running, the browser may continue using CPU until that operation finishes because the model library does not expose immediate inference cancellation.
+        </p>
       </div>
     </div>
   );

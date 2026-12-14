@@ -20,6 +20,7 @@ import {
   serializeJsonLdSafely,
 } from '../services/seo/structuredData';
 import { FAVORITE_TOOLS_STORAGE_KEY, RECENT_TOOLS_STORAGE_KEY } from '../utils/storage';
+import { renderStaticRouteHtml } from '../services/seo/staticRouteHtml';
 
 function renderRoute(initialRoute: string) {
   return render(
@@ -71,6 +72,34 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
       vi.stubGlobal('window', undefined);
       expect(resolveSiteOrigin()).toBe('https://tuttotools.pages.dev');
       vi.stubGlobal('window', originalWindow);
+    });
+
+    it('renders route-specific metadata and safe structured data into static HTML for crawlers', () => {
+      const template = `<!doctype html><html><head><title>Home</title>
+        <meta name="description" content="Home description" />
+        <meta property="og:title" content="Home" />
+        <meta property="og:description" content="Home description" />
+        <meta property="og:url" content="https://tuttotools.pages.dev/" />
+        <meta property="og:image" content="https://tuttotools.pages.dev/og-card.png" />
+        <meta name="twitter:title" content="Home" />
+        <meta name="twitter:description" content="Home description" />
+        <meta name="twitter:image" content="https://tuttotools.pages.dev/og-card.png" />
+        <link rel="canonical" href="https://tuttotools.pages.dev/" />
+        <script type="application/ld+json" data-toolora-jsonld="true">{}</script>
+      </head><body><div id="root"></div></body></html>`;
+      const html = renderStaticRouteHtml(template, {
+        title: 'JSON Formatter — Free & Local | TuttoTools',
+        description: 'Format and validate JSON locally without uploading private data.',
+        canonicalUrl: 'https://tuttotools.pages.dev/tools/json-formatter',
+        imageUrl: 'https://tuttotools.pages.dev/og-card.png',
+        structuredData: { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: '</script><script>alert(1)</script>' },
+      });
+
+      expect(html).toContain('<title>JSON Formatter — Free &amp; Local | TuttoTools</title>');
+      expect(html).toContain('content="Format and validate JSON locally without uploading private data."');
+      expect(html).toContain('content="https://tuttotools.pages.dev/tools/json-formatter"');
+      expect(html).toContain('\\u003c/script>');
+      expect(html).not.toContain('</script><script>alert(1)</script>');
     });
 
     it('normalizes canonical paths cleanly and escapes < in JSON-LD output', () => {

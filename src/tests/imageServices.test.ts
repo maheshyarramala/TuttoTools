@@ -508,12 +508,35 @@ describe('Phase 4 Image Processing Engine', () => {
     mockRemoveBackground.mockRejectedValueOnce(new Error('WASM OOM'));
     await expect(removeBackgroundLocally(makePngFile())).rejects.toThrow(/WASM OOM/i);
 
-    // Abort cancellation
-    const controller = new AbortController();
-    controller.abort();
+    // A pre-aborted request is rejected before the model is invoked.
+    const preAborted = new AbortController();
+    preAborted.abort();
     await expect(
-      removeBackgroundLocally(makePngFile(), { signal: controller.signal }),
-    ).rejects.toThrow(/cancelled/i);
+      removeBackgroundLocally(makePngFile(), { signal: preAborted.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+
+    // If cancellation happens during inference, no output is returned even though
+    // the upstream ONNX operation itself may continue until it settles.
+    const duringInference = new AbortController();
+    mockRemoveBackground.mockImplementationOnce(async (_img, cfg) => {
+      cfg.progress('compute:inference', 90, 100);
+      duringInference.abort();
+      return outPng;
+    });
+    await expect(
+      removeBackgroundLocally(makePngFile(), { signal: duringInference.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+
+    // If the upstream operation rejects after cancellation, preserve AbortError
+    // instead of reporting a misleading processing failure.
+    const rejectedAfterAbort = new AbortController();
+    mockRemoveBackground.mockImplementationOnce(async () => {
+      rejectedAfterAbort.abort();
+      throw new Error('inference rejected');
+    });
+    await expect(
+      removeBackgroundLocally(makePngFile(), { signal: rejectedAfterAbort.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
   });
 
   it('inspects genuine EXIF metadata without inventing missing fields and strips metadata cleanly', async () => {
