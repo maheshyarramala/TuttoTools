@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TOOLS_REGISTRY } from '../registry/toolRegistry';
 
-const SITE_ORIGIN = 'https://toolora-online-tools.pages.dev';
+const SITE_ORIGIN = 'https://tuttotools.pages.dev';
 
 function readPublicAsset(name: string): string {
   return readFileSync(path.resolve(process.cwd(), 'public', name), 'utf8');
