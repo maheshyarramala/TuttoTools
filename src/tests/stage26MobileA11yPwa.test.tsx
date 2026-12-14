@@ -255,7 +255,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
       home.unmount();
 
       renderAppAt('/privacy');
-      expect(screen.getByText(/toolora_favorite_tools/i)).toBeInTheDocument();
+      expect(screen.getByText(/tuttotools_favorite_tools/i)).toBeInTheDocument();
     });
   });
 

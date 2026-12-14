@@ -72,7 +72,7 @@ export function SeoHead({
     }
     canonicalLink.setAttribute('href', canonicalUrl);
 
-    const existingJsonLd = document.head.querySelector('script[data-toolora-jsonld="true"]');
+    const existingJsonLd = document.head.querySelector('script[data-tuttotools-jsonld="true"]');
     if (existingJsonLd) {
       existingJsonLd.remove();
     }
@@ -84,7 +84,7 @@ export function SeoHead({
     if (payload) {
       const script = document.createElement('script');
       script.type = 'application/ld+json';
-      script.setAttribute('data-toolora-jsonld', 'true');
+      script.setAttribute('data-tuttotools-jsonld', 'true');
       script.textContent = serializeJsonLdSafely(payload);
       document.head.appendChild(script);
     }
