@@ -81,9 +81,9 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
       expect(ogBuf.readUInt32BE(20)).toBe(630);
 
       const html = readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
-      expect(html).toContain('property="og:image" content="https://toolora-online-tools.pages.dev/og-card.png"');
-      expect(html).toContain('name="twitter:image" content="https://toolora-online-tools.pages.dev/og-card.png"');
-      expect(html).toContain('rel="canonical" href="https://toolora-online-tools.pages.dev/"');
+      expect(html).toContain('property="og:image" content="https://tuttotools.pages.dev/og-card.png"');
+      expect(html).toContain('name="twitter:image" content="https://tuttotools.pages.dev/og-card.png"');
+      expect(html).toContain('rel="canonical" href="https://tuttotools.pages.dev/"');
     });
 
     it('sets indexable metadata & rich @graph structured data on Home, Category, and Tool pages', async () => {
@@ -140,13 +140,13 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
       const sitemap = readFileSync(path.resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
       const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
       for (const cat of CATEGORIES) {
-        expect(urls).toContain(`https://toolora-online-tools.pages.dev${cat.route}`);
+        expect(urls).toContain(`https://tuttotools.pages.dev${cat.route}`);
       }
-      expect(urls).toContain('https://toolora-online-tools.pages.dev/about');
-      expect(urls).toContain('https://toolora-online-tools.pages.dev/faq');
-      expect(urls).toContain('https://toolora-online-tools.pages.dev/privacy');
-      expect(urls).toContain('https://toolora-online-tools.pages.dev/terms');
-      expect(urls).toContain('https://toolora-online-tools.pages.dev/contact');
+      expect(urls).toContain('https://tuttotools.pages.dev/about');
+      expect(urls).toContain('https://tuttotools.pages.dev/faq');
+      expect(urls).toContain('https://tuttotools.pages.dev/privacy');
+      expect(urls).toContain('https://tuttotools.pages.dev/terms');
+      expect(urls).toContain('https://tuttotools.pages.dev/contact');
       expect(urls.some((u) => u.includes('/search'))).toBe(false);
       expect(urls.some((u) => u.includes('/tools/sha-hash-generator'))).toBe(false);
 
