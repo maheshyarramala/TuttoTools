@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('homepage renders and primary navigation works', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('All Your Everyday Tools');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('All Tools. One Destination.');
   await expect(page.getByRole('link', { name: /all tools/i }).first()).toBeVisible();
   await page.goto('/tools');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('All Tools Directory');
@@ -49,7 +49,7 @@ test('mobile navigation remains usable on narrow phone viewports', async ({ page
     expect(documentWidth, `Unexpected horizontal overflow at ${width}px viewport`).toBeLessThanOrEqual(viewportWidth + 1);
 
     await searchButton.click();
-    await expect(page.getByRole('dialog', { name: 'Search Toolora' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Global tool search' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Global tool search' })).toHaveCount(0);
   }
@@ -72,7 +72,7 @@ test('production PWA manifest and service worker are available', async ({ page, 
   const manifestResponse = await request.get('/manifest.webmanifest');
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
-  expect(manifest.name).toContain('Toolora');
+  expect(manifest.name).toBe('TuttoTools');
   expect(manifest.display).toBe('standalone');
   expect(manifest.icons.length).toBeGreaterThan(0);
 
