@@ -48,26 +48,25 @@ export function PrivacyPage() {
           </h2>
           <p className="mt-2">
             TuttoTools uses your browser&apos;s built-in <code className="font-mono text-xs">localStorage</code>{' '}
-            strictly for three optional convenience features (legacy key prefixes are preserved for
-            existing user continuity):
+            strictly for three optional convenience features (older Toolora preferences are migrated automatically):
           </p>
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
             <li>
               <strong className="font-semibold text-slate-900 dark:text-slate-100">
-                Theme preference (<code className="font-mono text-xs">toolora_theme</code>):
+                Theme preference (<code className="font-mono text-xs">tuttotools_theme</code>):
               </strong>{' '}
               Remembers whether you selected Light, Dark, or System appearance.
             </li>
             <li>
               <strong className="font-semibold text-slate-900 dark:text-slate-100">
-                Recently viewed tools (<code className="font-mono text-xs">toolora_recent_tools</code>):
+                Recently viewed tools (<code className="font-mono text-xs">tuttotools_recent_tools</code>):
               </strong>{' '}
               Stores up to 8 tool identifiers locally so you can return to frequent utilities
               quickly. You can clear this list anytime from the homepage or your browser settings.
             </li>
             <li>
               <strong className="font-semibold text-slate-900 dark:text-slate-100">
-                Saved favorite tools (<code className="font-mono text-xs">toolora_favorite_tools</code>):
+                Saved favorite tools (<code className="font-mono text-xs">tuttotools_favorite_tools</code>):
               </strong>{' '}
               Stores up to 24 pinned tool identifiers locally for quick access across the homepage,
               mobile menu, search modal, and tool directory. You can remove individual favorites or

@@ -55,7 +55,16 @@
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem('toolora_theme');
+          var stored = (function () {
+            var current = localStorage.getItem('tuttotools_theme');
+            var legacy = localStorage.getItem('toolora_theme');
+            if (current === null && legacy !== null) {
+              localStorage.setItem('tuttotools_theme', legacy);
+              current = legacy;
+            }
+            if (legacy !== null) localStorage.removeItem('toolora_theme');
+            return current;
+          })();
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           var isDark = stored === 'dark' || ((!stored || stored === 'system') && prefersDark);
           if (isDark) {
@@ -66,7 +75,7 @@
         } catch (e) {}
       })();
     </script>
-    <script type="application/ld+json" data-toolora-jsonld="true">
+    <script type="application/ld+json" data-tuttotools-jsonld="true">
       {
         "@context": "https://schema.org",
         "@graph": [

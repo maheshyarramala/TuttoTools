@@ -1,4 +1,4 @@
-export const SW_UPDATE_EVENT = 'toolora:sw-update-available';
+export const SW_UPDATE_EVENT = 'tuttotools:sw-update-available';
 
 let waitingWorker: ServiceWorker | null = null;
 let userRequestedUpdate = false;

@@ -239,7 +239,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
       }
     });
 
-    it('wires accessible aria-controls and aria-expanded on HomePage FAQ accordion and documents toolora_favorite_tools in Privacy Policy', async () => {
+    it('wires accessible aria-controls and aria-expanded on HomePage FAQ accordion and documents tuttotools_favorite_tools in Privacy Policy', async () => {
       const user = userEvent.setup();
       const home = renderAppAt('/');
       const firstFaq = screen.getByRole('button', {
@@ -400,7 +400,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
     it('cleans up recent tools without affecting other storage helpers', () => {
       recordRecentToolId('pdf-merger');
       clearRecentToolIds();
-      expect(window.localStorage.getItem('toolora_recent_tools')).toBeNull();
+      expect(window.localStorage.getItem('tuttotools_recent_tools')).toBeNull();
     });
   });
 });

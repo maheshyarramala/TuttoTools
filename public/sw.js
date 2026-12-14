@@ -1,5 +1,6 @@
-const CACHE_PREFIX = 'toolora-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_PREFIX = 'tuttotools-shell-';
+const LEGACY_CACHE_PREFIXES = ['toolora-shell-'];
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -68,7 +69,10 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .filter((key) =>
+              (key.startsWith(CACHE_PREFIX) || LEGACY_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) &&
+              key !== CACHE_NAME,
+            )
             .map((key) => caches.delete(key)),
         ),
       )

@@ -35,7 +35,7 @@ function renderRoute(initialRoute: string) {
 }
 
 function readDynamicJsonLd(): Record<string, unknown> | null {
-  const script = document.head.querySelector('script[data-toolora-jsonld="true"]');
+  const script = document.head.querySelector('script[data-tuttotools-jsonld="true"]');
   if (!script?.textContent) return null;
   return JSON.parse(script.textContent) as Record<string, unknown>;
 }
@@ -85,7 +85,7 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
         <meta name="twitter:description" content="Home description" />
         <meta name="twitter:image" content="https://tuttotools.pages.dev/og-card.png" />
         <link rel="canonical" href="https://tuttotools.pages.dev/" />
-        <script type="application/ld+json" data-toolora-jsonld="true">{}</script>
+        <script type="application/ld+json" data-tuttotools-jsonld="true">{}</script>
       </head><body><div id="root"></div></body></html>`;
       const html = renderStaticRouteHtml(template, {
         title: 'JSON Formatter — Free & Local | TuttoTools',

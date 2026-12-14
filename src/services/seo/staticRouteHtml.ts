@@ -33,8 +33,8 @@ export function renderStaticRouteHtml(template: string, seo: StaticRouteSeo): st
   }
 
   const jsonLd = JSON.stringify(seo.structuredData).replace(/</g, '\\u003c');
-  const script = `<script type="application/ld+json" data-toolora-jsonld="true">${jsonLd}</script>`;
-  const jsonLdPattern = /<script\s+type=["']application\/ld\+json["']\s+data-toolora-jsonld=["']true["']>[\s\S]*?<\/script>/i;
+  const script = `<script type="application/ld+json" data-tuttotools-jsonld="true">${jsonLd}</script>`;
+  const jsonLdPattern = /<script\s+type=["']application\/ld\+json["']\s+data-tuttotools-jsonld=["']true["']>[\s\S]*?<\/script>/i;
   if (!jsonLdPattern.test(html)) throw new Error('Cannot generate static SEO page: template is missing the JSON-LD script.');
   return html.replace(jsonLdPattern, script);
 }

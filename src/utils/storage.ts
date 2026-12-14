@@ -1,12 +1,39 @@
 import type { ThemePreference } from '../types/tool';
 
-export const THEME_STORAGE_KEY = 'toolora_theme';
-export const RECENT_TOOLS_STORAGE_KEY = 'toolora_recent_tools';
-export const FAVORITE_TOOLS_STORAGE_KEY = 'toolora_favorite_tools';
+export const THEME_STORAGE_KEY = 'tuttotools_theme';
+export const RECENT_TOOLS_STORAGE_KEY = 'tuttotools_recent_tools';
+export const FAVORITE_TOOLS_STORAGE_KEY = 'tuttotools_favorite_tools';
+
+const LEGACY_STORAGE_KEYS: ReadonlyArray<readonly [string, string]> = [
+  [THEME_STORAGE_KEY, 'toolora_theme'],
+  [RECENT_TOOLS_STORAGE_KEY, 'toolora_recent_tools'],
+  [FAVORITE_TOOLS_STORAGE_KEY, 'toolora_favorite_tools'],
+];
+
+/** Preserve preferences and quick-access lists created by earlier Toolora builds. */
+export function migrateLegacyStorageKeys(): void {
+  try {
+    for (const [currentKey, legacyKey] of LEGACY_STORAGE_KEYS) {
+      const legacyValue = window.localStorage.getItem(legacyKey);
+      if (legacyValue === null) continue;
+
+      if (window.localStorage.getItem(currentKey) === null) {
+        window.localStorage.setItem(currentKey, legacyValue);
+      }
+      // Remove the old key only after a current value is confirmed to exist.
+      if (window.localStorage.getItem(currentKey) !== null) {
+        window.localStorage.removeItem(legacyKey);
+      }
+    }
+  } catch {
+    // Storage may be disabled or quota-limited; keep the legacy value for a future retry.
+  }
+}
 export const MAX_RECENT_TOOLS = 8;
 export const MAX_FAVORITE_TOOLS = 24;
 
 export function readStoredTheme(): ThemePreference {
+  migrateLegacyStorageKeys();
   try {
     const value = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (value === 'light' || value === 'dark' || value === 'system') {
@@ -19,6 +46,7 @@ export function readStoredTheme(): ThemePreference {
 }
 
 export function writeStoredTheme(theme: ThemePreference): void {
+  migrateLegacyStorageKeys();
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
@@ -27,6 +55,7 @@ export function writeStoredTheme(theme: ThemePreference): void {
 }
 
 export function readRecentToolIds(): string[] {
+  migrateLegacyStorageKeys();
   try {
     const raw = window.localStorage.getItem(RECENT_TOOLS_STORAGE_KEY);
     if (!raw) return [];
@@ -41,6 +70,7 @@ export function readRecentToolIds(): string[] {
 }
 
 export function recordRecentToolId(toolId: string): string[] {
+  migrateLegacyStorageKeys();
   const existing = readRecentToolIds().filter((id) => id !== toolId);
   const updated = [toolId, ...existing].slice(0, MAX_RECENT_TOOLS);
   try {
@@ -52,6 +82,7 @@ export function recordRecentToolId(toolId: string): string[] {
 }
 
 export function clearRecentToolIds(): void {
+  migrateLegacyStorageKeys();
   try {
     window.localStorage.removeItem(RECENT_TOOLS_STORAGE_KEY);
   } catch {
@@ -60,6 +91,7 @@ export function clearRecentToolIds(): void {
 }
 
 export function readFavoriteToolIds(): string[] {
+  migrateLegacyStorageKeys();
   try {
     const raw = window.localStorage.getItem(FAVORITE_TOOLS_STORAGE_KEY);
     if (!raw) return [];
@@ -76,6 +108,7 @@ export function readFavoriteToolIds(): string[] {
 }
 
 export function toggleFavoriteToolId(toolId: string): { ids: string[]; added: boolean } {
+  migrateLegacyStorageKeys();
   const existing = readFavoriteToolIds();
   const alreadySaved = existing.includes(toolId);
   const updated = alreadySaved
@@ -90,6 +123,7 @@ export function toggleFavoriteToolId(toolId: string): { ids: string[]; added: bo
 }
 
 export function clearFavoriteToolIds(): void {
+  migrateLegacyStorageKeys();
   try {
     window.localStorage.removeItem(FAVORITE_TOOLS_STORAGE_KEY);
   } catch {
