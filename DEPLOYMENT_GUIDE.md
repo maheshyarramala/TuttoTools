@@ -1,8 +1,8 @@
-# Toolora Deployment Guide (Cloudflare Pages & GitHub)
+# TuttoTools Deployment Guide (Cloudflare Pages & GitHub)
 
 ## 1. GitHub Repository Setup
 
-Recommended repository name: `toolora-online-tools`
+Repository: `maheshyarramala/TuttoTools`
 
 Recommended branching strategy:
 - `main`: Production-ready, verified releases only.
@@ -13,7 +13,7 @@ Never commit `.env` files, API secrets, or credentials.
 
 ## 2. Cloudflare Pages Configuration
 
-Toolora builds into a pure static bundle compatible with Cloudflare Pages' free tier:
+TuttoTools builds into a pure static bundle compatible with Cloudflare Pages' free tier:
 
 - **Framework preset:** Vite
 - **Build command:** `npm run build`
@@ -22,7 +22,7 @@ Toolora builds into a pure static bundle compatible with Cloudflare Pages' free 
 - **SPA Routing Fallback:** Handled automatically by `public/_redirects` (`/* /index.html 200`), which Vite copies into `dist/_redirects`.
 - **Security headers:** `public/_headers` adds `nosniff`, a strict-origin referrer policy, clickjacking protection, and a Permissions Policy that allows camera access only on the same origin (needed by the QR scanner) while denying microphone and geolocation access.
 - **CI:** GitHub Actions runs `npm ci`, tests, TypeScript/ESLint, production build, bundle-size reporting, and full/production dependency audits on pushes and pull requests to `main`. A strict audit-policy check currently permits only the documented IMG.LY → Zod upstream advisory chain; any new or changed vulnerability fails CI. This is a tracked residual risk, not a clean dependency audit.
-- **Expected free domain format:** `https://toolora-online-tools.pages.dev` (depends on project name availability).
+- **Expected free domain format:** `https://tuttotools.devops-maheshbabu.workers.dev` (depends on project name availability).
 
 No paid Cloudflare Workers, KV, R2, or external databases are required.
 
