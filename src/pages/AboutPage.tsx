@@ -106,6 +106,37 @@ export function AboutPage() {
         </div>
       </section>
 
+      <section className="mt-12 rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-[#0D172E]/70">
+        <h2 className="font-display text-2xl font-bold text-slate-950 dark:text-white">
+          Created & Developed by
+        </h2>
+        <p className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
+          Mahesh Yarramala
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          TuttoTools is an independent project created to make useful everyday digital tools
+          accessible in one simple, privacy-conscious place.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3 text-sm font-semibold">
+          <a
+            href="https://www.instagram.com/mahesh.yarramala/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-slate-700 transition-colors hover:border-blue-500 hover:text-blue-700 dark:border-slate-700 dark:text-slate-200 dark:hover:text-blue-400"
+          >
+            Instagram · @mahesh.yarramala
+          </a>
+          <a
+            href="https://www.facebook.com/maheshbabuyarramala"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-slate-700 transition-colors hover:border-blue-500 hover:text-blue-700 dark:border-slate-700 dark:text-slate-200 dark:hover:text-blue-400"
+          >
+            Facebook · Mahesh Yarramala
+          </a>
+        </div>
+      </section>
+
       <section className="mt-12 border-t border-slate-200 pt-10 dark:border-slate-800">
         <h2 className="font-display text-2xl font-bold text-slate-950 dark:text-white">
           Phased Development Roadmap
