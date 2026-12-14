@@ -240,7 +240,7 @@ test.describe('Batch E — Real Browser Media Verification (API-Free)', () => {
     await page.getByRole('button', { name: /Inspect Image Link/i }).click();
 
     await page.getByRole('button', { name: /Load & Verify Thumbnail/i }).click();
-    const thumb = page.getByAltText(/Verified preview of maxresdefault\.png/i);
+    const thumb = page.getByAltText(/Verified preview of hqdefault\.jpg/i);
     await expect(thumb).toBeVisible();
     await expect
       .poll(
