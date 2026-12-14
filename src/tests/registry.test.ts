@@ -89,7 +89,7 @@ describe('TuttoTools Registry & Categories', () => {
     expect(getToolBySlug('pdf-table-extractor')?.number).toBe(125);
     expect(getToolBySlug('pdf-booklet-maker')?.number).toBe(126);
     expect(getToolBySlug('json-diff-checker')?.number).toBe(127);
-    expect(getToolBySlug('api-request-builder')?.number).toBe(131);
+    expect(getToolBySlug('api-request-builder')?.number).toBe(128);
 
     // Verify Phase 9 duplicate SHA resolution: #33 Hash Generator preserved, #95 is distinct File Type & Signature Inspector
     const hashGenerator = getToolBySlug('hash-generator');
