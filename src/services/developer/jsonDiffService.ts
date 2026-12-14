@@ -87,12 +87,12 @@ export function parseAndCompareJson(leftText: string, rightText: string): JsonSt
   try {
     left = JSON.parse(leftText);
   } catch (error) {
-    throw new Error('Left JSON is invalid: ' + (error instanceof Error ? error.message : 'Unable to parse JSON.'));
+    throw new Error('Left JSON is invalid: ' + (error instanceof Error ? error.message : 'Unable to parse JSON.'), { cause: error });
   }
   try {
     right = JSON.parse(rightText);
   } catch (error) {
-    throw new Error('Right JSON is invalid: ' + (error instanceof Error ? error.message : 'Unable to parse JSON.'));
+    throw new Error('Right JSON is invalid: ' + (error instanceof Error ? error.message : 'Unable to parse JSON.'), { cause: error });
   }
   return compareJsonStructures(left, right);
 }

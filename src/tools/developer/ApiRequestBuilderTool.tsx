@@ -131,7 +131,7 @@ export default function ApiRequestBuilderTool({ tool }: { tool: ToolDefinition }
       const read = await readLimitedResponse(result);
       let responseBody = read.text;
       const contentType = result.headers.get('content-type') ?? '';
-      if (responseBody && (contentType.includes('json') || /^[\s]*[\[{]/.test(responseBody))) {
+      if (responseBody && (contentType.includes('json') || responseBody.trimStart().startsWith('{') || responseBody.trimStart().startsWith('['))) {
         try { responseBody = JSON.stringify(JSON.parse(responseBody), null, 2); } catch { /* keep original response text */ }
       }
       const responseHeaders = [...result.headers.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, value]) => name + ': ' + value).join('\n');
