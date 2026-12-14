@@ -66,21 +66,47 @@
         } catch (e) {}
       })();
     </script>
-    <script type="application/ld+json">
+    <script type="application/ld+json" data-toolora-jsonld="true">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "TuttoTools",
-        "url": "https://toolora-online-tools.pages.dev/",
-        "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "All",
-        "isAccessibleForFree": true,
-        "description": "Everything you need to create, convert, edit and simplify your digital work — all in one place. Free, privacy-first browser-based online tools platform.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://toolora-online-tools.pages.dev/#organization",
+            "name": "TuttoTools",
+            "url": "https://toolora-online-tools.pages.dev/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://toolora-online-tools.pages.dev/icons/icon-512.png",
+              "width": 512,
+              "height": 512
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://toolora-online-tools.pages.dev/#website",
+            "name": "TuttoTools",
+            "url": "https://toolora-online-tools.pages.dev/",
+            "description": "All Tools. One Destination. Create, convert, edit and simplify your digital work.",
+            "publisher": { "@id": "https://toolora-online-tools.pages.dev/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://toolora-online-tools.pages.dev/#webapp",
+            "name": "TuttoTools",
+            "url": "https://toolora-online-tools.pages.dev/",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "All",
+            "browserRequirements": "Requires a modern browser with JavaScript enabled",
+            "isAccessibleForFree": true,
+            "description": "Free browser-based tools to create, convert, edit and simplify digital work.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
       }
     </script>
   </head>

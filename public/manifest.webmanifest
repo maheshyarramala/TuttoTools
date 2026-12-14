@@ -1,16 +1,22 @@
 {
   "id": "/",
-  "name": "TuttoTools — All Tools. One Destination.",
+  "name": "TuttoTools",
   "short_name": "TuttoTools",
-  "description": "Everything you need to create, convert, edit and simplify your digital work — all in one place.",
+  "description": "All Tools. One Destination. Create, convert, edit and simplify your digital work.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "background_color": "#070E1D",
-  "theme_color": "#2563EB",
+  "theme_color": "#0B152B",
   "orientation": "any",
-  "categories": ["utilities", "productivity"],
+  "categories": [
+    "utilities",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -31,7 +37,7 @@
       "purpose": "maskable"
     },
     {
-      "src": "/icons/toolora-icon.svg",
+      "src": "/icons/tuttotools-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

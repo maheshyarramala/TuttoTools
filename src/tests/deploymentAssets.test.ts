@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TOOLS_REGISTRY } from '../registry/toolRegistry';
@@ -46,4 +46,37 @@ describe('Cloudflare Pages deployment assets', () => {
     const redirects = readPublicAsset('_redirects');
     expect(redirects.trim()).toBe('/* /index.html 200');
   });
+
+  it('uses TuttoTools PWA identity and only references existing icon assets', () => {
+    const manifest = JSON.parse(readPublicAsset('manifest.webmanifest')) as {
+      name: string;
+      short_name: string;
+      description: string;
+      theme_color: string;
+      icons: Array<{ src: string }>;
+    };
+    expect(manifest.name).toBe('TuttoTools');
+    expect(manifest.short_name).toBe('TuttoTools');
+    expect(manifest.description).toContain('All Tools. One Destination.');
+    expect(manifest.theme_color).toBe('#0B152B');
+    for (const icon of manifest.icons) {
+      expect(icon.src.toLowerCase()).not.toContain('toolora');
+      expect(existsSync(path.resolve(process.cwd(), 'public', icon.src.replace(/^\\//, '')))).toBe(true);
+    }
+  });
+
+  it('pre-caches the TuttoTools icon without requesting the retired icon filename', () => {
+    const serviceWorker = readPublicAsset('sw.js');
+    expect(serviceWorker).toContain("'/icons/tuttotools-icon.svg'");
+    expect(serviceWorker).not.toContain("'/icons/toolora-icon.svg'");
+  });
+
+  it('ships static TuttoTools organization, website and application structured data', () => {
+    const html = readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(html).toContain('data-toolora-jsonld="true"');
+    expect(html).toContain('"@type": "Organization"');
+    expect(html).toContain('"@type": "WebSite"');
+    expect(html).toContain('"@type": "WebApplication"');
+  });
+
 });
