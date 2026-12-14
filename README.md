@@ -1,8 +1,8 @@
-# Toolora — Free Online Tools Platform
+# TuttoTools — Free Online Tools Platform
 
-**Everything You Need. One Simple Toolkit.**
+**All Tools. One Destination.**
 
-Toolora is a free, privacy-first, browser-based online tools platform designed to cover 113 everyday utilities across 12 categories: PDF, Image, Developer, Data & Spreadsheets, Business, Calculators, Text, Design, QR & Barcode, Media, Security, and Productivity.
+TuttoTools is a free, privacy-first, browser-based online tools platform designed to cover 113 everyday utilities across 12 categories: PDF, Image, Developer, Data & Spreadsheets, Business, Calculators, Text, Design, QR & Barcode, Media, Security, and Productivity.
 
 ---
 
@@ -31,6 +31,13 @@ Toolora is a free, privacy-first, browser-based online tools platform designed t
 **Phase 17 (PDF Redaction Studio — Implemented):** PDF Redaction Studio (#113) adds touch/mouse redaction boxes, multi-page navigation, undo/clear controls, 150/200/300 DPI output, explicit destructive-export confirmation, progress/cancellation, and a flattened image-only PDF rebuilt after opaque black pixels are applied. The source PDF is processed locally and never uploaded. Because every page is rasterized, text search/selection, forms, links, comments, bookmarks, attachments, accessibility tags, and digital signatures are not preserved. It is not a legal certification; users must inspect every redaction before sharing. See [Phase 17 implementation notes](./docs/PDF_REDACTION_STUDIO.md).
 
 **Phase 18 (Professional Advanced Features Upgrade — Implemented & Locally Verified):** Deeply upgraded existing studios and utilities across all 12 categories with zero new npm dependencies: reusable Batch Processing Engine (`useBatchProcessor` + `BatchQueuePanel`), Advanced PDF Studio page ops/headers/watermarks/sticky notes/pixel diff/AcroForm flatten/OCR range & searchable PDF, Photo Editor Studio layer lock/rename/duplicate/group/blend/align/snap/history/clip masks/expanded color adjustments/batch queue, Media Studio live preview/waveform/encoding controls + Audio DSP/batch merge, Website & SEO Studio hardened SVG preview (`DOMPurify` + `data:image/svg+xml` `<img>`) + severity audits + robots/sitemap validators + PDF/CSV/JSON export, Advanced Data Studio multi-filter/sort/safe computed formulas/7 SVG+PNG charts/JSON Schema/JSONPath/Diff/XML XPath/Excel cell diff/SQLite schema & `EXPLAIN QUERY PLAN`, Developer & Security workbenches (JSON workbench, sandboxed HTML/CSS/JS playground with `sandbox="allow-scripts"`, SQL diagnostics, Regex explainer, PEM/X.509 ASN.1 certificate inspector, file-to-Base64), and Business/Calculator/Text/Design/Document upgrades (per-line GST slabs, Delivery Challan, Cash Flow Statement, Loan EMI prepayment & scenario comparison, SIP inflation modeling, readability & Unicode inspectors, Design Tokens, direct `pdf-lib` Document Studio PDF export). See [Phase 18 Feature Audit & Upgrade Summary](./docs/PHASE18_FEATURE_AUDIT.md).
+
+## Creator
+
+**TuttoTools is created and developed by Mahesh Yarramala.**
+
+- Instagram: [@mahesh.yarramala](https://www.instagram.com/mahesh.yarramala/)
+- Facebook: [Mahesh Yarramala](https://www.facebook.com/maheshbabuyarramala)
 
 ## Core Principles
 
