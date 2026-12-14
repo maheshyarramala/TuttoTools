@@ -15,6 +15,8 @@ import { renderSafeMarkdown } from '../services/developer/markdownService';
 import { classifyDecodedPayload } from '../services/qr/qrBarcodeService';
 import {
   normalizeCanonicalPath,
+  resolveSiteOrigin,
+  DEFAULT_SITE_ORIGIN,
   serializeJsonLdSafely,
 } from '../services/seo/structuredData';
 import { FAVORITE_TOOLS_STORAGE_KEY, RECENT_TOOLS_STORAGE_KEY } from '../utils/storage';
@@ -61,6 +63,14 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
         titles.add(tool.seo.title);
         descriptions.add(tool.seo.description);
       }
+    });
+
+    it('uses the current TuttoTools production origin as the non-browser fallback', () => {
+      expect(DEFAULT_SITE_ORIGIN).toBe('https://tuttotools.pages.dev');
+      const originalWindow = globalThis.window;
+      vi.stubGlobal('window', undefined);
+      expect(resolveSiteOrigin()).toBe('https://tuttotools.pages.dev');
+      vi.stubGlobal('window', originalWindow);
     });
 
     it('normalizes canonical paths cleanly and escapes < in JSON-LD output', () => {

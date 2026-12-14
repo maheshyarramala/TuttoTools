@@ -1,6 +1,6 @@
 import type { CategoryDefinition, ToolDefinition, ToolFaq } from '../../types/tool';
 
-export const DEFAULT_SITE_ORIGIN = 'https://toolora-online-tools.pages.dev';
+export const DEFAULT_SITE_ORIGIN = 'https://tuttotools.pages.dev';
 export const DEFAULT_OG_IMAGE_PATH = '/og-card.png';
 export const DEFAULT_OG_IMAGE_ALT = 'TuttoTools — All Tools. One Destination.';
 

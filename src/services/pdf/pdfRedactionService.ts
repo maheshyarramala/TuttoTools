@@ -54,7 +54,17 @@ export async function createRedactedPdf(sourceBytes: Uint8Array, rectangles: Pdf
       if (!context) { page.cleanup(); throw new Error('Your browser could not create a canvas for PDF redaction.'); }
       try {
         context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: context, viewport, canvas }).promise;
+        const renderTask = page.render({ canvasContext: context, viewport, canvas });
+        const cancelRender = () => renderTask.cancel();
+        signal?.addEventListener('abort', cancelRender, { once: true });
+        try {
+          await renderTask.promise;
+        } catch (error) {
+          if (signal?.aborted) throw new DOMException('Operation was cancelled.', 'AbortError');
+          throw error;
+        } finally {
+          signal?.removeEventListener('abort', cancelRender);
+        }
         throwIfAborted(signal);
         for (const rect of rectangles.filter((item) => item.pageNumber === pageNumber)) {
           context.save(); context.globalAlpha = 1; context.globalCompositeOperation = 'source-over'; context.fillStyle = '#000000';
