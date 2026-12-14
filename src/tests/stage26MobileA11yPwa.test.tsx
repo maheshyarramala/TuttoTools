@@ -396,7 +396,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
 
       // Installation instructions are available from a dedicated, user-opened page.
       renderAppAt('/install');
-      expect(screen.getByRole('heading', { name: /Install TuttoTools/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /^Install TuttoTools$/i })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: /Android/i })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: /iPhone and iPad/i })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: /Windows and desktop/i })).toBeInTheDocument();
