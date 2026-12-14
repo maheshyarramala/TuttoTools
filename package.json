@@ -68,7 +68,7 @@
     "vite": "^8.3.0",
     "vitest": "^5.1.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "onnxruntime-web": "1.21.0-dev.20250206-d981b153d3"
+    "onnxruntime-web": "1.21.0"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",

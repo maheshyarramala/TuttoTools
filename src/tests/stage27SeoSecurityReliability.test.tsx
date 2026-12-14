@@ -200,7 +200,7 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
       const viteConfig = readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
       const headers = readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
 
-      expect(packageJson.dependencies?.['onnxruntime-web']).toBe('1.21.0-dev.20250206-d981b153d3');
+      expect(packageJson.dependencies?.['onnxruntime-web']).toBe('1.21.0');
       expect(viteConfig).not.toContain("replacement: 'onnxruntime-web/wasm'");
       expect(headers).toContain("'wasm-unsafe-eval'");
       expect(headers).not.toContain("'unsafe-eval'");
