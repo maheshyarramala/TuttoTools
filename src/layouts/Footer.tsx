@@ -89,6 +89,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  to="/install"
+                  className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
+                >
+                  Install TuttoTools
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/about"
                   className="text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
                 >

@@ -47,6 +47,11 @@ const ALL_FAQS = [
       'TuttoTools never displays fabricated or guessed live exchange rates. Our Currency Calculator is explicitly labeled as a manual-rate calculator where you enter your actual bank, card, or invoice exchange rate.',
   },
   {
+    question: 'Can I install TuttoTools on my device?',
+    answer:
+      'Yes, installation is optional. On Android, open TuttoTools in Chrome and choose Install app or Add to Home screen from the browser menu. On iPhone or iPad, open it in Safari, tap Share, then Add to Home Screen. On desktop, use the Install option in a supported browser menu or address bar. See the Install TuttoTools guide for detailed steps and benefits.',
+  },
+  {
     question: 'How can I switch between light mode and dark mode?',
     answer:
       'Click the theme toggle button in the top navigation bar to cycle between Light, Dark, and System theme preferences. Your selection is saved locally in your browser.',

@@ -370,7 +370,7 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
       expect(css).toContain('scroll-margin-top');
     });
 
-    it('shows offline alert, service-worker update prompt, and Chromium install prompt in PwaStatus', async () => {
+    it('shows offline and service-worker update notices but keeps installation guidance out of automatic popups', async () => {
       const user = userEvent.setup();
       render(<PwaStatus />);
 
@@ -384,17 +384,22 @@ describe('Stage 26: Mobile Experience, Accessibility & PWA Optimization', () => 
       expect(screen.getByRole('status')).toHaveTextContent(/newer version of TuttoTools is ready/i);
       await user.click(screen.getByRole('button', { name: /Dismiss update notification/i }));
 
-      // Chromium beforeinstallprompt flow
+      // Browser install events must not trigger an automatic banner or popup.
       const promptMock = vi.fn().mockResolvedValue(undefined);
       const installEvent = Object.assign(new Event('beforeinstallprompt'), {
         prompt: promptMock,
         userChoice: Promise.resolve({ outcome: 'accepted' as const, platform: 'web' }),
       });
       fireEvent(window, installEvent);
+      expect(screen.queryByRole('button', { name: /Install TuttoTools/i })).not.toBeInTheDocument();
+      expect(promptMock).not.toHaveBeenCalled();
 
-      const installBtn = screen.getByRole('button', { name: /Install TuttoTools/i });
-      await user.click(installBtn);
-      expect(promptMock).toHaveBeenCalledTimes(1);
+      // Installation instructions are available from a dedicated, user-opened page.
+      renderAppAt('/install');
+      expect(screen.getByRole('heading', { name: /Install TuttoTools/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Android/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /iPhone and iPad/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Windows and desktop/i })).toBeInTheDocument();
     });
 
     it('cleans up recent tools without affecting other storage helpers', () => {

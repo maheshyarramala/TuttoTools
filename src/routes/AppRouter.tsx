@@ -8,6 +8,7 @@ import { CategoryPage } from '../pages/CategoryPage';
 import { ContactPage } from '../pages/ContactPage';
 import { FaqPage } from '../pages/FaqPage';
 import { HomePage } from '../pages/HomePage';
+import { InstallPage } from '../pages/InstallPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { PrivacyPage } from '../pages/PrivacyPage';
 import { SearchResultsPage } from '../pages/SearchResultsPage';
@@ -47,6 +48,7 @@ export function AppRoutes() {
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/faq" element={<FaqPage />} />
+        <Route path="/install" element={<InstallPage />} />
 
         {/* 404 fallback */}
         <Route path="*" element={<NotFoundPage />} />

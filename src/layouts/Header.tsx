@@ -209,6 +209,13 @@ export function Header({ onOpenSearch }: HeaderProps) {
 
             <div className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
               <Link
+                to="/install"
+                onClick={closeMobileMenu}
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70"
+              >
+                Install TuttoTools
+              </Link>
+              <Link
                 to="/faq"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70"
