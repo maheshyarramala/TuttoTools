@@ -101,12 +101,15 @@ export function sanitizeSvgText(rawSvg: string): string {
   }
 
   if (typeof DOMParser === 'undefined') {
-    // Fallback regex sanitization in non-DOM environments
+    // Conservative fallback: remove executable markup, CSS and non-local references.
     return trimmed
       .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
       .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
       .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-      .replace(/(href|xlink:href)\s*=\s*["']\s*javascript:[^"']*["']/gi, '');
+      .replace(/\sstyle\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/\s(?:href|xlink:href|src)\s*=\s*["'](?!\s*#)[^"']*["']/gi, '')
+      .replace(/\s[\w:-]+\s*=\s*["'][^"']*url\(\s*["']?(?!#)[^)]*\)[^"']*["']/gi, '');
   }
 
   const parser = new DOMParser();
@@ -129,6 +132,7 @@ export function sanitizeSvgText(rawSvg: string): string {
     'foreignobject',
     'audio',
     'video',
+    'style',
   ]);
   for (const node of Array.from(root.querySelectorAll('*'))) {
     const local = (node.localName || node.tagName).toLowerCase();
@@ -147,10 +151,17 @@ export function sanitizeSvgText(rawSvg: string): string {
         el.removeAttribute(attr.name);
         continue;
       }
-      if (
-        (name === 'href' || name === 'xlink:href' || name === 'src') &&
-        (val.startsWith('javascript:') || val.startsWith('data:text/html') || val.startsWith('vbscript:'))
-      ) {
+      if (name === 'style') {
+        // Inline CSS can load remote resources through url() and @import.
+        el.removeAttribute(attr.name);
+        continue;
+      }
+      if (name === 'href' || name === 'xlink:href' || name === 'src') {
+        // Only same-document fragment references are needed for SVG gradients/masks.
+        if (!val.startsWith('#')) el.removeAttribute(attr.name);
+        continue;
+      }
+      if (/url\s*\(/i.test(attr.value) && !/url\(\s*['"]?#[-\w:.]+['"]?\s*\)/i.test(attr.value)) {
         el.removeAttribute(attr.name);
       }
     }

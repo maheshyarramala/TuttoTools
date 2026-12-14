@@ -1,10 +1,11 @@
 import { Clock3, Menu, Monitor, Moon, Search, Star, Sun, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { TuttoToolsLogo } from '../components/brand/TuttoToolsLogo';
 import { useFavoriteTools } from '../hooks/useFavoriteTools';
 import { useRecentTools } from '../hooks/useRecentTools';
 import { useTheme } from '../hooks/useTheme';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface HeaderProps {
   onOpenSearch: () => void;
@@ -25,6 +26,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
     routeKey,
   });
   const mobileMenuOpen = mobileMenuState.open && mobileMenuState.routeKey === routeKey;
+  const mobileMenuRef = useRef<HTMLElement>(null);
   const setMobileMenuOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     setMobileMenuState((prev) => {
       const currentOpen = prev.open && prev.routeKey === routeKey;
@@ -32,20 +34,14 @@ export function Header({ onOpenSearch }: HeaderProps) {
       return { open: resolved, routeKey };
     });
   };
+  const closeMobileMenu = useCallback(() => {
+    setMobileMenuState({ open: false, routeKey });
+  }, [routeKey]);
+  useFocusTrap(mobileMenuRef, mobileMenuOpen, closeMobileMenu);
+
   const { theme, cycleTheme } = useTheme();
   const { favoriteTools } = useFavoriteTools();
   const { recentTools } = useRecentTools();
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileMenuState({ open: false, routeKey });
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen, routeKey]);
 
   const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
   const themeLabel =
@@ -137,6 +133,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
       {mobileMenuOpen && (
         <nav
           id="mobile-navigation-drawer"
+          ref={mobileMenuRef}
           aria-label="Mobile navigation"
           className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-slate-200 bg-white px-4 py-4 shadow-lg md:hidden dark:border-slate-800 dark:bg-[#070E1D]"
         >
@@ -155,7 +152,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={closeMobileMenu}
                 className={({ isActive }) =>
                   `flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive
@@ -180,7 +177,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
                       key={tool.id}
                       to={`/tools/${tool.slug}`}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="inline-flex min-h-9 items-center rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 text-xs font-medium text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+                      className="inline-flex min-h-11 items-center rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 text-xs font-medium text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
                     >
                       {tool.name}
                     </Link>
@@ -201,7 +198,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
                       key={tool.id}
                       to={`/tools/${tool.slug}`}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-300"
+                      className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-300"
                     >
                       {tool.name}
                     </Link>

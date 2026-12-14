@@ -230,6 +230,23 @@ describe('Phase 4 Image Processing Engine', () => {
     expect(() => sanitizeSvgText('<html><body>not svg</body></html>')).toThrow();
   });
 
+  it('removes SVG styles and external resource references while preserving local fragment references', () => {
+    const dirtySvg = `<svg xmlns="http://www.w3.org/2000/svg">
+      <style>@import url(https://attacker.example/evil.css); .x { fill: url(https://attacker.example/p.svg#paint) }</style>
+      <defs><linearGradient id="safe-gradient"><stop offset="0" /></linearGradient></defs>
+      <rect class="x" style="background-image:url(https://attacker.example/pixel)" fill="url(#safe-gradient)" />
+      <image href="https://attacker.example/tracker.png" />
+      <use href="#safe-gradient" />
+    </svg>`;
+    const clean = sanitizeSvgText(dirtySvg).toLowerCase();
+    expect(clean).not.toContain('<style');
+    expect(clean).not.toContain('@import');
+    expect(clean).not.toContain('attacker.example');
+    expect(clean).not.toContain('style=');
+    expect(clean).toContain('fill="url(#safe-gradient)"');
+    expect(clean).toContain('href="#safe-gradient"');
+  });
+
   it('detects binary signatures for PNG, JPEG, WebP, AVIF, and SVG headers', () => {
     expect(detectMimeFromSignature(makePngBytes())?.format).toBe('PNG');
     expect(detectMimeFromSignature(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))?.format).toBe('JPEG');
