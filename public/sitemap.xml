@@ -148,4 +148,7 @@
   <url><loc>https://tuttotools.pages.dev/tools/pdf-booklet-maker</loc><priority>0.7</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/json-diff-checker</loc><priority>0.7</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/api-request-builder</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/photo-collage-maker</loc><priority>0.8</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/social-media-post-maker</loc><priority>0.8</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/youtube-thumbnail-maker</loc><priority>0.8</priority></url>
 </urlset>

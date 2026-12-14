@@ -1,6 +1,6 @@
-# TuttoTools Tool Registry (128 Tools)
+# TuttoTools Tool Registry (131 Tools)
 
-**Phase 10–18 Summary:** `128` Available · `0` Partial · `0` Coming Soon · `12` Categories · **Phase 18** deeply upgraded existing studios and utilities across all 12 categories (reusable Batch Processing Engine, Advanced PDF Studio, Photo Editor Studio, Media Studio & Audio DSP, Advanced Data Studio, Website & SEO Studio, Developer/Security workbenches, Business/Financial/Text/Design/Document tools) with zero new npm dependencies.
+**Phase 10–18 Summary:** `131` Available · `0` Partial · `0` Coming Soon · `12` Categories · **Phase 18** deeply upgraded existing studios and utilities across all 12 categories (reusable Batch Processing Engine, Advanced PDF Studio, Photo Editor Studio, Media Studio & Audio DSP, Advanced Data Studio, Website & SEO Studio, Developer/Security workbenches, Business/Financial/Text/Design/Document tools) with zero new npm dependencies.
 
 | # | Category | Tool Name | Slug | Target Phase | Status |
 |---:|---|---|---|---:|---|
@@ -125,3 +125,7 @@
 | 126 | PDF Tools | PDF Booklet Maker | `pdf-booklet-maker` | Phase 28 | **Available** *(A4/Letter landscape; 2-up duplex imposition; pads signatures to multiples of four; left binding)* |
 | 127 | Developer Tools | JSON Diff Checker | `json-diff-checker` | Phase 29 | **Available** *(Structural JSON comparison; added/removed/changed paths; 1 MB per input; 100-depth/5,000-difference guardrails)* |
 | 128 | Developer Tools | API Request Builder | `api-request-builder` | Phase 29 | **Available** *(Browser HTTP client; GET/POST/PUT/PATCH/DELETE/HEAD; CORS applies; 30s timeout; 1 MB request/2 MB response limits)* |
+
+| 129 | Image Tools | Photo Collage Maker | `photo-collage-maker` | Phase 30 | **Available** |
+| 130 | Image Tools | Social Media Post Maker | `social-media-post-maker` | Phase 30 | **Available** |
+| 131 | Image Tools | YouTube Thumbnail Maker | `youtube-thumbnail-maker` | Phase 30 | **Available** |

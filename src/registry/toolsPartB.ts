@@ -29,6 +29,7 @@ const ACTIVE_ADVANCED_DATA_PRIVACY_NOTE =
 
 const JsonDiffCheckerTool = lazy(() => import('../tools/developer/JsonDiffCheckerTool'));
 const ApiRequestBuilderTool = lazy(() => import('../tools/developer/ApiRequestBuilderTool'));
+const CreativeStudioTool = lazy(() => import('../tools/image/CreativeStudioTool'));
 
 const WordCounterTool = lazy(() => import('../tools/text/WordCounterTool'));
 const CharacterCounterTool = lazy(() => import('../tools/text/CharacterCounterTool'));
@@ -2318,6 +2319,53 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: ACTIVE_DEVELOPER_NETWORK_NOTE,
     limitationsNote: 'Browser CORS and mixed-content rules apply. Requests time out after 30 seconds, request bodies are limited to 1 MB, and response previews are limited to 2 MB. This is not a server-side API proxy.',
+  },
+
+
+  {
+    id: 'photo-collage-maker', number: 129, name: 'Photo Collage Maker', slug: 'photo-collage-maker', category: 'image',
+    shortDescription: 'Combine multiple photos into a clean square collage with adjustable spacing and backgrounds.',
+    description: 'Create a square photo collage from up to 12 images with automatic balanced grid layouts, adjustable spacing, background color, and PNG, JPEG, or WebP export. Images are decoded and rendered locally in your browser.',
+    keywords: ['photo collage maker','picture collage','combine photos','photo grid maker','collage creator'],
+    iconName: 'Image', status: 'available', phase: 30, processingMode: 'browser-local', component: CreativeStudioTool,
+    seo: { title: 'Photo Collage Maker — Create Photo Grids Online | TuttoTools', description: 'Combine up to 12 pictures into a square photo collage. Adjust spacing and background, then export locally as PNG, JPEG or WebP.' },
+    instructions: ['Add at least two images (up to 12).','Adjust the spacing and background color.','Preview the automatic grid layout and download your collage.'],
+    faqs: [
+      { question: 'How many photos can I combine?', answer: 'You can add up to 12 images, each up to 20 MB.' },
+      { question: 'Are my photos uploaded?', answer: 'No. Image decoding, composition, and export happen locally in your browser.' },
+    ],
+    privacyNote: 'Runs locally in your browser. Photos are not uploaded, transmitted, or stored by TuttoTools.',
+    limitationsNote: 'The first release uses automatic balanced grid layouts; individual photo repositioning, custom templates, and project saving are not included yet.',
+  },
+  {
+    id: 'social-media-post-maker', number: 130, name: 'Social Media Post Maker', slug: 'social-media-post-maker', category: 'image',
+    shortDescription: 'Create square social posts with an image, headline, subtitle, and custom background.',
+    description: 'Design a square social media post using an uploaded image, headline, optional subtitle, and background color. Export high-resolution PNG, JPEG, or WebP directly from your browser.',
+    keywords: ['social media post maker','instagram post maker','facebook post design','social post creator','square post'],
+    iconName: 'Image', status: 'available', phase: 30, processingMode: 'browser-local', component: CreativeStudioTool,
+    seo: { title: 'Social Media Post Maker — Create Posts Online | TuttoTools', description: 'Create square social media posts with photos, headlines, subtitles and custom backgrounds. Export privately from your browser.' },
+    instructions: ['Add one image to use as the post background.','Edit the headline and optional subtitle.','Choose a background color and export your design.'],
+    faqs: [
+      { question: 'Which dimensions does this version use?', answer: 'The initial preset is a 1080 × 1080 square post.' },
+      { question: 'Can I add text without uploading a photo?', answer: 'Yes. The headline and subtitle can be rendered over a solid background.' },
+    ],
+    privacyNote: 'Runs locally in your browser. Images and design text are not uploaded or stored by TuttoTools.',
+    limitationsNote: 'The first release provides a square post preset and basic headline/subtitle composition. Additional platform sizes, movable layers, stickers, and templates are planned enhancements.',
+  },
+  {
+    id: 'youtube-thumbnail-maker', number: 131, name: 'YouTube Thumbnail Maker', slug: 'youtube-thumbnail-maker', category: 'image',
+    shortDescription: 'Create 1280 × 720 YouTube thumbnails with a photo, bold headline, and subtitle.',
+    description: 'Compose a 16:9 YouTube thumbnail at 1280 × 720 with an uploaded background image, high-contrast headline, optional subtitle, and custom background color. Export PNG, JPEG, or WebP locally.',
+    keywords: ['youtube thumbnail maker','youtube thumbnail creator','video thumbnail design','1280x720 thumbnail','thumbnail generator'],
+    iconName: 'Image', status: 'available', phase: 30, processingMode: 'browser-local', component: CreativeStudioTool,
+    seo: { title: 'YouTube Thumbnail Maker — Design 1280 × 720 Thumbnails | TuttoTools', description: 'Create 16:9 YouTube thumbnails with a photo, bold headline and subtitle. Export 1280 × 720 images locally in your browser.' },
+    instructions: ['Add one image for your thumbnail background.','Edit the headline and optional subtitle.','Preview the 1280 × 720 composition and download it.'],
+    faqs: [
+      { question: 'What size is the thumbnail?', answer: 'The canvas is 1280 × 720 pixels, a 16:9 aspect ratio.' },
+      { question: 'Are my images sent to a server?', answer: 'No. The image is processed and exported in your browser.' },
+    ],
+    privacyNote: 'Runs locally in your browser. Uploaded images and thumbnail text are not transmitted to TuttoTools.',
+    limitationsNote: 'The first release includes one 16:9 layout with headline and subtitle. Movable layers, template packs, and saved projects are planned enhancements.',
   },
 
 ];

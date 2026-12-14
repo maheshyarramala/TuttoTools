@@ -2,15 +2,15 @@
 
 **All Tools. One Destination.**
 
-TuttoTools is a free, privacy-first, browser-based online tools platform created and developed by **Mahesh Yarramala**. It brings together **128 tools across 12 categories** so people can create, convert, edit, calculate, analyze, and simplify everyday digital work in one place.
+TuttoTools is a free, privacy-first, browser-based online tools platform created and developed by **Mahesh Yarramala**. It brings together **131 tools across 12 categories** so people can create, convert, edit, calculate, analyze, and simplify everyday digital work in one place.
 
 Website: [https://tuttotools.pages.dev/](https://tuttotools.pages.dev/)
 
 ## Features
 
-- 128 browser-based utilities organized into 12 practical categories.
+- 131 browser-based utilities organized into 12 practical categories.
 - PDF workflows for merging, splitting, compression, page management, signing, OCR, redaction, and document conversion.
-- Image editing and creation, including compression, resizing, cropping, background removal, layered photo editing, memes, and passport photos.
+- Image editing and creation, including compression, resizing, cropping, background removal, layered photo editing, memes, passport photos, photo collages, social media posts, and YouTube thumbnails.
 - Developer utilities for formatting, validating, comparing, encoding, decoding, hashing, and inspecting common data formats.
 - Spreadsheet and data workflows for CSV/Excel viewing, editing, validation, profiling, analysis, and conversion.
 - Business utilities for invoices, quotations, receipts, purchase orders, payslips, GSTIN format checks, HSN/SAC directory search, inventory labels, expenses, and profit-and-loss reports.
@@ -47,6 +47,10 @@ The following tools are currently listed in the TuttoTools registry:
 - PDF Booklet Maker
 
 ### Image Tools
+
+- Photo Collage Maker
+- Social Media Post Maker
+- YouTube Thumbnail Maker
 
 - Image Compressor
 - Image Resizer
