@@ -19,11 +19,16 @@ const ACTIVE_MEDIA_PRIVACY_NOTE =
 const ACTIVE_MEDIA_STUDIO_PRIVACY_NOTE =
   'Runs on demand in a browser Web Worker using Mediabunny and browser codecs. Your media stays on this device and is never uploaded; results are created only when you explicitly download them.';
 
+const ACTIVE_DEVELOPER_NETWORK_NOTE = 'Requests are sent directly from your browser to the API endpoint you choose. Request data and authorization headers are shared with that endpoint; TuttoTools does not proxy or store them. Browser CORS rules apply.';
+
 const ACTIVE_SECURITY_PRIVACY_NOTE =
   'Runs 100% locally in your browser using native Web Crypto APIs and local header inspection. Passwords, keys, checksums, and files are never stored or transmitted.';
 
 const ACTIVE_ADVANCED_DATA_PRIVACY_NOTE =
   'Runs 100% locally in your browser. CSV, JSON, XML, Excel and SQLite files are processed on this device and are never uploaded.';
+
+const JsonDiffCheckerTool = lazy(() => import('../tools/developer/JsonDiffCheckerTool'));
+const ApiRequestBuilderTool = lazy(() => import('../tools/developer/ApiRequestBuilderTool'));
 
 const WordCounterTool = lazy(() => import('../tools/text/WordCounterTool'));
 const CharacterCounterTool = lazy(() => import('../tools/text/CharacterCounterTool'));
@@ -2248,6 +2253,71 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: 'Runs 100% locally in your browser. Your PDF file is never uploaded to a server.',
     limitationsNote: 'Supports left-bound, two-up booklet imposition on A4 or US Letter landscape sheets. Printer duplex behavior varies; test before printing a large batch.',
+  },
+
+
+  {
+    id: 'json-diff-checker',
+    number: 127,
+    name: 'JSON Diff Checker',
+    slug: 'json-diff-checker',
+    category: 'developer',
+    shortDescription: 'Compare JSON structures and identify added, removed, and changed values by path.',
+    description: 'Compare two JSON documents structurally, ignoring whitespace and object key order. Inspect added, removed, and changed values with exact JSON paths, then export the differences as JSON. Processing stays in your browser.',
+    keywords: ['json diff', 'json compare', 'compare json files', 'json difference checker', 'structural json diff'],
+    iconName: 'GitCompare',
+    status: 'available',
+    phase: 29,
+    processingMode: 'browser-local',
+    component: JsonDiffCheckerTool,
+    seo: {
+      title: 'JSON Diff Checker — Compare JSON Files Online | TuttoTools',
+      description: 'Compare JSON documents by structure, find added, removed and changed values, and export a detailed JSON diff locally.',
+    },
+    instructions: [
+      'Paste or load the original JSON document.',
+      'Paste or load the updated JSON document.',
+      'Click Compare JSON to view structural changes by JSON path.',
+      'Export the difference report as a JSON file if needed.',
+    ],
+    faqs: [
+      { question: 'Does whitespace or object key order affect the comparison?', answer: 'No. JSON is parsed before comparison, so whitespace and object property order are ignored. Array order is significant.' },
+      { question: 'Are my JSON files uploaded?', answer: 'No. Parsing and comparison run in your browser tab and the tool does not save your inputs.' },
+    ],
+    privacyNote: 'Runs locally in your browser. JSON documents are not uploaded or stored by TuttoTools.',
+    limitationsNote: 'Each input is limited to 1 MB. Comparison is limited to 100 nesting levels and 5,000 differences for browser responsiveness.',
+  },
+  {
+    id: 'api-request-builder',
+    number: 128,
+    name: 'API Request Builder',
+    slug: 'api-request-builder',
+    category: 'developer',
+    shortDescription: 'Send HTTP requests and inspect API status, headers, timing, and response bodies.',
+    description: 'Build GET, POST, PUT, PATCH, DELETE, and HEAD requests with custom JSON headers and JSON or text bodies. Inspect response status, timing, readable headers, and response content. Requests are sent directly from your browser; endpoint CORS policy applies.',
+    keywords: ['api request builder', 'rest api tester', 'http client', 'api testing', 'rest client', 'send api request'],
+    iconName: 'Globe',
+    status: 'available',
+    phase: 29,
+    processingMode: 'hybrid',
+    component: ApiRequestBuilderTool,
+    seo: {
+      title: 'API Request Builder — Test REST APIs Online | TuttoTools',
+      description: 'Build and send HTTP requests, configure headers and JSON bodies, and inspect API responses directly from your browser.',
+    },
+    instructions: [
+      'Enter an HTTP or HTTPS endpoint and select the request method.',
+      'Add optional request headers as a JSON object.',
+      'For POST, PUT, PATCH, or DELETE, choose JSON or raw text and enter a request body.',
+      'Send the request and inspect its status, duration, response headers, and body.',
+    ],
+    faqs: [
+      { question: 'Can this tool bypass CORS restrictions?', answer: 'No. Requests are sent directly from your browser, so the API must allow the origin through its CORS policy. TuttoTools does not use a server-side proxy.' },
+      { question: 'Are my API keys sent to TuttoTools?', answer: 'No. Request headers are sent directly to the endpoint you specify. Only use credentials with APIs you trust; the tool does not store them.' },
+      { question: 'Are all HTTP methods supported?', answer: 'GET, POST, PUT, PATCH, DELETE, and HEAD are supported. GET and HEAD requests do not send a body.' },
+    ],
+    privacyNote: ACTIVE_DEVELOPER_NETWORK_NOTE,
+    limitationsNote: 'Browser CORS and mixed-content rules apply. Requests time out after 30 seconds, request bodies are limited to 1 MB, and response previews are limited to 2 MB. This is not a server-side API proxy.',
   },
 
 ];

@@ -42,7 +42,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'developer',
     route: '/tools/developer',
     description:
-      'Format and validate JSON, HTML, CSS, JS, XML, and SQL, test regexes, inspect JWTs, generate UUIDs, and preview Markdown.',
+      'Format and validate JSON, HTML, CSS, JS, XML, and SQL, compare JSON structures, test REST APIs, inspect JWTs, test regexes, generate UUIDs, and preview Markdown.',
     iconName: 'Code2',
     accentClass: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50',
     plannedPhase: 'Phase 5',
