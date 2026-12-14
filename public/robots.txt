@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /search
 
-Sitemap: https://tuttotools.devops-maheshbabu.workers.dev/sitemap.xml
+Sitemap: https://tuttotools.pages.dev/sitemap.xml
