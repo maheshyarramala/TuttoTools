@@ -49,7 +49,7 @@ test('mobile navigation remains usable on narrow phone viewports', async ({ page
     expect(documentWidth, `Unexpected horizontal overflow at ${width}px viewport`).toBeLessThanOrEqual(viewportWidth + 1);
 
     await searchButton.click();
-    await expect(page.getByRole('dialog', { name: 'Global tool search' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Search TuttoTools' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Global tool search' })).toHaveCount(0);
   }
@@ -171,7 +171,7 @@ test('heavy tool code is downloaded only when its tool page is opened', async ({
   page.on('request', (request) => requestedUrls.push(request.url()));
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('All Your Everyday Tools');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('All Tools. One Destination.');
 
   const heavyToolChunk = /AdvancedPdfStudioTool|PhotoEditorStudioTool|AdvancedDataStudioTool/i;
   expect(
