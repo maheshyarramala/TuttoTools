@@ -25,14 +25,14 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'image',
     route: '/tools/image',
     description:
-      'Edit layered photo and screenshot projects, then compress, resize, crop, convert, rotate, watermark, filter, and inspect images locally with zero server uploads.',
+      'Edit layered photos, create photo collages and social media designs, make YouTube thumbnails, and compress, resize, crop, convert, rotate, watermark, filter, and inspect images locally.',
     iconName: 'Image',
     accentClass: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50',
     plannedPhase: 'Phase 4',
     seo: {
       title: 'Free Online Image Tools — Compress, Resize & Convert | TuttoTools',
       description:
-        'Edit layered photos, resize, compress, crop, convert formats, extract colors, and inspect image metadata directly inside your browser.',
+        'Edit layered photos, create collages and social posts, design YouTube thumbnails, resize, compress, crop, convert formats, extract colors, and inspect image metadata in your browser.',
     },
   },
   {

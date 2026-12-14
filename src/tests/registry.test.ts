@@ -72,7 +72,7 @@ describe('TuttoTools Registry & Categories', () => {
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     expect(availableTools.filter((tool) => tool.category === 'pdf')).toHaveLength(18);
-    expect(availableTools.filter((tool) => tool.category === 'image')).toHaveLength(15);
+    expect(availableTools.filter((tool) => tool.category === 'image')).toHaveLength(18);
     expect(availableTools.filter((tool) => tool.category === 'developer')).toHaveLength(18);
     expect(availableTools.filter((tool) => tool.category === 'data')).toHaveLength(11);
     expect(availableTools.filter((tool) => tool.category === 'business')).toHaveLength(11);
