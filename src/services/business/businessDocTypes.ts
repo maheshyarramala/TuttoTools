@@ -28,6 +28,7 @@ export interface BusinessParty {
 export interface DocumentLineItem {
   id: string;
   description: string;
+  hsnSacCode?: string;
   quantity: number;
   unitPrice: number;
   taxRatePercent?: number;

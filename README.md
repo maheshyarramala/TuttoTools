@@ -2,18 +2,18 @@
 
 **All Tools. One Destination.**
 
-TuttoTools is a free, privacy-first, browser-based online tools platform created and developed by **Mahesh Yarramala**. It brings together **121 tools across 12 categories** so people can create, convert, edit, calculate, analyze, and simplify everyday digital work in one place.
+TuttoTools is a free, privacy-first, browser-based online tools platform created and developed by **Mahesh Yarramala**. It brings together **124 tools across 12 categories** so people can create, convert, edit, calculate, analyze, and simplify everyday digital work in one place.
 
 Website: [https://tuttotools.pages.dev/](https://tuttotools.pages.dev/)
 
 ## Features
 
-- 121 browser-based utilities organized into 12 practical categories.
+- 124 browser-based utilities organized into 12 practical categories.
 - PDF workflows for merging, splitting, compression, page management, signing, OCR, redaction, and document conversion.
 - Image editing and creation, including compression, resizing, cropping, background removal, layered photo editing, memes, and passport photos.
 - Developer utilities for formatting, validating, comparing, encoding, decoding, hashing, and inspecting common data formats.
 - Spreadsheet and data workflows for CSV/Excel viewing, editing, validation, profiling, analysis, and conversion.
-- Business document generators for invoices, quotations, receipts, purchase orders, payslips, expenses, and profit-and-loss reports.
+- Business utilities for invoices, quotations, receipts, purchase orders, payslips, GSTIN format checks, HSN/SAC directory search, inventory labels, expenses, and profit-and-loss reports.
 - Financial, tax, percentage, loan, interest, age, and date calculators.
 - Design helpers for color palettes, gradients, CSS effects, buttons, and accessibility contrast.
 - QR and barcode creation and scanning, including UPI payment QR codes.
@@ -96,6 +96,9 @@ The following tools are currently listed in the TuttoTools registry:
 - Excel / CSV to JSON & HTML Table
 
 ### Business Tools
+- GSTIN Validator
+- HSN / SAC Finder
+- Inventory Label Maker
 
 - Invoice Generator
 - Quotation Generator

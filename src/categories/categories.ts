@@ -76,7 +76,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'business',
     route: '/tools/business',
     description:
-      'Create invoices, receipts, quotations, GST breakdowns, expense summaries, and profit & loss sheets for everyday business operations.',
+      'Create invoices, receipts, quotations, GST breakdowns, HSN/SAC references, GSTIN format checks, inventory labels, expense summaries, and profit & loss sheets for everyday business operations.',
     iconName: 'Briefcase',
     accentClass: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
     plannedPhase: 'Phase 7',

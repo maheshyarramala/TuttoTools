@@ -1,4 +1,4 @@
-# Toolora Tool Registry (113 Tools)
+# TuttoTools Tool Registry (124 Tools)
 
 **Phase 10–18 Summary:** `113` Available · `0` Partial · `0` Coming Soon · `12` Categories · **Phase 18** deeply upgraded existing studios and utilities across all 12 categories (reusable Batch Processing Engine, Advanced PDF Studio, Photo Editor Studio, Media Studio & Audio DSP, Advanced Data Studio, Website & SEO Studio, Developer/Security workbenches, Business/Financial/Text/Design/Document tools) with zero new npm dependencies.
 
@@ -117,3 +117,7 @@
 | 111 | Data Tools | Advanced Data Studio | `advanced-data-studio` | Phase 15 / 18 | **Available** *(Multi-filter/sort, split/merge/find-replace/key-dedup/normalize, safe computed formulas, 7 SVG+PNG charts, JSON Schema/JSONPath/Diff/TypeScript/JSON↔XML/XPath, Excel cell-diff & stats, SQLite WASM schema explorer/`EXPLAIN QUERY PLAN`/history/timing/exports)* |
 | 112 | Developer Tools | Website & SEO Studio | `website-seo-studio` | Phase 16 / 18 | **Available** *(Meta/social/Twitter previews, robots.txt & XML sitemap builders/validators, Schema.org JSON-LD + rich preview, sanitized SVG favicon via `data:image/svg+xml`, severity-ranked HTML/heading/link/a11y audit, PDF/CSV/JSON audit export, keyword density/readability)* |
 | 113 | PDF Tools | PDF Redaction Studio | `pdf-redaction-studio` | Phase 17 | **Available** *(Mouse/touch redaction boxes; opaque pixel redaction; rebuilds image-only pages; 150/200/300 DPI; metadata sanitized; 100-page/20MP limits; no source upload; destructive output loses text/forms/links/attachments/signatures)* |
+
+| 122 | Business Tools | GSTIN Validator | `gstin-validator` | Phase 27 | **Available** |
+| 123 | Business Tools | HSN / SAC Finder | `hsn-sac-finder` | Phase 27 | **Available** |
+| 124 | Business Tools | Inventory Label Maker | `inventory-label-maker` | Phase 27 | **Available** |

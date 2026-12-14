@@ -290,6 +290,15 @@ export function LineItemsEditor({
                   aria-label={`Line item ${idx + 1} description`}
                   className="min-h-[34px] w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
+                <input
+                  type="text"
+                  value={item.hsnSacCode ?? ''}
+                  onChange={(e) => handleUpdate(idx, { hsnSacCode: e.target.value.replace(/[^0-9]/g, '').slice(0, 8) })}
+                  placeholder="HSN / SAC code (optional)"
+                  aria-label={`Line item ${idx + 1} HSN or SAC code`}
+                  inputMode="numeric"
+                  className="mt-1 min-h-[30px] w-full rounded-md border border-slate-200 bg-white px-2 font-mono text-[11px] text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
               </div>
               <div className="col-span-4 sm:col-span-2">
                 <input

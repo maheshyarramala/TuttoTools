@@ -333,7 +333,8 @@ export async function generateCommercialDocPdf(doc: CommercialDocumentData): Pro
   drawTableHeader();
 
   doc.items.forEach((item, idx) => {
-    const descLines = wrapText(item.description || `Item ${idx + 1}`, 255, ctx.fontRegular, 9.5);
+    const itemDescription = item.hsnSacCode?.trim() ? `${item.description || `Item ${idx + 1}`} (HSN/SAC: ${item.hsnSacCode.trim()})` : item.description || `Item ${idx + 1}`;
+    const descLines = wrapText(itemDescription, 255, ctx.fontRegular, 9.5);
     const rowHeight = Math.max(20, descLines.length * 13 + 8);
     if (ctx.getY() - rowHeight < MARGIN + 26) {
       ctx.ensureSpace(rowHeight + 30);

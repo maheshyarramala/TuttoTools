@@ -77,6 +77,9 @@ const ExcelCsvToJsonHtmlTool = lazy(() => import('../tools/data/ExcelCsvToJsonHt
 const WordImagesToPdfTool = lazy(() => import('../tools/pdf/WordImagesToPdfTool'));
 const PdfToWordTextTool = lazy(() => import('../tools/pdf/PdfToWordTextTool'));
 const WebsiteSeoStudioTool = lazy(() => import('../tools/seo/WebsiteSeoStudioTool'));
+const GstinValidatorTool = lazy(() => import('../tools/business/GstinValidatorTool'));
+const HsnSacFinderTool = lazy(() => import('../tools/business/HsnSacFinderTool'));
+const InventoryLabelMakerTool = lazy(() => import('../tools/business/InventoryLabelMakerTool'));
 
 // Phase 9 — Media Tools (#89–#93)
 const AudioConverterTool = lazy(() => import('../tools/media/AudioConverterTool'));
@@ -2132,6 +2135,54 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
     limitationsNote: 'Browser sandbox restrictions prevent direct in-place renaming of arbitrary disk folders; download the renamed ZIP archive or use the exported .sh/.bat script for large local folders.',
+  },
+
+
+  {
+    id: 'gstin-validator', number: 122, name: 'GSTIN Validator', slug: 'gstin-validator', category: 'business',
+    shortDescription: 'Check Indian GSTIN structure, state code, PAN pattern and checksum locally.',
+    description: 'Validate the structure and checksum of a 15-character Indian GSTIN in your browser. Shows the state code and PAN segment, and clearly distinguishes format checks from live GST registration status.',
+    keywords: ['gstin validator','gst number checker','gstin checksum','gst registration format','india gst'],
+    iconName: 'ShieldCheck', status: 'available', phase: 27, processingMode: 'browser-local', component: GstinValidatorTool,
+    seo: { title: 'GSTIN Validator — Check GST Number Format & Checksum | TuttoTools', description: 'Validate 15-character Indian GSTIN structure, state code, PAN pattern and checksum privately in your browser.' },
+    instructions: ['Enter a 15-character GSTIN.','Review the state code, PAN segment and checksum result.','Use the official GST Portal to check live registration status.'],
+    faqs: [
+      { question: 'Does this confirm that a GSTIN is active?', answer: 'No. It checks format and checksum only. It does not connect to GSTN or confirm registration status.' },
+      { question: 'Are GSTIN values uploaded?', answer: 'No. Validation runs locally in your browser.' },
+    ],
+    privacyNote: 'Runs 100% locally in your browser. GSTIN values are not uploaded or stored.',
+    limitationsNote: 'Format and checksum validation only; not live GST registration, legal, or tax verification.',
+  },
+  {
+    id: 'hsn-sac-finder', number: 123, name: 'HSN / SAC Finder', slug: 'hsn-sac-finder', category: 'business',
+    shortDescription: 'Search HSN and SAC codes from an official GSTN Excel directory imported locally.',
+    description: 'Import the GST Portal HSN/SAC directory workbook and search goods or services by code or description. Search, filter and export results locally without uploading the workbook.',
+    keywords: ['hsn code finder','sac code finder','gst hsn search','hsn directory excel','service accounting code'],
+    iconName: 'FileSpreadsheet', status: 'available', phase: 27, processingMode: 'browser-local', component: HsnSacFinderTool,
+    seo: { title: 'HSN / SAC Code Finder — Search GST Codes Locally | TuttoTools', description: 'Import the official GSTN HSN/SAC Excel directory and search goods or services by code or description in your browser.' },
+    instructions: ['Download the HSN/SAC directory Excel workbook from the official GST Portal.','Import the workbook into TuttoTools.','Search by code or description and filter Goods (HSN) or Services (SAC).','Export matching results to Excel if needed.'],
+    faqs: [
+      { question: 'Does TuttoTools include a preloaded official code list?', answer: 'No. Import the latest directory downloaded from the GST Portal so you can choose the version you trust.' },
+      { question: 'Is the Excel workbook uploaded?', answer: 'No. The workbook is parsed and searched locally in your browser.' },
+      { question: 'Does this tool determine the legally correct HSN or GST rate?', answer: 'No. It is a searchable reference only. Confirm classification and rates against current official notifications.' },
+    ],
+    privacyNote: 'Runs 100% locally in your browser using SheetJS. The imported workbook and search queries are never uploaded.',
+    limitationsNote: 'The user must import the official GSTN workbook. Results are a reference and do not constitute legal or tax advice.',
+  },
+  {
+    id: 'inventory-label-maker', number: 124, name: 'Inventory Label Maker', slug: 'inventory-label-maker', category: 'business',
+    shortDescription: 'Create and print product labels with SKU, Code 128 barcode, product name and price.',
+    description: 'Create up to 60 simple inventory labels with product name, SKU or internal barcode value and optional price. Preview labels and print a compact sheet directly from your browser.',
+    keywords: ['inventory label maker','product label maker','sku barcode labels','price tag generator','barcode label printing'],
+    iconName: 'Barcode', status: 'available', phase: 27, processingMode: 'browser-local', component: InventoryLabelMakerTool,
+    seo: { title: 'Inventory Label Maker — SKU & Barcode Price Labels | TuttoTools', description: 'Create printable product labels with SKU, Code 128 barcode, product name and price locally in your browser.' },
+    instructions: ['Enter a product name and SKU/barcode value.','Optionally enter a price.','Add more products and review the label sheet.','Print the labels on your preferred label or paper stock.'],
+    faqs: [
+      { question: 'Can I print multiple labels?', answer: 'Yes. Add up to 60 product labels and print them together.' },
+      { question: 'Are these GS1 retail barcodes?', answer: 'No. The tool creates Code 128 labels for internal SKU and inventory identification, not GS1-certified EAN/UPC identifiers.' },
+    ],
+    privacyNote: 'Runs 100% locally in your browser. Product names, SKUs and prices are not uploaded or stored.',
+    limitationsNote: 'Print alignment depends on printer and label stock settings. Code 128 is intended for internal SKU identification, not GS1 retail barcode registration.',
   },
 
 ];
