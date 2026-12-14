@@ -144,4 +144,6 @@
   <url><loc>https://tuttotools.pages.dev/tools/gstin-validator</loc><priority>0.7</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/hsn-sac-finder</loc><priority>0.7</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/inventory-label-maker</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/pdf-table-extractor</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/pdf-booklet-maker</loc><priority>0.7</priority></url>
 </urlset>

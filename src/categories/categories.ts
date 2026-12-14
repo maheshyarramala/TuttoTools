@@ -8,7 +8,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'pdf',
     route: '/tools/pdf',
     description:
-      'Merge, split, compress, rotate, reorder, watermark, sign, inspect, OCR, annotate, compare, and edit PDF documents directly in your browser.',
+      'Merge, split, compress, rotate, reorder, watermark, sign, inspect, OCR, annotate, compare, extract tables, create print booklets, and edit PDF documents directly in your browser.',
     iconName: 'FileText',
     accentClass: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50',
     plannedPhase: 'Phase 3',

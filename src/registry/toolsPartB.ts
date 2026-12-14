@@ -80,6 +80,8 @@ const WebsiteSeoStudioTool = lazy(() => import('../tools/seo/WebsiteSeoStudioToo
 const GstinValidatorTool = lazy(() => import('../tools/business/GstinValidatorTool'));
 const HsnSacFinderTool = lazy(() => import('../tools/business/HsnSacFinderTool'));
 const InventoryLabelMakerTool = lazy(() => import('../tools/business/InventoryLabelMakerTool'));
+const PdfTableExtractorTool = lazy(() => import('../tools/pdf/PdfTableExtractorTool'));
+const PdfBookletMakerTool = lazy(() => import('../tools/pdf/PdfBookletMakerTool'));
 
 // Phase 9 — Media Tools (#89–#93)
 const AudioConverterTool = lazy(() => import('../tools/media/AudioConverterTool'));
@@ -2183,6 +2185,69 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: 'Runs 100% locally in your browser. Product names, SKUs and prices are not uploaded or stored.',
     limitationsNote: 'Print alignment depends on printer and label stock settings. Code 128 is intended for internal SKU identification, not GS1 retail barcode registration.',
+  },
+
+
+  {
+    id: 'pdf-table-extractor',
+    number: 125,
+    name: 'PDF Table Extractor',
+    slug: 'pdf-table-extractor',
+    category: 'pdf',
+    shortDescription: 'Extract table-like text from PDFs and export it as a CSV file.',
+    description: 'Detect positioned text rows and columns in text-based PDF documents, preview candidate table rows, and export the extracted data as a CSV file that opens in spreadsheet applications. All processing stays in your browser.',
+    keywords: ['pdf table extractor', 'extract table from pdf', 'pdf to csv', 'pdf to excel', 'table extraction'],
+    iconName: 'Table',
+    status: 'available',
+    phase: 28,
+    processingMode: 'browser-local',
+    component: PdfTableExtractorTool,
+    seo: {
+      title: 'PDF Table Extractor — Extract PDF Tables to CSV | TuttoTools',
+      description: 'Extract table-like data from text-based PDFs and export CSV locally in your browser. No uploads or registration.',
+    },
+    instructions: [
+      'Select a text-based PDF that contains a table.',
+      'Review the detected rows and columns in the preview.',
+      'Download the CSV and open it in Excel, LibreOffice, or another spreadsheet app.',
+    ],
+    faqs: [
+      { question: 'Can it extract tables from scanned PDFs?', answer: 'Not directly. Scanned pages contain images rather than selectable text; run OCR first and use a searchable PDF.' },
+      { question: 'Will the extracted columns always be perfect?', answer: 'No. PDF layouts do not consistently store table structure. The tool uses text positions and whitespace heuristics, so review the CSV before using it.' },
+    ],
+    privacyNote: 'Runs 100% locally in your browser. PDF contents and extracted table data are never uploaded.',
+    limitationsNote: 'Best for text-based PDFs with clear spacing. Complex merged cells, rotated tables, multi-line cells, and scanned image-only tables may need manual correction or OCR.',
+  },
+  {
+    id: 'pdf-booklet-maker',
+    number: 126,
+    name: 'PDF Booklet Maker',
+    slug: 'pdf-booklet-maker',
+    category: 'pdf',
+    shortDescription: 'Arrange PDF pages into landscape sheets for duplex booklet printing.',
+    description: 'Impose a PDF into booklet order with two source pages per side, proportional scaling, A4 or US Letter landscape sheets, and automatic blank-page padding to complete each four-page signature. Processed locally in your browser.',
+    keywords: ['pdf booklet maker', 'booklet printing', 'print pdf as booklet', 'pdf imposition', 'duplex booklet'],
+    iconName: 'BookOpen',
+    status: 'available',
+    phase: 28,
+    processingMode: 'browser-local',
+    component: PdfBookletMakerTool,
+    seo: {
+      title: 'PDF Booklet Maker — Prepare PDFs for Duplex Printing | TuttoTools',
+      description: 'Arrange PDF pages into print-ready booklet order for A4 or Letter duplex printing. Free browser-local PDF imposition.',
+    },
+    instructions: [
+      'Choose a PDF document with up to 500 pages.',
+      'Select A4 or US Letter paper size.',
+      'Create and download the imposed booklet PDF.',
+      'Print double-sided in landscape, flip on the long edge, and bind on the left. Test your printer settings first.',
+    ],
+    faqs: [
+      { question: 'Why are blank pages added?', answer: 'Booklet signatures require a multiple of four pages. Blank pages are added at the end when needed.' },
+      { question: 'Which printer settings should I use?', answer: 'Print double-sided in landscape and flip on the long edge. Printer drivers differ, so print a test copy before a large run.' },
+    ],
+    privacyNote: 'Runs 100% locally in your browser. Your PDF file is never uploaded to a server.',
+    limitationsNote: 'Supports left-bound, two-up booklet imposition on A4 or US Letter landscape sheets. Printer duplex behavior varies; test before printing a large batch.',
   },
 
 ];

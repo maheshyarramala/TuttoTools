@@ -2,13 +2,13 @@
 
 **All Tools. One Destination.**
 
-TuttoTools is a free, privacy-first, browser-based online tools platform created and developed by **Mahesh Yarramala**. It brings together **124 tools across 12 categories** so people can create, convert, edit, calculate, analyze, and simplify everyday digital work in one place.
+TuttoTools is a free, privacy-first, browser-based online tools platform created and developed by **Mahesh Yarramala**. It brings together **126 tools across 12 categories** so people can create, convert, edit, calculate, analyze, and simplify everyday digital work in one place.
 
 Website: [https://tuttotools.pages.dev/](https://tuttotools.pages.dev/)
 
 ## Features
 
-- 124 browser-based utilities organized into 12 practical categories.
+- 126 browser-based utilities organized into 12 practical categories.
 - PDF workflows for merging, splitting, compression, page management, signing, OCR, redaction, and document conversion.
 - Image editing and creation, including compression, resizing, cropping, background removal, layered photo editing, memes, and passport photos.
 - Developer utilities for formatting, validating, comparing, encoding, decoding, hashing, and inspecting common data formats.
@@ -43,6 +43,8 @@ The following tools are currently listed in the TuttoTools registry:
 - PDF Redaction Studio
 - Word & Images to PDF
 - PDF to Word & Text
+- PDF Table Extractor
+- PDF Booklet Maker
 
 ### Image Tools
 

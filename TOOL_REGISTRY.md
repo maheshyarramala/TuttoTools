@@ -1,4 +1,4 @@
-# TuttoTools Tool Registry (124 Tools)
+# TuttoTools Tool Registry (126 Tools)
 
 **Phase 10–18 Summary:** `113` Available · `0` Partial · `0` Coming Soon · `12` Categories · **Phase 18** deeply upgraded existing studios and utilities across all 12 categories (reusable Batch Processing Engine, Advanced PDF Studio, Photo Editor Studio, Media Studio & Audio DSP, Advanced Data Studio, Website & SEO Studio, Developer/Security workbenches, Business/Financial/Text/Design/Document tools) with zero new npm dependencies.
 
@@ -121,3 +121,5 @@
 | 122 | Business Tools | GSTIN Validator | `gstin-validator` | Phase 27 | **Available** |
 | 123 | Business Tools | HSN / SAC Finder | `hsn-sac-finder` | Phase 27 | **Available** |
 | 124 | Business Tools | Inventory Label Maker | `inventory-label-maker` | Phase 27 | **Available** |
+| 125 | PDF Tools | PDF Table Extractor | `pdf-table-extractor` | Phase 28 | **Available** *(Text-position heuristic; CSV export; scanned image-only tables require OCR; review output)* |
+| 126 | PDF Tools | PDF Booklet Maker | `pdf-booklet-maker` | Phase 28 | **Available** *(A4/Letter landscape; 2-up duplex imposition; pads signatures to multiples of four; left binding)* |
