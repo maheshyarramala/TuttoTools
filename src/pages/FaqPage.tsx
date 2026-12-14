@@ -18,8 +18,7 @@ const ALL_FAQS = [
   },
   {
     question: `Are all ${TOTAL_TOOLS_COUNT} tools across all ${TOTAL_CATEGORIES_COUNT} categories available now?`,
-    answer:
-      `Yes. All ${TOTAL_TOOLS_COUNT} tools across PDF, Image, Developer, Data & Spreadsheets, Business, Calculators, Text, Design, QR & Barcode, Media, Security, and Productivity are available. Media codec compatibility varies by browser and device.`,
+    answer: `Most tools across PDF, Image, Developer, Data & Spreadsheets, Business, Calculators, Text, Design, QR & Barcode, Media, Social Media, Security, and Productivity are live right now in your browser. Any upcoming utility—such as future authorized link downloaders—is clearly marked Coming Soon until fully built and tested. Media codec compatibility varies by browser and device.`,
   },
   {
     question: 'Do I need to create an account to use TuttoTools?',

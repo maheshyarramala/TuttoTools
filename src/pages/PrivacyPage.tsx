@@ -77,13 +77,45 @@ export function PrivacyPage() {
 
         <section>
           <h2 className="font-display text-xl font-bold text-slate-950 dark:text-white">
-            4. Disclosure of Any Future External Processing or Advertising
+            4. Opt-In Social Link Previews &amp; External API Disclosures
           </h2>
           <p className="mt-2">
-            If any future feature ever requires external processing, TuttoTools will explicitly label
-            that requirement before you submit any input. Optional privacy-respecting advertising may
-            be introduced in the future to support free hosting costs, and this policy will be
-            updated transparently before any such change occurs.
+            URL validation, platform detection, and tracking-parameter cleanup in TuttoTools Social
+            Media Tools run 100% locally in your browser with zero automatic network requests.
+            External requests occur only when you explicitly click a clearly labeled opt-in action:
+          </p>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5">
+            <li>
+              <strong className="font-semibold text-slate-900 dark:text-slate-100">
+                Official YouTube previews:
+              </strong>{' '}
+              Loading an optional embedded player or thumbnail connects your browser directly to
+              YouTube&apos;s privacy-enhanced embed host (<code className="font-mono text-xs">youtube-nocookie.com</code>)
+              or public thumbnail CDN (<code className="font-mono text-xs">i.ytimg.com</code>).
+            </li>
+            <li>
+              <strong className="font-semibold text-slate-900 dark:text-slate-100">
+                Direct public media previews:
+              </strong>{' '}
+              Loading an optional preview of a direct <code className="font-mono text-xs">.mp4</code>,{' '}
+              <code className="font-mono text-xs">.mp3</code>, or image URL requests that file
+              directly from its hosting domain with <code className="font-mono text-xs">no-referrer</code>.
+            </li>
+            <li>
+              <strong className="font-semibold text-slate-900 dark:text-slate-100">
+                Optional platform API lookups (disabled by default):
+              </strong>{' '}
+              TuttoTools never requires API keys, paid subscriptions, or social media logins.
+              Optional server-side platform API metadata lookups are disabled by default. Even if an
+              operator explicitly enables an optional server integration in the future, TuttoTools
+              never asks for social media passwords, never stores OAuth access tokens in{' '}
+              <code className="font-mono text-xs">localStorage</code>, and never accesses private
+              accounts or DRM-protected media.
+            </li>
+          </ul>
+          <p className="mt-2">
+            Optional privacy-respecting advertising may be introduced in the future to support free
+            hosting costs, and this policy will be updated transparently before any such change occurs.
           </p>
         </section>
 

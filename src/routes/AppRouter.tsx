@@ -12,6 +12,7 @@ import { InstallPage } from '../pages/InstallPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { PrivacyPage } from '../pages/PrivacyPage';
 import { SearchResultsPage } from '../pages/SearchResultsPage';
+import { SocialMediaCategoryPage } from '../pages/SocialMediaCategoryPage';
 import { TermsPage } from '../pages/TermsPage';
 import { ToolDetailPage } from '../pages/ToolDetailPage';
 
@@ -24,12 +25,18 @@ export function AppRoutes() {
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/search" element={<SearchResultsPage />} />
 
-        {/* Dedicated routes for all 12 categories */}
+        {/* Dedicated routes for all categories */}
         {CATEGORIES.map((category) => (
           <Route
             key={category.id}
             path={category.route}
-            element={<CategoryPage categoryId={category.id} />}
+            element={
+              category.id === 'social' ? (
+                <SocialMediaCategoryPage />
+              ) : (
+                <CategoryPage categoryId={category.id} />
+              )
+            }
           />
         ))}
 

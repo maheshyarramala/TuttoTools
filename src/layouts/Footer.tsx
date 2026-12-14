@@ -3,8 +3,9 @@ import { CATEGORIES } from '../categories/categories';
 import { TuttoToolsLogo } from '../components/brand/TuttoToolsLogo';
 
 export function Footer() {
-  const firstHalfCategories = CATEGORIES.slice(0, 6);
-  const secondHalfCategories = CATEGORIES.slice(6, 12);
+  const splitIndex = Math.ceil(CATEGORIES.length / 2);
+  const firstHalfCategories = CATEGORIES.slice(0, splitIndex);
+  const secondHalfCategories = CATEGORIES.slice(splitIndex);
 
   return (
     <footer className="border-t border-slate-200 bg-slate-50 dark:border-slate-800/90 dark:bg-[#050A16]">

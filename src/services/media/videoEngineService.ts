@@ -1,9 +1,14 @@
-import { generateOutputFilename } from '../fileService';
+import {
+  detectMimeFromSignature,
+  generateOutputFilename,
+  readFileHeaderBytes,
+} from '../fileService';
 import {
   getAudioContextConstructor,
   isMediaRecorderTypeSupported,
   MEDIA_LIMITS,
   estimateGifFrameBufferBytes,
+  validateTimestamp,
   validateTrimRange,
   type VideoExportFormatOption,
 } from './codecSupportService';
@@ -30,6 +35,12 @@ export interface VideoReencodeOptions {
   flipHorizontal?: boolean;
   flipVertical?: boolean;
   playbackSpeed?: number; // 0.5..2.0 (1 = normal)
+  aspectRatio?: {
+    outputWidth: number;
+    outputHeight: number;
+    fit: 'cover' | 'contain';
+    backgroundColor?: string;
+  };
   format: VideoExportFormatOption;
   suffix: string;
   signal?: AbortSignal;
@@ -121,13 +132,51 @@ export function estimateVideoOutputBytes(
   return Math.max(4096, Math.round((safeDuration * totalBps) / 8));
 }
 
-export async function probeVideoMetadata(file: File): Promise<VideoMetadata> {
+const NON_MEDIA_BINARY_FORMATS = new Set([
+  'PDF',
+  'PNG',
+  'JPEG',
+  'GIF',
+  'WebP',
+  'BMP',
+  'AVIF',
+  'ZIP/Office',
+  'XLS',
+  'SVG',
+]);
+
+/**
+ * Verifies a video file's leading magic bytes locally to reject non-media files
+ * (such as images, PDFs, or ZIP archives) disguised with a video file extension.
+ */
+export async function assertValidVideoContainerSignature(
+  file: File,
+): Promise<{ detectedFormat: string | null; detectedMime: string | null }> {
   if (file.size === 0) {
     throw new Error(`"${file.name}" is empty (0 bytes) and cannot be loaded.`);
   }
-  if (file.size > MEDIA_LIMITS.MAX_VIDEO_FILE_BYTES) {
+  const headerBytes = await readFileHeaderBytes(file, 64);
+  const signature = detectMimeFromSignature(headerBytes);
+  if (signature && NON_MEDIA_BINARY_FORMATS.has(signature.format)) {
     throw new Error(
-      `"${file.name}" exceeds the 200 MB browser video processing safeguard. Select a smaller file.`,
+      `"${file.name}" appears to be a ${signature.format} file rather than a valid video container. Choose a genuine video file.`,
+    );
+  }
+  return {
+    detectedFormat: signature?.format ?? null,
+    detectedMime: signature?.mimeTypes[0] ?? null,
+  };
+}
+
+export function probeVideoMetadata(file: File): Promise<VideoMetadata> {
+  if (file.size === 0) {
+    return Promise.reject(new Error(`"${file.name}" is empty (0 bytes) and cannot be loaded.`));
+  }
+  if (file.size > MEDIA_LIMITS.MAX_VIDEO_FILE_BYTES) {
+    return Promise.reject(
+      new Error(
+        `"${file.name}" exceeds the 200 MB browser video processing safeguard. Select a smaller file.`,
+      ),
     );
   }
 
@@ -142,6 +191,9 @@ export async function probeVideoMetadata(file: File): Promise<VideoMetadata> {
 
     const cleanup = () => {
       video.onloadedmetadata = null;
+      video.ontimeupdate = null;
+      video.onseeked = null;
+      video.ondurationchange = null;
       video.onerror = null;
       video.removeAttribute('src');
       try {
@@ -152,24 +204,10 @@ export async function probeVideoMetadata(file: File): Promise<VideoMetadata> {
       URL.revokeObjectURL(objectUrl);
     };
 
-    const timeoutId = window.setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      reject(
-        new Error(
-          `Timed out reading "${file.name}". Your browser may not support this video codec or container.`,
-        ),
-      );
-    }, 10_000);
-
-    video.onloadedmetadata = () => {
+    const finish = (width: number, height: number, duration: number) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timeoutId);
-      const width = video.videoWidth;
-      const height = video.videoHeight;
-      const duration = video.duration;
       cleanup();
 
       if (!Number.isFinite(duration) || duration <= 0 || width <= 0 || height <= 0) {
@@ -191,6 +229,49 @@ export async function probeVideoMetadata(file: File): Promise<VideoMetadata> {
       });
     };
 
+    const timeoutId = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(
+        new Error(
+          `Timed out reading "${file.name}". Your browser may not support this video codec or container.`,
+        ),
+      );
+    }, 10_000);
+
+    video.onloadedmetadata = () => {
+      if (settled) return;
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      const duration = video.duration;
+
+      // MediaRecorder-produced WebM files often omit the EBML duration header, causing
+      // Chromium to report duration === Infinity until sought to the end of the stream.
+      if (duration === Number.POSITIVE_INFINITY && width > 0 && height > 0) {
+        const handleResolvedDuration = () => {
+          if (settled) return;
+          const resolved = Number.isFinite(video.duration) && video.duration > 0
+            ? video.duration
+            : video.currentTime;
+          if (Number.isFinite(resolved) && resolved > 0) {
+            finish(video.videoWidth || width, video.videoHeight || height, resolved);
+          }
+        };
+        video.ondurationchange = handleResolvedDuration;
+        video.onseeked = handleResolvedDuration;
+        video.ontimeupdate = handleResolvedDuration;
+        try {
+          video.currentTime = 1e7;
+        } catch {
+          finish(width, height, duration);
+        }
+        return;
+      }
+
+      finish(width, height, duration);
+    };
+
     video.onerror = () => {
       if (settled) return;
       settled = true;
@@ -203,7 +284,19 @@ export async function probeVideoMetadata(file: File): Promise<VideoMetadata> {
       );
     };
 
-    video.src = objectUrl;
+    void assertValidVideoContainerSignature(file).then(
+      () => {
+        if (settled) return;
+        video.src = objectUrl;
+      },
+      (err: unknown) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeoutId);
+        cleanup();
+        reject(err instanceof Error ? err : new Error(String(err)));
+      },
+    );
   });
 }
 
@@ -287,8 +380,17 @@ export async function reencodeVideoSegment(
   const flipV = Boolean(options.flipVertical);
   const speed = Math.max(0.5, Math.min(2.0, options.playbackSpeed ?? 1));
   const isQuarterTurn = rotation === 90 || rotation === 270;
-  const width = isQuarterTurn ? scaled.height : scaled.width;
-  const height = isQuarterTurn ? scaled.width : scaled.height;
+  const aspectOpt = options.aspectRatio;
+  const width = aspectOpt
+    ? Math.max(2, Math.floor(Math.min(aspectOpt.outputWidth, MEDIA_LIMITS.MAX_VIDEO_WIDTH) / 2) * 2)
+    : isQuarterTurn
+      ? scaled.height
+      : scaled.width;
+  const height = aspectOpt
+    ? Math.max(2, Math.floor(Math.min(aspectOpt.outputHeight, MEDIA_LIMITS.MAX_VIDEO_WIDTH) / 2) * 2)
+    : isQuarterTurn
+      ? scaled.width
+      : scaled.height;
   const fps = Math.max(10, Math.min(60, options.fps ?? 30));
 
   const canvas = document.createElement('canvas');
@@ -305,6 +407,29 @@ export async function reencodeVideoSegment(
   }
 
   const drawTransformedFrame = (sourceVideo: HTMLVideoElement) => {
+    if (aspectOpt) {
+      const srcW = sourceVideo.videoWidth || metadata.width;
+      const srcH = sourceVideo.videoHeight || metadata.height;
+      ctx2d.fillStyle = aspectOpt.backgroundColor || '#050A16';
+      ctx2d.fillRect(0, 0, width, height);
+
+      if (aspectOpt.fit === 'cover') {
+        const scale = Math.max(width / srcW, height / srcH);
+        const drawW = srcW * scale;
+        const drawH = srcH * scale;
+        const dx = (width - drawW) / 2;
+        const dy = (height - drawH) / 2;
+        ctx2d.drawImage(sourceVideo, dx, dy, drawW, drawH);
+      } else {
+        const scale = Math.min(width / srcW, height / srcH);
+        const drawW = srcW * scale;
+        const drawH = srcH * scale;
+        const dx = (width - drawW) / 2;
+        const dy = (height - drawH) / 2;
+        ctx2d.drawImage(sourceVideo, dx, dy, drawW, drawH);
+      }
+      return;
+    }
     if (rotation === 0 && !flipH && !flipV) {
       ctx2d.drawImage(sourceVideo, 0, 0, width, height);
       return;
@@ -855,8 +980,48 @@ export async function extractVideoThumbnails(
   }
 }
 
+export interface FrameCaptureDimensions {
+  width: number;
+  height: number;
+  fit?: 'cover' | 'contain';
+  backgroundColor?: string;
+}
+
+function drawFrameToCanvas(
+  ctx2d: CanvasRenderingContext2D,
+  video: HTMLVideoElement,
+  srcWidth: number,
+  srcHeight: number,
+  outWidth: number,
+  outHeight: number,
+  targetDimensions?: FrameCaptureDimensions,
+): void {
+  if (!targetDimensions) {
+    ctx2d.drawImage(video, 0, 0, outWidth, outHeight);
+    return;
+  }
+  ctx2d.fillStyle = targetDimensions.backgroundColor ?? '#050A16';
+  ctx2d.fillRect(0, 0, outWidth, outHeight);
+  const fit = targetDimensions.fit ?? 'cover';
+  const scale =
+    fit === 'cover'
+      ? Math.max(outWidth / srcWidth, outHeight / srcHeight)
+      : Math.min(outWidth / srcWidth, outHeight / srcHeight);
+  const drawW = srcWidth * scale;
+  const drawH = srcHeight * scale;
+  const dx = (outWidth - drawW) / 2;
+  const dy = (outHeight - drawH) / 2;
+  ctx2d.drawImage(video, dx, dy, drawW, drawH);
+}
+
+function extensionForImageMime(mimeType: 'image/png' | 'image/jpeg' | 'image/webp'): string {
+  if (mimeType === 'image/jpeg') return '.jpg';
+  if (mimeType === 'image/webp') return '.webp';
+  return '.png';
+}
+
 /**
- * Extracts a single full-quality frame at a given timestamp as PNG or JPEG Blob.
+ * Extracts a single full-quality frame at a validated timestamp as PNG, JPEG, or WebP Blob.
  */
 export async function extractSingleVideoFrame(
   file: File,
@@ -864,7 +1029,8 @@ export async function extractSingleVideoFrame(
   timeSec: number,
   options: {
     maxWidth?: number;
-    mimeType?: 'image/png' | 'image/jpeg';
+    targetDimensions?: FrameCaptureDimensions;
+    mimeType?: 'image/png' | 'image/jpeg' | 'image/webp';
     quality?: number;
     signal?: AbortSignal;
   } = {},
@@ -872,17 +1038,22 @@ export async function extractSingleVideoFrame(
   if (options.signal?.aborted) {
     throw new Error('Frame extraction was cancelled.');
   }
-  const safeTime = Math.max(0, Math.min(Math.max(0, metadata.duration - 0.02), timeSec));
-  const { width, height } = calculateScaledDimensions(
-    metadata.width,
-    metadata.height,
-    options.maxWidth,
-  );
+  const timeCheck = validateTimestamp(timeSec, metadata.duration);
+  if (!timeCheck.valid) {
+    throw new Error(timeCheck.error ?? 'Invalid video timestamp.');
+  }
+  const safeTime = timeCheck.clampedSec;
+  const dims = options.targetDimensions
+    ? {
+        width: Math.max(2, Math.min(MEDIA_LIMITS.MAX_VIDEO_WIDTH, Math.round(options.targetDimensions.width))),
+        height: Math.max(2, Math.min(MEDIA_LIMITS.MAX_VIDEO_WIDTH, Math.round(options.targetDimensions.height))),
+      }
+    : calculateScaledDimensions(metadata.width, metadata.height, options.maxWidth);
   const mimeType = options.mimeType ?? 'image/png';
 
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = dims.width;
+  canvas.height = dims.height;
   const ctx2d = canvas.getContext('2d');
   if (!ctx2d) {
     throw new Error('Could not initialize 2D canvas context for frame extraction.');
@@ -922,7 +1093,15 @@ export async function extractSingleVideoFrame(
     });
 
     await waitForSeek(video, safeTime, options.signal);
-    ctx2d.drawImage(video, 0, 0, width, height);
+    drawFrameToCanvas(
+      ctx2d,
+      video,
+      video.videoWidth || metadata.width,
+      video.videoHeight || metadata.height,
+      dims.width,
+      dims.height,
+      options.targetDimensions,
+    );
 
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob((b) => resolve(b), mimeType, options.quality ?? 0.92),
@@ -931,16 +1110,157 @@ export async function extractSingleVideoFrame(
       throw new Error('Failed to encode extracted video frame.');
     }
 
-    const ext = mimeType === 'image/jpeg' ? '.jpg' : '.png';
+    const ext = extensionForImageMime(mimeType);
     return {
       blob,
       fileName: generateOutputFilename(file.name, `frame-${safeTime.toFixed(1)}s`, ext),
       mimeType,
-      width,
-      height,
+      width: dims.width,
+      height: dims.height,
       timeSec: safeTime,
       sizeBytes: blob.size,
     };
+  } finally {
+    video.pause();
+    video.removeAttribute('src');
+    try {
+      video.load();
+    } catch {
+      // Ignore
+    }
+    canvas.width = 0;
+    canvas.height = 0;
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Memory-safe batch frame extractor that reuses a single HTMLVideoElement, Canvas,
+ * and Object URL across all requested timestamps while enforcing MAX_EXTRACTED_FRAMES.
+ */
+export async function extractVideoFramesAtTimestamps(
+  file: File,
+  metadata: VideoMetadata,
+  timestamps: number[],
+  options: {
+    maxWidth?: number;
+    mimeType?: 'image/png' | 'image/jpeg' | 'image/webp';
+    quality?: number;
+    signal?: AbortSignal;
+    onProgress?: (percent: number, message: string) => void;
+  } = {},
+): Promise<ExtractedVideoFrameResult[]> {
+  if (options.signal?.aborted) {
+    throw new Error('Frame extraction was cancelled.');
+  }
+  if (timestamps.length === 0) {
+    throw new Error('Provide at least one timestamp to extract.');
+  }
+  if (timestamps.length > MEDIA_LIMITS.MAX_EXTRACTED_FRAMES) {
+    throw new Error(
+      `Requested ${timestamps.length} frames, exceeding the ${MEDIA_LIMITS.MAX_EXTRACTED_FRAMES}-frame browser memory safety limit.`,
+    );
+  }
+
+  const validatedTimes = timestamps.map((t) => {
+    const check = validateTimestamp(t, metadata.duration);
+    if (!check.valid) {
+      throw new Error(check.error ?? `Invalid timestamp: ${t}s`);
+    }
+    return check.clampedSec;
+  });
+
+  const { width, height } = calculateScaledDimensions(
+    metadata.width,
+    metadata.height,
+    options.maxWidth,
+  );
+  const mimeType = options.mimeType ?? 'image/png';
+  const ext = extensionForImageMime(mimeType);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx2d = canvas.getContext('2d');
+  if (!ctx2d) {
+    throw new Error('Could not initialize 2D canvas context for batch frame extraction.');
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.src = objectUrl;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+
+  try {
+    options.onProgress?.(5, 'Loading local video for frame extraction...');
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timeoutId = window.setTimeout(
+        () => finish(new Error('Timed out loading video for frame extraction.')),
+        12_000,
+      );
+      const cleanupListeners = () => {
+        window.clearTimeout(timeoutId);
+        video.removeEventListener('loadeddata', onLoaded);
+        video.removeEventListener('error', onError);
+        options.signal?.removeEventListener('abort', onAbort);
+      };
+      const finish = (err?: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanupListeners();
+        if (err) reject(err);
+        else resolve();
+      };
+      const onLoaded = () => finish();
+      const onError = () => finish(new Error(`Unable to decode "${file.name}" for frame extraction.`));
+      const onAbort = () => finish(new Error('Frame extraction was cancelled.'));
+      video.addEventListener('loadeddata', onLoaded, { once: true });
+      video.addEventListener('error', onError, { once: true });
+      options.signal?.addEventListener('abort', onAbort, { once: true });
+      if (options.signal?.aborted) {
+        onAbort();
+        return;
+      }
+      video.load();
+    });
+
+    const results: ExtractedVideoFrameResult[] = [];
+    for (let i = 0; i < validatedTimes.length; i += 1) {
+      if (options.signal?.aborted) {
+        throw new Error('Frame extraction was cancelled.');
+      }
+      const timeSec = validatedTimes[i];
+      await waitForSeek(video, timeSec, options.signal);
+      ctx2d.drawImage(video, 0, 0, width, height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), mimeType, options.quality ?? 0.92),
+      );
+      if (!blob || blob.size === 0) {
+        throw new Error(`Failed to encode frame at ${timeSec.toFixed(1)}s.`);
+      }
+      results.push({
+        blob,
+        fileName: generateOutputFilename(
+          file.name,
+          `frame-${String(i + 1).padStart(2, '0')}-${timeSec.toFixed(1)}s`,
+          ext,
+        ),
+        mimeType,
+        width,
+        height,
+        timeSec,
+        sizeBytes: blob.size,
+      });
+      options.onProgress?.(
+        Math.round(((i + 1) / validatedTimes.length) * 100),
+        `Extracted frame ${i + 1} of ${validatedTimes.length} (${timeSec.toFixed(1)}s)...`,
+      );
+    }
+
+    return results;
   } finally {
     video.pause();
     video.removeAttribute('src');

@@ -131,7 +131,7 @@ const HOME_FAQS = [
   },
   {
     question: `Are all ${TOTAL_TOOLS_COUNT} tools live today?`,
-    answer: `Yes. All ${TOTAL_TOOLS_COUNT} tools across all ${TOTAL_CATEGORIES_COUNT} categories—PDF, Image, Developer, Data & Spreadsheets, Business, Calculators, Text, Design, QR & Barcode, Media, Security, and Productivity—are live and run locally in your browser, subject to the limitations disclosed on each tool page.`,
+    answer: `Nearly all tools across all ${TOTAL_CATEGORIES_COUNT} categories—PDF, Image, Developer, Data & Spreadsheets, Business, Calculators, Text, Design, QR & Barcode, Media, Social Media, Security, and Productivity—are live and run locally in your browser. Any planned utility still under development is clearly labeled Coming Soon on its card and tool page.`,
   },
   {
     question: 'Are my files uploaded to a remote server?',
@@ -180,7 +180,7 @@ export function HomePage() {
     <>
       <SeoHead
         title="TuttoTools — All Tools. One Destination."
-        description="Everything you need to create, convert, edit and simplify your digital work — all in one place. Free, privacy-first browser-based tools across 12 categories."
+        description={`Everything you need to create, convert, edit and simplify your digital work — all in one place. Free, privacy-first browser-based tools across ${TOTAL_CATEGORIES_COUNT} categories.`}
         canonicalPath="/"
         structuredData={[
           buildOrganizationSchema(resolveSiteOrigin()),
@@ -361,7 +361,7 @@ export function HomePage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Zap className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  All {statusCounts.available} Tools Live · 12 Suites Complete
+                  {statusCounts.available} Live Tools · {TOTAL_CATEGORIES_COUNT} Categories
                 </span>
               </div>
             </div>
@@ -611,7 +611,10 @@ export function HomePage() {
 
           <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {CATEGORIES.map((category) => {
-              const count = getToolsByCategory(category.id).length;
+              const categoryTools = getToolsByCategory(category.id);
+              const count = categoryTools.length;
+              const liveCount = categoryTools.filter((item) => item.status === 'available').length;
+              const comingSoonCount = count - liveCount;
               return (
                 <Link
                   key={category.id}
@@ -632,7 +635,11 @@ export function HomePage() {
                     </p>
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 tabular-nums dark:border-slate-800/80 dark:text-slate-400">
-                    <span>{count} tools · All live</span>
+                    <span>
+                      {comingSoonCount > 0
+                        ? `${liveCount} live · ${comingSoonCount} coming soon`
+                        : `${count} tools · All live`}
+                    </span>
                     <ArrowRight
                       className="h-3.5 w-3.5 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
                       aria-hidden="true"

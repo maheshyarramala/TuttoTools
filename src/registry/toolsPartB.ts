@@ -96,6 +96,15 @@ const VideoTrimmerTool = lazy(() => import('../tools/media/VideoTrimmerTool'));
 const VideoToGifTool = lazy(() => import('../tools/media/VideoToGifTool'));
 const VideoCompressorTool = lazy(() => import('../tools/media/VideoCompressorTool'));
 
+// Phase 30 — Social Media Tools (#132–#140)
+const MediaLinkPreviewTool = lazy(() => import('../tools/social/MediaLinkPreviewTool'));
+const VideoToAudioConverterTool = lazy(() => import('../tools/social/VideoToAudioConverterTool'));
+const VideoThumbnailExtractorTool = lazy(() => import('../tools/social/VideoThumbnailExtractorTool'));
+const VideoFrameExtractorTool = lazy(() => import('../tools/social/VideoFrameExtractorTool'));
+const VideoFormatConverterTool = lazy(() => import('../tools/social/VideoFormatConverterTool'));
+const VideoMetadataInspectorTool = lazy(() => import('../tools/social/VideoMetadataInspectorTool'));
+const VideoAspectRatioConverterTool = lazy(() => import('../tools/social/VideoAspectRatioConverterTool'));
+
 // Phase 9 — Security Tools (#94–#98)
 const PasswordGeneratorTool = lazy(() => import('../tools/security/PasswordGeneratorTool'));
 const FileSignatureInspectorTool = lazy(() => import('../tools/security/FileSignatureInspectorTool'));
@@ -2366,6 +2375,332 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: 'Runs locally in your browser. Uploaded images and thumbnail text are not transmitted to TuttoTools.',
     limitationsNote: 'The first release includes one 16:9 layout with headline and subtitle. Movable layers, template packs, and saved projects are planned enhancements.',
+  },
+  {
+    id: 'media-link-preview',
+    number: 132,
+    name: 'Media Link Preview',
+    slug: 'media-link-preview',
+    category: 'social',
+    shortDescription: 'Inspect public social or direct media links, clean tracking params, and extract free YouTube thumbnails or official embeds — no API keys required.',
+    description: 'Validate public social and direct media URLs locally with zero API keys or automatic network requests. Recognizes YouTube, Instagram, Facebook, X (Twitter), TikTok, Pinterest, Reddit, and direct media links, strips tracking parameters, extracts public YouTube thumbnails (up to 1280×720), generates privacy-enhanced YouTube embeds, and previews direct public media URLs.',
+    keywords: ['media link preview', 'social link inspector', 'url cleaner', 'youtube thumbnail extractor', 'youtube thumbnail preview', 'youtube embed preview', 'remove tracking parameters', 'platform link detector'],
+    iconName: 'Link2',
+    status: 'available',
+    phase: 30,
+    popular: true,
+    processingMode: 'browser-local',
+    component: MediaLinkPreviewTool,
+    seo: {
+      title: 'Media Link Preview, URL Cleaner & Free YouTube Thumbnail Extractor | TuttoTools',
+      description: 'Inspect YouTube, Instagram, Facebook, X, and direct media links, strip tracking parameters, extract public YouTube thumbnails, and load privacy-enhanced embeds with zero API keys.',
+    },
+    instructions: [
+      'Select a platform context or paste any public social media or direct media link — no API key or login needed.',
+      'Review the detected platform support status, parsed ID, stripped tracking parameters, and capability summary calculated locally.',
+      'Copy the clean canonical URL, extract public YouTube thumbnails or copyable privacy-enhanced embed HTML, or opt in to preview direct public media files.',
+    ],
+    faqs: [
+      {
+        question: 'Does Media Link Preview require an API key or send my link to a remote server automatically?',
+        answer: 'No. TuttoTools works completely free with zero API keys or logins. URL validation, platform detection, and tracking-parameter cleanup run 100% locally with zero network calls. Public YouTube thumbnails (i.ytimg.com), privacy-enhanced YouTube embeds (youtube-nocookie.com), and direct HTTPS media previews only load if you explicitly click a preview button.',
+      },
+      {
+        question: 'Why are direct social video downloads not provided for YouTube, Instagram, Facebook, or X?',
+        answer: 'TuttoTools respects platform terms, copyright, and DRM protections and never uses unofficial scrapers or paid third-party downloaders. Where platforms require official authorization or prohibit third-party downloading, TuttoTools explains the limitation clearly and links to free browser-local tools for your own files.',
+      },
+    ],
+    privacyNote: 'Works with zero API keys or accounts. URL validation and tracking cleanup run 100% locally with zero external requests. Optional YouTube privacy-enhanced embeds (youtube-nocookie.com), public thumbnails (i.ytimg.com), and direct HTTPS media previews only load after you click a preview button.',
+    limitationsNote: 'Does not bypass logins, DRM, private accounts, or platform download restrictions. Optional external platform API integrations are disabled by default so every core feature stays free and self-contained.',
+  },
+  {
+    id: 'video-to-audio-converter',
+    number: 133,
+    name: 'Video to Audio Converter',
+    slug: 'video-to-audio-converter',
+    category: 'social',
+    shortDescription: 'Extract clean MP3, WAV, or browser-supported audio tracks from local videos with bitrate, sample rate, and channel controls.',
+    description: 'Extract the soundtrack or voiceover from your own local video files into genuine MP3 (via a lazy Web Worker encoder), lossless WAV PCM, or browser-native compressed audio with selectable bitrates (96–320 kbps), audio preview, and cancellation.',
+    keywords: ['video to audio converter', 'video to mp3', 'extract audio from video', 'mp4 to wav', 'mp4 to mp3', 'creator audio tool'],
+    iconName: 'Music',
+    status: 'available',
+    phase: 30,
+    popular: true,
+    processingMode: 'browser-local',
+    component: VideoToAudioConverterTool,
+    seo: {
+      title: 'Video to Audio Converter — Extract MP3 & WAV Audio Locally | TuttoTools',
+      description: 'Extract MP3, WAV, and browser-supported audio from local MP4, WebM, MOV, and MKV videos with bitrate options and instant playback preview in your browser.',
+    },
+    instructions: [
+      'Drop or select a local video file up to 100 MB containing an audio track.',
+      'Choose MP3 (with 96–320 kbps bitrate), lossless WAV PCM, or a browser-supported compressed format, plus sample rate and channels.',
+      'Click Extract Audio, preview the playback, and download your local audio file.',
+    ],
+    faqs: [
+      {
+        question: 'Does Video to Audio Converter genuinely encode MP3 or just rename the video?',
+        answer: 'It genuinely decodes and encodes the audio track locally — using @mediabunny/mp3-encoder in a lazily loaded Web Worker for MP3 and pure RIFF PCM encoding for WAV.',
+      },
+      {
+        question: 'Are my videos uploaded to extract audio?',
+        answer: 'No. Audio decoding and encoding run strictly inside your browser and Web Workers on your device.',
+      },
+    ],
+    privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
+    limitationsNote: 'Requires a browser-decodable video container with an audio track (up to 100 MB). Videos without an audio stream cannot be decoded into audio.',
+  },
+  {
+    id: 'video-thumbnail-extractor',
+    number: 134,
+    name: 'Video Thumbnail Extractor',
+    slug: 'video-thumbnail-extractor',
+    category: 'social',
+    shortDescription: 'Generate cover thumbnails from any timestamp in a local video with YouTube, Square, and Vertical presets in JPEG, PNG, or WebP.',
+    description: 'Scrub a local video, enter an exact timestamp, or pick from an automatic timeline strip to export cover thumbnails sized for YouTube (1280×720), Social Square (1080×1080), Reels/Shorts (1080×1920), or original resolution in JPEG, PNG, or WebP.',
+    keywords: ['video thumbnail extractor', 'extract cover from video', 'video still cover', 'reel cover extractor', 'youtube cover frame'],
+    iconName: 'Image',
+    status: 'available',
+    phase: 30,
+    popular: true,
+    processingMode: 'browser-local',
+    component: VideoThumbnailExtractorTool,
+    seo: {
+      title: 'Video Thumbnail Extractor — Capture Cover Images Locally | TuttoTools',
+      description: 'Extract crisp JPEG, PNG, or WebP cover thumbnails at any timestamp from MP4, WebM, and MOV videos with YouTube and social dimension presets in your browser.',
+    },
+    instructions: [
+      'Upload a local video file up to 200 MB.',
+      'Scrub the timeline, enter an exact timestamp in seconds, or click any auto-generated candidate frame.',
+      'Select JPEG, PNG, or WebP (where supported) and thumbnail dimensions, then extract and download.',
+    ],
+    faqs: [
+      {
+        question: 'Can I export exact YouTube or Shorts thumbnail dimensions?',
+        answer: 'Yes. Choose 1280×720 (YouTube HD 16:9), 1080×1080 (Square), 1080×1920 (Vertical), or keep your video’s original resolution.',
+      },
+      {
+        question: 'Are video files sent to a server?',
+        answer: 'No. Frame decoding and image export happen strictly inside your browser canvas.',
+      },
+    ],
+    privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
+    limitationsNote: 'Works with browser-playable video codecs (such as H.264 MP4 and VP8/VP9 WebM). WebP export appears when natively supported by your browser.',
+  },
+  {
+    id: 'video-frame-extractor',
+    number: 135,
+    name: 'Video Frame Extractor',
+    slug: 'video-frame-extractor',
+    category: 'social',
+    shortDescription: 'Extract video frames at custom intervals or manual timestamps into a gallery and download individually or as a ZIP.',
+    description: 'Capture full-resolution still frames at user-selected second intervals, exact manual timestamps, or the active playhead in PNG, JPEG, or WebP format with a 30-frame memory safety cap and one-click ZIP download.',
+    keywords: ['video frame extractor', 'extract frames from video', 'video to png frames', 'capture video still', 'video storyboard'],
+    iconName: 'Layers',
+    status: 'available',
+    phase: 30,
+    processingMode: 'browser-local',
+    component: VideoFrameExtractorTool,
+    seo: {
+      title: 'Video Frame Extractor — Export Video Stills & ZIP Locally | TuttoTools',
+      description: 'Extract frames at custom intervals or exact timestamps from MP4, WebM, and MOV videos in PNG, JPEG, or WebP format with gallery preview and ZIP download.',
+    },
+    instructions: [
+      'Drop a local video file up to 200 MB.',
+      'Enter a frame interval in seconds (e.g., every 2s), type a manual timestamp, or click Capture Playhead.',
+      'Preview frames in the gallery, download individual images, or click Download All as ZIP.',
+    ],
+    faqs: [
+      {
+        question: 'Why is there a 30-frame limit?',
+        answer: 'High-resolution frames consume browser RAM and Blob storage; capping the gallery at 30 frames prevents mobile and desktop memory exhaustion.',
+      },
+      {
+        question: 'Which image formats are supported?',
+        answer: 'Lossless PNG, high-quality 94% JPEG, and WebP when supported by your browser.',
+      },
+    ],
+    privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
+    limitationsNote: 'Capped at 30 frames per gallery and 0.25s minimum interval to protect browser memory responsiveness.',
+  },
+  {
+    id: 'video-format-converter',
+    number: 136,
+    name: 'Video Format Converter',
+    slug: 'video-format-converter',
+    category: 'social',
+    shortDescription: 'Convert local videos between browser-supported MP4, WebM, MOV, and MKV formats with live codec capability detection.',
+    description: 'Check your browser’s real input decode and output encode codec matrix, then convert local video clips using off-main-thread WebCodecs Worker transcoding (where available) or MediaRecorder fallback with clear unsupported-codec diagnostics.',
+    keywords: ['video format converter', 'convert video online', 'mp4 to webm', 'webm to mp4', 'browser video converter'],
+    iconName: 'RefreshCw',
+    status: 'available',
+    phase: 30,
+    processingMode: 'browser-local',
+    component: VideoFormatConverterTool,
+    seo: {
+      title: 'Video Format Converter — Convert Local Videos in Browser | TuttoTools',
+      description: 'Convert local video files strictly between browser-supported MP4, WebM, MOV, and MKV formats with transparent codec support detection and local privacy.',
+    },
+    instructions: [
+      'Check the detected input decode and output encode support matrix for your current browser.',
+      'Drop a local video up to 200 MB (4 minutes max) and choose an available output format, resolution, and quality.',
+      'Click Convert Video, preview the converted playback, and download locally.',
+    ],
+    faqs: [
+      {
+        question: 'Why do available formats vary between Chrome, Safari, and Firefox?',
+        answer: 'TuttoTools runs 100% locally using your browser’s WebCodecs and MediaRecorder encoders rather than uploading files to remote servers, so only supported codecs are offered.',
+      },
+      {
+        question: 'What happens if my video uses an unsupported codec like ProRes or certain HEVC profiles?',
+        answer: 'TuttoTools reports the decode limitation clearly instead of pretending the conversion succeeded.',
+      },
+    ],
+    privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
+    limitationsNote: 'Capped at 4 minutes and 200 MB per clip. Only conversions genuinely supported by your browser’s WebCodecs or MediaRecorder engines are enabled.',
+  },
+  {
+    id: 'video-metadata-inspector',
+    number: 137,
+    name: 'Video Metadata Inspector',
+    slug: 'video-metadata-inspector',
+    category: 'social',
+    shortDescription: 'Inspect local video duration, resolution, frame rate, video/audio codecs, MIME type, aspect ratio, and bitrate.',
+    description: 'Analyze local video files entirely in your browser to inspect duration, width and height, frame rate (FPS), video and audio codecs, sample rate, channels, file size, MIME type, aspect ratio, and container signature with Copy Report and JSON export.',
+    keywords: ['video metadata inspector', 'video codec checker', 'video fps checker', 'check video aspect ratio', 'video bitrate checker'],
+    iconName: 'Info',
+    status: 'available',
+    phase: 30,
+    processingMode: 'browser-local',
+    component: VideoMetadataInspectorTool,
+    seo: {
+      title: 'Video Metadata Inspector — Check Codecs, FPS, Resolution & Aspect Ratio | TuttoTools',
+      description: 'Inspect local video duration, resolution, frame rate, video/audio codecs, MIME type, aspect ratio, and estimated bitrate privately in your browser.',
+    },
+    instructions: [
+      'Drop or select a local video file up to 200 MB.',
+      'Review resolution, duration, frame rate, video and audio codecs, MIME type, aspect ratio, and social framing checks.',
+      'Click Copy Report for a formatted summary or copy/download the structured JSON report.',
+    ],
+    faqs: [
+      {
+        question: 'Does this upload my video to a remote metadata service?',
+        answer: 'No. Both browser probing and local Web Worker container demuxing run entirely on your device.',
+      },
+      {
+        question: 'When are frame rate and codec parameters shown?',
+        answer: 'Whenever your container (MP4, WebM, MOV, MKV) exposes track headers and packet timing locally; unsupported containers fall back gracefully to browser HTMLVideoElement metadata.',
+      },
+    ],
+    privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
+    limitationsNote: 'Frame rate and track codec details depend on local container parsing support; total average bitrate is estimated from file size and duration.',
+  },
+  {
+    id: 'video-aspect-ratio-converter',
+    number: 138,
+    name: 'Video Aspect Ratio Converter',
+    slug: 'video-aspect-ratio-converter',
+    category: 'social',
+    shortDescription: 'Reframe local videos to 9:16 Reels/TikTok/Shorts, 1:1 Square, 4:5 Portrait, or 16:9 YouTube locally.',
+    description: 'Adapt your own horizontal or vertical videos for any social platform using 9:16, 1:1, 4:5, and 16:9 presets. Choose full-screen center crop or letterbox backdrop padding with custom colors and export locally.',
+    keywords: ['video aspect ratio converter', '9:16 video converter', 'youtube to reels converter', 'resize video for tiktok', 'square video maker'],
+    iconName: 'Crop',
+    status: 'available',
+    phase: 30,
+    popular: true,
+    processingMode: 'browser-local',
+    component: VideoAspectRatioConverterTool,
+    seo: {
+      title: 'Video Aspect Ratio Converter — 9:16 Reels, 1:1, 4:5 & 16:9 | TuttoTools',
+      description: 'Reframe local videos to 9:16 Reels/Shorts/TikTok, 1:1 Square, 4:5 Portrait, or 16:9 YouTube with center crop or backdrop padding in your browser.',
+    },
+    instructions: [
+      'Upload a local video clip up to 200 MB (4 minutes max).',
+      'Pick a social aspect ratio preset (9:16, 1:1, 4:5, or 16:9) and choose Crop to Fill or Fit with Backdrop Pad.',
+      'Preview the framing live, then export and download your reframed video locally.',
+    ],
+    faqs: [
+      {
+        question: 'What is the difference between Crop to Fill and Fit with Backdrop Pad?',
+        answer: 'Crop to Fill fills the entire target aspect ratio by center-cropping edges; Fit with Backdrop Pad preserves 100% of the original frame over your chosen background color.',
+      },
+      {
+        question: 'Does it preserve my video’s audio?',
+        answer: 'Yes, when Keep audio track is checked and your browser’s MediaRecorder codec supports audio routing.',
+      },
+    ],
+    privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
+    limitationsNote: 'Re-encodes in real time locally up to 4 minutes per clip using browser Canvas and MediaRecorder.',
+  },
+  {
+    id: 'video-link-downloader',
+    number: 139,
+    name: 'Video Link Downloader',
+    slug: 'video-link-downloader',
+    category: 'social',
+    shortDescription: 'Planned adapter-based downloader for authorized public media links and direct video sources.',
+    description: 'Planned modular social media video downloader built on TuttoTools’s capability-based platform adapter architecture. Currently in planning and compliance review; use Media Link Preview for local URL inspection or our live local video utilities today.',
+    keywords: ['video link downloader', 'social video downloader', 'media link saver', 'public video link'],
+    iconName: 'Download',
+    status: 'coming-soon',
+    phase: 31,
+    processingMode: 'hybrid',
+    seo: {
+      title: 'Video Link Downloader (Coming Soon) — Social Media Tools | TuttoTools',
+      description: 'Planned privacy-first Video Link Downloader for authorized and direct media sources on TuttoTools. Track capability readiness and explore live local video tools.',
+    },
+    instructions: [
+      'This tool is currently marked Coming Soon while compliant platform adapters are engineered.',
+      'Use Media Link Preview today to validate public links, detect platforms, and strip tracking parameters locally.',
+      'Process your own local video clips immediately with Video Aspect Ratio Converter, Video Compressor, and Video to Audio Converter.',
+    ],
+    faqs: [
+      {
+        question: 'Why is Video Link Downloader marked Coming Soon?',
+        answer: 'TuttoTools only ships fully working, policy-compliant utilities. We never display fake download buttons or bypass platform logins, private accounts, or DRM.',
+      },
+      {
+        question: 'What can I use right now for social videos?',
+        answer: 'You can inspect and clean links with Media Link Preview, or compress, convert, reframe to 9:16, extract audio, and capture frames from your own video files today.',
+      },
+    ],
+    privacyNote: 'When launched, Video Link Downloader will only process authorized public or direct media links and will never request social platform passwords or bypass private accounts.',
+    limitationsNote: 'Coming Soon — not yet active. TuttoTools will never support login bypass, scraping of private accounts, or DRM circumvention.',
+  },
+  {
+    id: 'social-media-image-saver',
+    number: 140,
+    name: 'Social Media Image Saver',
+    slug: 'social-media-image-saver',
+    category: 'social',
+    shortDescription: 'Planned image asset saver for supported public direct image links and authorized creator sources.',
+    description: 'Planned companion utility for saving and converting images from supported public direct image URLs and future official platform adapters. Currently marked Coming Soon while compliant image retrieval is built.',
+    keywords: ['social media image saver', 'save social image', 'public image link saver', 'creator image utility'],
+    iconName: 'FileImage',
+    status: 'coming-soon',
+    phase: 31,
+    processingMode: 'hybrid',
+    seo: {
+      title: 'Social Media Image Saver (Coming Soon) — Social Media Tools | TuttoTools',
+      description: 'Planned Social Media Image Saver for supported direct and authorized image links on TuttoTools. Use live image editors and thumbnail extractors today.',
+    },
+    instructions: [
+      'This utility is currently marked Coming Soon and does not perform remote image downloads yet.',
+      'Use Media Link Preview to inspect direct image URLs (.jpg, .png, .webp) and remove tracking parameters locally.',
+      'Use TuttoTools’s live Photo Editor Studio, Social Media Post Maker, and YouTube Thumbnail Maker for your creator graphics.',
+    ],
+    faqs: [
+      {
+        question: 'Is Social Media Image Saver active today?',
+        answer: 'Not yet — it is honestly labeled Coming Soon while we complete compliant direct-image handling and testing.',
+      },
+      {
+        question: 'Will it access private profiles or locked posts?',
+        answer: 'No. TuttoTools never requests platform logins or bypasses private account protections.',
+      },
+    ],
+    privacyNote: 'When launched, Social Media Image Saver will only support authorized public or direct image URLs without storing your links or requesting platform credentials.',
+    limitationsNote: 'Coming Soon — not yet active. Private, login-gated, and DRM-restricted assets are permanently unsupported.',
   },
 
 ];

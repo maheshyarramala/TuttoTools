@@ -35,6 +35,7 @@ import {
 import { encodeFramesToGifDirect } from '../services/media/gifEncoderService';
 import {
   resamplePlanarFloat32ForSpeed,
+  type DeepVideoMetadataReport,
   type MediaStudioOperation,
   type MediaStudioOptions,
   type MediaStudioRequest,
@@ -195,31 +196,17 @@ async function getMetadata(
   const input = makeInput(file);
   try {
     report(context, 15, 'Reading local media metadata...');
-    const [duration, tracks, tags] = await Promise.all([
+    const [duration, tracks, tags, containerMimeType, primaryVideo, primaryAudio] = await Promise.all([
       input.computeDuration(),
       input.getTracks(),
       input.getMetadataTags(),
+      input.getMimeType(),
+      input.getPrimaryVideoTrack(),
+      input.getPrimaryAudioTrack(),
     ]);
     assertNotCancelled(context);
-    const items: Array<{ label: string; value: string }> = [
-      { label: 'File name', value: file.name },
-      { label: 'Container / type', value: await input.getMimeType() },
-      { label: 'File size', value: `${file.size} bytes` },
-      { label: 'Duration', value: `${duration.toFixed(2)} seconds` },
-      { label: 'Tracks', value: `${tracks.length}` },
-      {
-        label: 'Video',
-        value: (await input.getPrimaryVideoTrack())
-          ? 'Present'
-          : 'Not detected',
-      },
-      {
-        label: 'Audio',
-        value: (await input.getPrimaryAudioTrack())
-          ? 'Present'
-          : 'Not detected',
-      },
-    ];
+
+    const parsedTags: Record<string, string> = {};
     for (const [label, value] of [
       ['Title', tags.title],
       ['Artist', tags.artist],
@@ -227,7 +214,93 @@ async function getMetadata(
       ['Date', tags.date],
       ['Comment', tags.comment],
     ] as const) {
-      if (typeof value === 'string' && value.trim()) items.push({ label, value });
+      if (typeof value === 'string' && value.trim()) {
+        parsedTags[label] = value.trim();
+      }
+    }
+
+    let videoInfo: DeepVideoMetadataReport['video'];
+    if (primaryVideo) {
+      const [codec, codecParam, width, height, canDecode] = await Promise.all([
+        primaryVideo.getCodec(),
+        primaryVideo.getCodecParameterString().catch(() => null),
+        primaryVideo.getDisplayWidth(),
+        primaryVideo.getDisplayHeight(),
+        primaryVideo.canDecode().catch(() => false),
+      ]);
+      let frameRate: number | null = null;
+      let bitrateBps: number | null = null;
+      try {
+        const stats = await primaryVideo.computePacketStats(256);
+        if (Number.isFinite(stats.averagePacketRate) && stats.averagePacketRate > 0) {
+          frameRate = Number(stats.averagePacketRate.toFixed(2));
+        }
+        if (Number.isFinite(stats.averageBitrate) && stats.averageBitrate > 0) {
+          bitrateBps = Math.round(stats.averageBitrate);
+        }
+      } catch {
+        // Packet stats optional for containers without packet timing
+      }
+      videoInfo = {
+        codec: codec ?? 'Unknown',
+        codecParameterString: codecParam,
+        width,
+        height,
+        frameRate,
+        bitrateBps,
+        canDecode,
+      };
+    }
+
+    let audioInfo: DeepVideoMetadataReport['audio'];
+    if (primaryAudio) {
+      const [codec, codecParam, sampleRate, numberOfChannels, canDecode] = await Promise.all([
+        primaryAudio.getCodec(),
+        primaryAudio.getCodecParameterString().catch(() => null),
+        primaryAudio.getSampleRate(),
+        primaryAudio.getNumberOfChannels(),
+        primaryAudio.canDecode().catch(() => false),
+      ]);
+      let bitrateBps: number | null = null;
+      try {
+        const stats = await primaryAudio.computePacketStats(256);
+        if (Number.isFinite(stats.averageBitrate) && stats.averageBitrate > 0) {
+          bitrateBps = Math.round(stats.averageBitrate);
+        }
+      } catch {
+        // Packet stats optional
+      }
+      audioInfo = {
+        codec: codec ?? 'Unknown',
+        codecParameterString: codecParam,
+        sampleRate,
+        numberOfChannels,
+        bitrateBps,
+        canDecode,
+      };
+    }
+
+    const items: Array<{ label: string; value: string }> = [
+      { label: 'File name', value: file.name },
+      { label: 'Container / type', value: containerMimeType },
+      { label: 'File size', value: `${file.size} bytes` },
+      { label: 'Duration', value: `${duration.toFixed(2)} seconds` },
+      { label: 'Tracks', value: `${tracks.length}` },
+      {
+        label: 'Video',
+        value: videoInfo
+          ? `${videoInfo.codec}${videoInfo.frameRate ? ` · ${videoInfo.frameRate} fps` : ''}`
+          : 'Not detected',
+      },
+      {
+        label: 'Audio',
+        value: audioInfo
+          ? `${audioInfo.codec} · ${audioInfo.sampleRate} Hz · ${audioInfo.numberOfChannels} ch`
+          : 'Not detected',
+      },
+    ];
+    for (const [label, value] of Object.entries(parsedTags)) {
+      items.push({ label, value });
     }
 
     for (const track of tracks) {
@@ -246,7 +319,18 @@ async function getMetadata(
       }
     }
     report(context, 100, 'Metadata ready.');
-    return { outputs: [], metadata: items };
+    return {
+      outputs: [],
+      metadata: items,
+      videoMetadata: {
+        containerMimeType,
+        durationSeconds: duration,
+        trackCount: tracks.length,
+        video: videoInfo,
+        audio: audioInfo,
+        tags: parsedTags,
+      },
+    };
   } finally {
     input.dispose();
   }
@@ -315,14 +399,28 @@ function buildAudioOptions(
 ): ConversionAudioOptions {
   if (operation === 'mute') return { discard: true };
 
+  const isUncompressed = format.id === 'wav' || format.id === 'flac';
+  const explicitBitrate =
+    !isUncompressed &&
+    typeof options.audioBitrate === 'number' &&
+    Number.isFinite(options.audioBitrate) &&
+    options.audioBitrate >= 32_000
+      ? Math.round(options.audioBitrate)
+      : undefined;
+
   const audioOptions: ConversionAudioOptions = {
     codec,
-    quality: qualityFor(options),
+    ...(isUncompressed
+      ? {}
+      : explicitBitrate
+        ? { bitrate: explicitBitrate }
+        : { quality: qualityFor(options) }),
+    ...(options.sampleRate && options.sampleRate > 0 ? { sampleRate: options.sampleRate } : {}),
+    ...(options.numberOfChannels && options.numberOfChannels > 0
+      ? { numberOfChannels: options.numberOfChannels }
+      : {}),
     forceTranscode: true,
   };
-  if (format.id === 'wav' || format.id === 'flac') {
-    audioOptions.quality = undefined;
-  }
 
   if (operation === 'volume' || operation === 'fade' || operation === 'speed') {
     const speed = operation === 'speed' ? Math.min(2, Math.max(0.5, options.speed ?? 1)) : 1;

@@ -1,0 +1,305 @@
+import { readFile } from 'node:fs/promises';
+import { test, expect } from '@playwright/test';
+import JSZip from 'jszip';
+
+/**
+ * Generates a real, playable WebM video clip containing both animated video frames
+ * and a 440 Hz audio track directly inside Chromium using Canvas + Web Audio + MediaRecorder.
+ */
+async function createSyntheticVideoBuffer(page, durationMs = 1400) {
+  const bytes = await page.evaluate(async (ms) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 180;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('2D canvas unavailable');
+
+    const canvasStream = canvas.captureStream(15);
+    const audioCtx = new AudioContext();
+    const oscillator = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 440;
+    gain.gain.value = 0.2;
+    const dest = audioCtx.createMediaStreamDestination();
+    oscillator.connect(gain);
+    gain.connect(dest);
+    oscillator.start();
+
+    const combined = new MediaStream([
+      ...canvasStream.getVideoTracks(),
+      ...dest.stream.getAudioTracks(),
+    ]);
+
+    const mimeCandidates = [
+      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9,opus',
+      'video/webm',
+    ];
+    const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    const recorder = mimeType ? new MediaRecorder(combined, { mimeType }) : new MediaRecorder(combined);
+    const chunks = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    const stopped = new Promise((resolve) => {
+      recorder.onstop = resolve;
+    });
+
+    recorder.start(100);
+    const start = performance.now();
+    let frame = 0;
+    await new Promise((resolve) => {
+      const draw = () => {
+        const elapsed = performance.now() - start;
+        ctx.fillStyle = `hsl(${(frame * 25) % 360}, 70%, 45%)`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.fillText(`Frame ${frame}`, 24, 96);
+        frame += 1;
+        if (elapsed >= ms) {
+          resolve();
+        } else {
+          setTimeout(draw, 60);
+        }
+      };
+      draw();
+    });
+
+    recorder.stop();
+    await stopped;
+    oscillator.stop();
+    combined.getTracks().forEach((t) => t.stop());
+    await audioCtx.close();
+
+    const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+    const ab = await blob.arrayBuffer();
+    return Array.from(new Uint8Array(ab));
+  }, durationMs);
+
+  return Buffer.from(bytes);
+}
+
+test.describe('Batch E — Real Browser Media Verification (API-Free)', () => {
+  test('video compression produces a playable video file and supports cancellation & cleanup', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      window.__ttBlobStats = { created: 0, revoked: 0 };
+      const origCreate = URL.createObjectURL.bind(URL);
+      const origRevoke = URL.revokeObjectURL.bind(URL);
+      URL.createObjectURL = (obj) => {
+        window.__ttBlobStats.created += 1;
+        return origCreate(obj);
+      };
+      URL.revokeObjectURL = (url) => {
+        window.__ttBlobStats.revoked += 1;
+        return origRevoke(url);
+      };
+    });
+
+    await page.goto('/tools/video-compressor');
+    await expect(page.getByRole('heading', { name: 'Video Compressor', level: 1 })).toBeVisible();
+
+    const videoBuffer = await createSyntheticVideoBuffer(page, 1400);
+    expect(videoBuffer.byteLength).toBeGreaterThan(2000);
+
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: 'synthetic-sample.webm',
+      mimeType: 'video/webm',
+      buffer: videoBuffer,
+    });
+
+    await expect(page.getByRole('button', { name: /Compress Video/i })).toBeEnabled({ timeout: 10_000 });
+    await page.getByRole('button', { name: /Compress Video/i }).click();
+
+    const compressedVideo = page.locator('video[aria-label="Compressed video preview after compression"]');
+    await expect(compressedVideo).toBeVisible({ timeout: 25_000 });
+
+    const playbackInfo = await compressedVideo.evaluate(async (video) => {
+      if (video.readyState < 1) {
+        await new Promise((resolve, reject) => {
+          video.addEventListener('loadedmetadata', resolve, { once: true });
+          video.addEventListener('error', () => reject(new Error('Compressed video failed to load')), { once: true });
+        });
+      }
+      return {
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+        readyState: video.readyState,
+      };
+    });
+    expect(playbackInfo.videoWidth).toBeGreaterThan(0);
+    expect(playbackInfo.videoHeight).toBeGreaterThan(0);
+    expect(playbackInfo.readyState).toBeGreaterThanOrEqual(1);
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download Compressed Video/i }).click();
+    const download = await downloadPromise;
+    const downloadPath = await download.path();
+    const downloadedBytes = await readFile(downloadPath);
+    expect(downloadedBytes.byteLength).toBeGreaterThan(1000);
+
+    // Trigger reset and verify object URLs are revoked cleanly
+    const beforeReset = await page.evaluate(() => ({ ...window.__ttBlobStats }));
+    expect(beforeReset.created).toBeGreaterThan(0);
+    await page.locator('button[aria-label="Reset"], button:has(svg.lucide-refresh-cw)').first().click();
+    const afterReset = await page.evaluate(() => ({ ...window.__ttBlobStats }));
+    expect(afterReset.revoked).toBeGreaterThan(0);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('video-to-audio converter produces a playable WAV file and a valid MP3 file via Web Worker', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/tools/video-to-audio-converter');
+    await expect(page.getByRole('heading', { name: 'Video to Audio Converter', level: 1 })).toBeVisible();
+
+    const videoBuffer = await createSyntheticVideoBuffer(page, 1200);
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: 'audio-sample.webm',
+      mimeType: 'video/webm',
+      buffer: videoBuffer,
+    });
+
+    const formatSelect = page.locator('#v2a-format');
+    await expect(formatSelect).toBeVisible({ timeout: 10_000 });
+
+    // 1. Verify WAV PCM conversion produces a playable RIFF/WAVE file
+    await formatSelect.selectOption('wav-pcm16');
+    await page.getByRole('button', { name: /Extract Audio/i }).click();
+
+    const audioPreview = page.locator('audio[aria-label="Extracted audio preview"]');
+    await expect(audioPreview).toBeVisible({ timeout: 15_000 });
+
+    const wavPlayable = await audioPreview.evaluate(async (audio) => {
+      if (audio.readyState < 1) {
+        await new Promise((resolve, reject) => {
+          audio.addEventListener('loadedmetadata', resolve, { once: true });
+          audio.addEventListener('error', () => reject(new Error('WAV preview failed to load')), { once: true });
+        });
+      }
+      return { duration: audio.duration, readyState: audio.readyState };
+    });
+    expect(wavPlayable.duration).toBeGreaterThan(0.2);
+
+    const wavDownloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download Audio/i }).click();
+    const wavDownload = await wavDownloadPromise;
+    expect(wavDownload.suggestedFilename()).toMatch(/\.wav$/i);
+    const wavBytes = await readFile(await wavDownload.path());
+    expect(wavBytes.subarray(0, 4).toString('ascii')).toBe('RIFF');
+    expect(wavBytes.subarray(8, 12).toString('ascii')).toBe('WAVE');
+
+    // 2. Verify MP3 Web Worker conversion produces a valid non-empty MP3 file
+    await formatSelect.selectOption('mp3-worker');
+    await page.getByRole('button', { name: /Extract Audio/i }).click();
+    await expect(page.getByText(/MP3 audio extracted locally/i).first()).toBeVisible({ timeout: 20_000 });
+
+    const mp3DownloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download Audio/i }).click();
+    const mp3Download = await mp3DownloadPromise;
+    expect(mp3Download.suggestedFilename()).toMatch(/\.mp3$/i);
+    const mp3Bytes = await readFile(await mp3Download.path());
+    expect(mp3Bytes.byteLength).toBeGreaterThan(1000);
+    // Valid MP3 starts with ID3 tag or MPEG frame sync (0xFF 0xE0..0xFF)
+    const startsWithId3 = mp3Bytes.subarray(0, 3).toString('ascii') === 'ID3';
+    const startsWithMpegSync = mp3Bytes[0] === 0xff && (mp3Bytes[1] & 0xe0) === 0xe0;
+    expect(startsWithId3 || startsWithMpegSync).toBe(true);
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('video frame extractor downloads valid PNG frames and a valid ZIP archive', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/tools/video-frame-extractor');
+    await expect(page.getByRole('heading', { name: 'Video Frame Extractor', level: 1 })).toBeVisible();
+
+    const videoBuffer = await createSyntheticVideoBuffer(page, 1400);
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: 'frames-sample.webm',
+      mimeType: 'video/webm',
+      buffer: videoBuffer,
+    });
+
+    const intervalInput = page.locator('#frame-interval-sec');
+    await expect(intervalInput).toBeVisible({ timeout: 10_000 });
+    await intervalInput.fill('0.5');
+
+    await page.getByRole('button', { name: /Extract Every 0\.5s/i }).click();
+    await expect(page.getByRole('heading', { name: /Extracted Frames/i })).toBeVisible({ timeout: 15_000 });
+
+    const firstImg = page.locator('img[alt^="Extracted frame at"]').first();
+    await expect(firstImg).toBeVisible();
+    const imgDims = await firstImg.evaluate((img) => ({
+      complete: img.complete,
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+    }));
+    expect(imgDims.complete).toBe(true);
+    expect(imgDims.naturalWidth).toBeGreaterThan(0);
+
+    // Download individual PNG frame and verify PNG magic bytes
+    const pngDownloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /^Save$/i }).first().click();
+    const pngDownload = await pngDownloadPromise;
+    expect(pngDownload.suggestedFilename()).toMatch(/\.png$/i);
+    const pngBytes = await readFile(await pngDownload.path());
+    expect(Array.from(pngBytes.subarray(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+
+    // Download ZIP export and verify JSZip opens it cleanly with valid PNGs
+    const zipDownloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download All as ZIP/i }).click();
+    const zipDownload = await zipDownloadPromise;
+    expect(zipDownload.suggestedFilename()).toMatch(/\.zip$/i);
+    const zipBytes = await readFile(await zipDownload.path());
+    const archive = await JSZip.loadAsync(zipBytes);
+    const entryNames = Object.keys(archive.files).filter((name) => name.endsWith('.png'));
+    expect(entryNames.length).toBeGreaterThanOrEqual(2);
+    const firstArchivedPng = await archive.files[entryNames[0]].async('uint8array');
+    expect(Array.from(firstArchivedPng.subarray(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('YouTube public thumbnails and privacy-enhanced embed load in real Chromium without API keys', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/tools/media-link-preview');
+    const urlInput = page.getByRole('textbox', { name: /Paste a public social media or direct media link/i });
+    await urlInput.fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=batchE');
+    await page.getByRole('button', { name: /Inspect Link/i }).click();
+
+    await page.getByRole('button', { name: /Preview Official Thumbnails/i }).click();
+    const thumb = page.getByAltText(/YouTube thumbnail preview/i);
+    await expect(thumb).toBeVisible();
+    await expect
+      .poll(
+        () =>
+          thumb.evaluate((img) => ({
+            complete: img.complete,
+            naturalWidth: img.naturalWidth,
+          })),
+        { timeout: 15_000 },
+      )
+      .toEqual(expect.objectContaining({ complete: true, naturalWidth: expect.any(Number) }));
+    const width = await thumb.evaluate((img) => img.naturalWidth);
+    expect(width).toBeGreaterThan(0);
+
+    await page.getByRole('button', { name: /Load Official Embed Player/i }).click();
+    const iframe = page.locator('iframe[src*="youtube-nocookie.com/embed/dQw4w9WgXcQ"]');
+    await expect(iframe).toBeVisible();
+    const box = await iframe.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(200);
+    expect(box?.height ?? 0).toBeGreaterThan(100);
+
+    expect(pageErrors).toEqual([]);
+  });
+});

@@ -60,28 +60,28 @@ interface BitratePreset {
 
 const BITRATE_PRESETS: BitratePreset[] = [
   {
-    id: 'smallest',
-    label: 'Smallest File (600 kbps)',
-    videoBitsPerSecond: 600_000,
-    audioBitsPerSecond: 64_000,
-    fps: 24,
-    description: 'Aggressive compression for messaging apps and quick previews.',
-  },
-  {
-    id: 'balanced',
-    label: 'Balanced Web (1.2 Mbps)',
-    videoBitsPerSecond: 1_200_000,
-    audioBitsPerSecond: 96_000,
-    fps: 24,
-    description: 'Good visual clarity with substantial size reduction for typical HD clips.',
-  },
-  {
     id: 'high',
-    label: 'High Quality (2.5 Mbps)',
+    label: 'High (2.5 Mbps)',
     videoBitsPerSecond: 2_500_000,
     audioBitsPerSecond: 128_000,
     fps: 30,
     description: 'Higher detail preservation; best for high-bitrate camera originals.',
+  },
+  {
+    id: 'balanced',
+    label: 'Balanced (1.2 Mbps)',
+    videoBitsPerSecond: 1_200_000,
+    audioBitsPerSecond: 96_000,
+    fps: 24,
+    description: 'Balanced visual clarity and reduced bitrate for typical HD clips.',
+  },
+  {
+    id: 'smallest',
+    label: 'Small Size (600 kbps)',
+    videoBitsPerSecond: 600_000,
+    audioBitsPerSecond: 64_000,
+    fps: 24,
+    description: 'Lower bitrate target for messaging apps and lightweight previews.',
   },
 ];
 
@@ -550,10 +550,19 @@ export default function VideoCompressorTool({ tool }: ToolWorkspaceProps) {
                   )}
 
                   <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {result.fileName}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+                      <div>
+                        <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {result.fileName}
+                        </span>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          Original: {formatFileSize(result.stats.originalBytes)} · Compressed:{' '}
+                          {formatFileSize(result.stats.outputBytes)} ·{' '}
+                          {result.stats.isLargerOrEqual
+                            ? `+${Math.abs(result.stats.reductionPercent).toFixed(1)}% larger`
+                            : `-${result.stats.reductionPercent.toFixed(1)}% smaller`}
+                        </p>
+                      </div>
                       <button
                         type="button"
                         onClick={() => downloadBlob(result.blob, result.fileName)}
@@ -563,12 +572,42 @@ export default function VideoCompressorTool({ tool }: ToolWorkspaceProps) {
                         Download Compressed Video
                       </button>
                     </div>
-                    <video
-                      src={result.previewUrl}
-                      controls
-                      playsInline
-                      className="mt-3 max-h-[320px] w-full rounded-lg bg-black"
-                    />
+
+                    <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                      {sourceUrl && (
+                        <div>
+                          <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            <span>Before (Original)</span>
+                            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                              {metadata ? `${metadata.width}×${metadata.height} · ` : ''}
+                              {formatFileSize(result.stats.originalBytes)}
+                            </span>
+                          </div>
+                          <video
+                            src={sourceUrl}
+                            controls
+                            playsInline
+                            aria-label="Original video preview before compression"
+                            className="max-h-[280px] w-full rounded-lg bg-black"
+                          />
+                        </div>
+                      )}
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          <span>After (Compressed)</span>
+                          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            {result.width}×{result.height} · {formatFileSize(result.stats.outputBytes)}
+                          </span>
+                        </div>
+                        <video
+                          src={result.previewUrl}
+                          controls
+                          playsInline
+                          aria-label="Compressed video preview after compression"
+                          className="max-h-[280px] w-full rounded-lg bg-black"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}

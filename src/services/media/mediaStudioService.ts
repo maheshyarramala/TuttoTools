@@ -42,6 +42,9 @@ export interface MediaStudioOptions {
   fadeInSec?: number;
   fadeOutSec?: number;
   frameIntervalSec?: number;
+  audioBitrate?: number;
+  sampleRate?: number;
+  numberOfChannels?: number;
 }
 
 export interface MediaStudioRequest {
@@ -57,9 +60,34 @@ export interface MediaStudioOutput {
   buffer: ArrayBuffer;
 }
 
+export interface DeepVideoMetadataReport {
+  containerMimeType: string;
+  durationSeconds: number;
+  trackCount: number;
+  video?: {
+    codec: string;
+    codecParameterString?: string | null;
+    width: number;
+    height: number;
+    frameRate?: number | null;
+    bitrateBps?: number | null;
+    canDecode: boolean;
+  };
+  audio?: {
+    codec: string;
+    codecParameterString?: string | null;
+    sampleRate: number;
+    numberOfChannels: number;
+    bitrateBps?: number | null;
+    canDecode: boolean;
+  };
+  tags: Record<string, string>;
+}
+
 export interface MediaStudioResult {
   outputs: MediaStudioOutput[];
   metadata?: Array<{ label: string; value: string }>;
+  videoMetadata?: DeepVideoMetadataReport;
   note?: string;
 }
 

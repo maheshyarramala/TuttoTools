@@ -291,12 +291,12 @@ export function detectMimeFromSignature(bytes: Uint8Array): DetectedFileSignatur
     };
   }
 
-  // OGG: "OggS"
+  // OGG / OGV: "OggS"
   if (asciiAt(bytes, 0, 4) === 'OggS') {
     return {
       format: 'OGG',
       mimeTypes: ['audio/ogg', 'video/ogg'],
-      extensions: ['.ogg'],
+      extensions: ['.ogg', '.ogv'],
     };
   }
 
@@ -318,7 +318,7 @@ export function detectMimeFromSignature(bytes: Uint8Array): DetectedFileSignatur
     return {
       format: 'MP4/Media',
       mimeTypes: ['video/mp4', 'audio/mp4', 'audio/x-m4a', 'video/quicktime'],
-      extensions: ['.mp4', '.m4a', '.mov'],
+      extensions: ['.mp4', '.m4a', '.mov', '.m4v'],
     };
   }
 

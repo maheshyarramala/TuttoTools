@@ -13,6 +13,7 @@
   <url><loc>https://tuttotools.pages.dev/tools/design</loc><priority>0.6</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/qr</loc><priority>0.6</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/media</loc><priority>0.6</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/social</loc><priority>0.7</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/security</loc><priority>0.6</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/productivity</loc><priority>0.6</priority></url>
   <url><loc>https://tuttotools.pages.dev/about</loc><priority>0.6</priority></url>
@@ -151,4 +152,13 @@
   <url><loc>https://tuttotools.pages.dev/tools/photo-collage-maker</loc><priority>0.8</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/social-media-post-maker</loc><priority>0.8</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/youtube-thumbnail-maker</loc><priority>0.8</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/media-link-preview</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/video-to-audio-converter</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/video-thumbnail-extractor</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/video-frame-extractor</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/video-format-converter</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/video-metadata-inspector</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/video-aspect-ratio-converter</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/video-link-downloader</loc><priority>0.5</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/social-media-image-saver</loc><priority>0.5</priority></url>
 </urlset>

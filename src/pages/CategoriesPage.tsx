@@ -11,8 +11,8 @@ export function CategoriesPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title="All 12 Tool Categories | TuttoTools"
-        description="Explore all 12 TuttoTools categories spanning PDF, image, developer, data, business, calculators, text, design, QR codes, media, security, and productivity."
+        title={`All ${TOTAL_CATEGORIES_COUNT} Tool Categories | TuttoTools`}
+        description={`Explore all ${TOTAL_CATEGORIES_COUNT} TuttoTools categories spanning PDF, image, developer, data, business, calculators, text, design, QR codes, media, social media, security, and productivity.`}
         canonicalPath="/categories"
         structuredData={[
           {
@@ -42,6 +42,8 @@ export function CategoriesPage() {
       <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {CATEGORIES.map((category) => {
           const tools = getToolsByCategory(category.id);
+          const liveCount = tools.filter((item) => item.status === 'available').length;
+          const comingSoonCount = tools.length - liveCount;
           return (
             <section
               key={category.id}
@@ -55,7 +57,9 @@ export function CategoriesPage() {
                     <ToolIcon name={category.iconName} className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
-                    {tools.length} tools · All live
+                    {comingSoonCount > 0
+                      ? `${liveCount} live · ${comingSoonCount} coming soon`
+                      : `${tools.length} tools · All live`}
                   </span>
                 </div>
 

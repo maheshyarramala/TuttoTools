@@ -172,6 +172,23 @@ export const CATEGORIES: CategoryDefinition[] = [
     },
   },
   {
+    id: 'social',
+    name: 'Social Media Tools',
+    shortName: 'Social Media',
+    slug: 'social',
+    route: '/tools/social',
+    description:
+      'Useful browser-based tools for social media content, video processing, media conversion and creator workflows.',
+    iconName: 'Share2',
+    accentClass: 'text-pink-600 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/50',
+    plannedPhase: 'Phase 30',
+    seo: {
+      title: 'Free Online Social Media Tools — Creator Video & Link Utilities | TuttoTools',
+      description:
+        'Browser-based tools for social media creators: inspect media links, convert video aspect ratios, extract audio, thumbnails, frames, and metadata privately.',
+    },
+  },
+  {
     id: 'security',
     name: 'Security Tools',
     shortName: 'Security',

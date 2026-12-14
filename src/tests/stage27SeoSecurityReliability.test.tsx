@@ -21,6 +21,7 @@ import {
 } from '../services/seo/structuredData';
 import { FAVORITE_TOOLS_STORAGE_KEY, RECENT_TOOLS_STORAGE_KEY } from '../utils/storage';
 import { renderStaticRouteHtml } from '../services/seo/staticRouteHtml';
+import { patchImglyCspSource } from '../../scripts/patchImglyCsp';
 
 function renderRoute(initialRoute: string) {
   return render(
@@ -204,6 +205,17 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
       expect(viteConfig).not.toContain("replacement: 'onnxruntime-web/wasm'");
       expect(headers).toContain("'wasm-unsafe-eval'");
       expect(headers).not.toContain("'unsafe-eval'");
+
+      // Verify our Vite CSP patch strips all dynamic code eval (ndarray's new Function & lodash root Function)
+      const imglyRaw = readFileSync(
+        path.resolve(process.cwd(), 'node_modules/@imgly/background-removal/dist/index.mjs'),
+        'utf8',
+      );
+      const imglyPatched = patchImglyCspSource(imglyRaw);
+      expect(imglyPatched).not.toBe(imglyRaw);
+      expect(imglyPatched).not.toMatch(/\bnew\s+Function\s*\(/);
+      expect(imglyPatched).not.toMatch(/\bFunction\s*\(\s*["']return this["']\s*\)/);
+      expect(imglyPatched).not.toMatch(/\beval\s*\(/);
     });
 
     it('configures strict Cloudflare Pages CSP, HSTS, COOP, Permissions-Policy, and asset caching headers', () => {

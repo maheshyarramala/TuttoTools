@@ -12,6 +12,7 @@ export type ToolCategoryId =
   | 'design'
   | 'qr'
   | 'media'
+  | 'social'
   | 'security'
   | 'productivity';
 
@@ -101,6 +102,8 @@ export type ToolIconName =
   | 'Film'
   | 'Clapperboard'
   | 'Video'
+  | 'Share2'
+  | 'Download'
   | 'Shield'
   | 'Key'
   | 'FileDigit'

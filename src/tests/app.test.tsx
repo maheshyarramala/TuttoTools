@@ -19,7 +19,7 @@ function renderAppAt(initialRoute = '/') {
 }
 
 describe('TuttoTools Application Integration', () => {
-  it('renders the homepage hero headline, search box, popular tools, and all 12 categories', () => {
+  it('renders the homepage hero headline, search box, popular tools, and all 13 categories', () => {
     renderAppAt('/');
 
     expect(
@@ -29,7 +29,7 @@ describe('TuttoTools Application Integration', () => {
       screen.getAllByText(/Everything you need to create, convert, edit and simplify your digital work/i).length,
     ).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('combobox', { name: /Search TuttoTools tools/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Explore All 12 Categories/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Explore All 13 Categories/i })).toBeInTheDocument();
   });
 
   it('displays live search suggestions and navigates to an active Phase 3 PDF tool', async () => {

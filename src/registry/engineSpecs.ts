@@ -121,6 +121,20 @@ export const CATEGORY_DEFAULT_ENGINE_SPECS: Record<ToolCategoryId, ToolEngineSpe
     supportsCancel: true,
     usesWorker: true,
   },
+  social: {
+    inputMode: 'single-file',
+    outputMode: 'file',
+    validation: {
+      allowedExtensions: ['.mp4', '.webm', '.mov', '.m4v', '.ogg'],
+      allowedMimeTypes: ['video/*'],
+      maxFileSizeBytes: 100 * MB,
+      maxFiles: 1,
+      verifySignature: true,
+    },
+    supportsZipDownload: true,
+    supportsCancel: true,
+    usesWorker: false,
+  },
   security: {
     inputMode: 'text',
     outputMode: 'text',
