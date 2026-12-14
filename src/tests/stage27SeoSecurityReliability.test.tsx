@@ -193,6 +193,19 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
       expect(robots).toContain('Disallow: /search');
     });
 
+    it('uses the CSP-compatible WASM-only ONNX Runtime entry without enabling unsafe-eval', () => {
+      const packageJson = JSON.parse(
+        readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'),
+      ) as { dependencies?: Record<string, string> };
+      const viteConfig = readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
+      const headers = readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
+
+      expect(packageJson.dependencies?.['onnxruntime-web']).toBe('1.21.0');
+      expect(viteConfig).toContain("replacement: 'onnxruntime-web/wasm'");
+      expect(headers).toContain("'wasm-unsafe-eval'");
+      expect(headers).not.toContain("'unsafe-eval'");
+    });
+
     it('configures strict Cloudflare Pages CSP, HSTS, COOP, Permissions-Policy, and asset caching headers', () => {
       const headers = readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
       expect(headers).toContain('Content-Security-Policy:');
