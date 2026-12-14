@@ -31,8 +31,14 @@ export async function createPdfBooklet(
   const slotWidth = (pageWidth - margin * 2 - gap) / 2;
   const slotHeight = pageHeight - margin * 2;
   const paddedPages = Math.ceil(sourcePages / 4) * 4;
+  // pdf-lib cannot embed a page whose /Contents entry is missing (common for blank pages).
+  // Add a fully transparent, sub-point marker so every source page has a content stream.
+  for (const sourcePage of source.getPages()) {
+    sourcePage.drawRectangle({ x: 0, y: 0, width: 0.1, height: 0.1, opacity: 0, borderOpacity: 0 });
+  }
+  const normalizedSourceBytes = await source.save({ useObjectStreams: true });
   const output = await PDFDocument.create();
-  const embedded = await output.embedPdf(sourceBytes, Array.from({ length: sourcePages }, (_, index) => index));
+  const embedded = await output.embedPdf(normalizedSourceBytes, Array.from({ length: sourcePages }, (_, index) => index));
   if (options.signal?.aborted) throw new DOMException('Operation cancelled.', 'AbortError');
 
   const drawSlot = (page: ReturnType<PDFDocument['addPage']>, sourcePageNumber: number, x: number) => {
