@@ -214,70 +214,16 @@ test.describe('Batch E — Real Browser Media Verification (API-Free)', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('video frame extractor downloads valid PNG frames and a valid ZIP archive', async ({ page }) => {
+  test('YouTube public thumbnails load in Social Media Image Saver in real Chromium without API keys', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
-    await page.goto('/tools/video-frame-extractor');
-    await expect(page.getByRole('heading', { name: 'Video Frame Extractor', level: 1 })).toBeVisible();
-
-    const videoBuffer = await createSyntheticVideoBuffer(page, 1400);
-    await page.locator('input[type="file"]').first().setInputFiles({
-      name: 'frames-sample.webm',
-      mimeType: 'video/webm',
-      buffer: videoBuffer,
-    });
-
-    const intervalInput = page.locator('#frame-interval-sec');
-    await expect(intervalInput).toBeVisible({ timeout: 10_000 });
-    await intervalInput.fill('0.5');
-
-    await page.getByRole('button', { name: /Extract Every 0\.5s/i }).click();
-    await expect(page.getByRole('heading', { name: /Extracted Frames/i })).toBeVisible({ timeout: 15_000 });
-
-    const firstImg = page.locator('img[alt^="Extracted frame at"]').first();
-    await expect(firstImg).toBeVisible();
-    const imgDims = await firstImg.evaluate((img) => ({
-      complete: img.complete,
-      naturalWidth: img.naturalWidth,
-      naturalHeight: img.naturalHeight,
-    }));
-    expect(imgDims.complete).toBe(true);
-    expect(imgDims.naturalWidth).toBeGreaterThan(0);
-
-    // Download individual PNG frame and verify PNG magic bytes
-    const pngDownloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: /^Save$/i }).first().click();
-    const pngDownload = await pngDownloadPromise;
-    expect(pngDownload.suggestedFilename()).toMatch(/\.png$/i);
-    const pngBytes = await readFile(await pngDownload.path());
-    expect(Array.from(pngBytes.subarray(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
-
-    // Download ZIP export and verify JSZip opens it cleanly with valid PNGs
-    const zipDownloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: /Download All as ZIP/i }).click();
-    const zipDownload = await zipDownloadPromise;
-    expect(zipDownload.suggestedFilename()).toMatch(/\.zip$/i);
-    const zipBytes = await readFile(await zipDownload.path());
-    const archive = await JSZip.loadAsync(zipBytes);
-    const entryNames = Object.keys(archive.files).filter((name) => name.endsWith('.png'));
-    expect(entryNames.length).toBeGreaterThanOrEqual(2);
-    const firstArchivedPng = await archive.files[entryNames[0]].async('uint8array');
-    expect(Array.from(firstArchivedPng.subarray(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
-
-    expect(pageErrors).toEqual([]);
-  });
-
-  test('YouTube public thumbnails and privacy-enhanced embed load in real Chromium without API keys', async ({ page }) => {
-    const pageErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-
-    await page.goto('/tools/media-link-preview');
-    const urlInput = page.getByRole('textbox', { name: /Paste a public social media or direct media link/i });
+    await page.goto('/tools/social-media-image-saver');
+    const urlInput = page.getByRole('textbox', { name: /Public image URL or YouTube thumbnail link/i });
     await urlInput.fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=batchE');
-    await page.getByRole('button', { name: /Inspect Link/i }).click();
+    await page.getByRole('button', { name: /Inspect Image Link/i }).click();
 
-    await page.getByRole('button', { name: /Preview Official Thumbnails/i }).click();
+    await page.getByRole('button', { name: /Load & Verify Thumbnail/i }).click();
     const thumb = page.getByAltText(/YouTube thumbnail preview/i);
     await expect(thumb).toBeVisible();
     await expect
@@ -292,13 +238,6 @@ test.describe('Batch E — Real Browser Media Verification (API-Free)', () => {
       .toEqual(expect.objectContaining({ complete: true, naturalWidth: expect.any(Number) }));
     const width = await thumb.evaluate((img) => img.naturalWidth);
     expect(width).toBeGreaterThan(0);
-
-    await page.getByRole('button', { name: /Load Official Embed Player/i }).click();
-    const iframe = page.locator('iframe[src*="youtube-nocookie.com/embed/dQw4w9WgXcQ"]');
-    await expect(iframe).toBeVisible();
-    const box = await iframe.boundingBox();
-    expect(box?.width ?? 0).toBeGreaterThan(200);
-    expect(box?.height ?? 0).toBeGreaterThan(100);
 
     expect(pageErrors).toEqual([]);
   });
@@ -328,93 +267,7 @@ async function createSyntheticPngBuffer(page, width = 240, height = 160) {
   return Buffer.from(bytes);
 }
 
-test.describe('Batch F — Real Browser Video Link Downloader & Image Saver Verification', () => {
-  test('Video Link Downloader verifies, previews, and downloads a real playable WebM file while rejecting disguised HTML and YouTube scraping', async ({
-    page,
-  }) => {
-    const pageErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-
-    await page.goto('/tools/video-link-downloader');
-    await expect(page.getByRole('heading', { name: 'Video Link Downloader', level: 1 })).toBeVisible();
-
-    const realWebm = await createSyntheticVideoBuffer(page, 1200);
-    expect(Array.from(realWebm.subarray(0, 4))).toEqual([0x1a, 0x45, 0xdf, 0xa3]);
-
-    await page.route('https://media.tuttotools.test/**', async (route) => {
-      const url = route.request().url();
-      if (url.endsWith('/creator-clip.webm')) {
-        await route.fulfill({
-          status: 200,
-          headers: {
-            'Content-Type': 'video/webm',
-            'Access-Control-Allow-Origin': '*',
-            'Content-Length': String(realWebm.byteLength),
-          },
-          body: realWebm,
-        });
-        return;
-      }
-      if (url.endsWith('/fake.mp4')) {
-        await route.fulfill({
-          status: 200,
-          headers: {
-            'Content-Type': 'text/html; charset=utf-8',
-            'Access-Control-Allow-Origin': '*',
-          },
-          body: '<!doctype html><html><body>Login required</body></html>',
-        });
-        return;
-      }
-      await route.abort('failed');
-    });
-
-    const input = page.getByRole('textbox', { name: /Paste a public direct video URL/i });
-    await input.fill('https://media.tuttotools.test/clips/creator-clip.webm?utm_source=qa');
-    await page.getByRole('button', { name: /Inspect Video Link/i }).click();
-
-    await page.getByRole('button', { name: /Load & Verify Preview/i }).click();
-    await expect(page.getByText(/Verified WebM Video Ready to Save/i)).toBeVisible({ timeout: 15_000 });
-
-    const videoEl = page.locator('video').first();
-    await expect(videoEl).toBeVisible();
-    const playback = await videoEl.evaluate(async (v) => {
-      if (v.readyState < 1) {
-        await new Promise((resolve, reject) => {
-          v.addEventListener('loadedmetadata', resolve, { once: true });
-          v.addEventListener('error', () => reject(new Error('Video preview failed')), { once: true });
-        });
-      }
-      return { width: v.videoWidth, height: v.videoHeight, readyState: v.readyState };
-    });
-    expect(playback.width).toBeGreaterThan(0);
-    expect(playback.height).toBeGreaterThan(0);
-
-    const dlPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: /Download Verified WebM/i }).click();
-    const download = await dlPromise;
-    expect(download.suggestedFilename()).toBe('creator-clip.webm');
-    const savedBytes = await readFile(await download.path());
-    expect(savedBytes.byteLength).toBe(realWebm.byteLength);
-    expect(Array.from(savedBytes.subarray(0, 4))).toEqual([0x1a, 0x45, 0xdf, 0xa3]);
-
-    // Reject HTML disguised as .mp4
-    await page.getByRole('button', { name: /^Reset$/i }).click();
-    await input.fill('https://media.tuttotools.test/fake.mp4');
-    await page.getByRole('button', { name: /Inspect Video Link/i }).click();
-    await page.getByRole('button', { name: /Load & Verify Preview/i }).click();
-    await expect(page.getByRole('alert')).toContainText(/HTML Webpage Rejected/i);
-
-    // Honest YouTube non-download notice
-    await page.getByRole('button', { name: /^Reset$/i }).click();
-    await input.fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-    await page.getByRole('button', { name: /Inspect Video Link/i }).click();
-    await expect(page.getByText(/YouTube Direct Video Downloading Is Not Supported/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: /Download Video/i })).toHaveCount(0);
-
-    expect(pageErrors).toEqual([]);
-  });
-
+test.describe('Social Media Image Saver — Real Browser Verification', () => {
   test('Social Media Image Saver verifies public PNG, converts locally to JPEG & WebP, rejects remote SVG, and supports local device upload', async ({
     page,
   }) => {

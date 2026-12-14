@@ -23,14 +23,14 @@ describe('TuttoTools Registry & Categories', () => {
     expect(routes.size).toBe(13);
   });
 
-  it('registers 140 tools with unique IDs, slugs, and sequential numbers', () => {
-    expect(TOTAL_TOOLS_COUNT).toBe(140);
-    expect(TOOLS_REGISTRY).toHaveLength(140);
+  it('registers 134 tools with unique IDs, slugs, and sequential numbers', () => {
+    expect(TOTAL_TOOLS_COUNT).toBe(134);
+    expect(TOOLS_REGISTRY).toHaveLength(134);
 
     const ids = new Set(TOOLS_REGISTRY.map((t) => t.id));
     const slugs = new Set(TOOLS_REGISTRY.map((t) => t.slug));
-    expect(ids.size).toBe(140);
-    expect(slugs.size).toBe(140);
+    expect(ids.size).toBe(134);
+    expect(slugs.size).toBe(134);
 
     TOOLS_REGISTRY.forEach((tool, idx) => {
       expect(tool.number).toBe(idx + 1);
@@ -53,7 +53,7 @@ describe('TuttoTools Registry & Categories', () => {
       design: 8,
       qr: 6,
       media: 6,
-      social: 9,
+      social: 3,
       security: 5,
       productivity: 10,
     };
@@ -63,13 +63,13 @@ describe('TuttoTools Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (all 140 tools available across 13 suites)', () => {
+  it('honestly reports tool statuses (all 134 tools available across 13 suites)', () => {
     const counts = getToolStatusCounts();
-    expect(counts.available).toBe(140);
+    expect(counts.available).toBe(134);
     expect(counts['coming-soon']).toBe(0);
 
     const availableTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
-    expect(availableTools).toHaveLength(140);
+    expect(availableTools).toHaveLength(134);
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     const comingSoonTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'coming-soon');
@@ -88,7 +88,7 @@ describe('TuttoTools Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'social')).toHaveLength(9);
     expect(availableTools.filter((tool) => tool.category === 'security')).toHaveLength(5);
     expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(10);
-    expect(getToolBySlug('video-link-downloader')?.component).toBeDefined();
+    expect(getToolBySlug('video-link-downloader')).toBeUndefined();
     expect(getToolBySlug('social-media-image-saver')?.component).toBeDefined();
     expect(getToolBySlug('gstin-validator')?.number).toBe(122);
     expect(getToolBySlug('hsn-sac-finder')?.number).toBe(123);
@@ -123,8 +123,9 @@ describe('TuttoTools Registry & Categories', () => {
     expect(getToolBySlug('passport-photo-maker')?.component).toBeDefined();
     expect(getToolBySlug('upi-qr-generator')?.component).toBeDefined();
     expect(getToolBySlug('batch-file-renamer')?.component).toBeDefined();
-    expect(getToolBySlug('media-link-preview')?.component).toBeDefined();
-    expect(getToolBySlug('video-aspect-ratio-converter')?.component).toBeDefined();
+    for (const removedSlug of ['media-link-preview', 'video-thumbnail-extractor', 'video-frame-extractor', 'video-metadata-inspector', 'video-aspect-ratio-converter', 'video-link-downloader']) {
+      expect(getToolBySlug(removedSlug)).toBeUndefined();
+    }
   });
 
   it('searches accurately by name, keyword, category, and description', () => {

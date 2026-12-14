@@ -15,7 +15,6 @@ import {
   PLATFORM_CAPABILITY_MATRIX,
 } from '../services/social/remoteMediaService';
 import SocialMediaImageSaverTool from '../tools/social/SocialMediaImageSaverTool';
-import VideoLinkDownloaderTool from '../tools/social/VideoLinkDownloaderTool';
 
 function renderWithProviders(ui: React.ReactElement, initialRoute = '/') {
   return render(
@@ -81,7 +80,7 @@ function makeStreamResponse(
   return response;
 }
 
-describe('Batch F — Video Link Downloader & Social Media Image Saver', () => {
+describe('Batch F — Social Media Image Saver', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -245,54 +244,7 @@ describe('Batch F — Video Link Downloader & Social Media Image Saver', () => {
     });
   });
 
-  describe('2. Video Link Downloader UI — Direct Verified Downloads & Honest Platform Restrictions', () => {
-    it('verifies and previews a direct public MP4 URL, handles CORS errors, and never offers fake YouTube/Instagram downloads', async () => {
-      const user = userEvent.setup();
-      const tool = getToolBySlug('video-link-downloader')!;
-      expect(tool.status).toBe('available');
-
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-        makeStreamResponse(SAMPLE_MP4_BYTES, {
-          contentType: 'video/mp4',
-          url: 'https://cdn.example.com/clips/demo-reel.mp4',
-        }),
-      );
-
-      renderWithProviders(<VideoLinkDownloaderTool tool={tool} />, '/tools/video-link-downloader');
-
-      const input = screen.getByRole('textbox', { name: /Paste a public direct video URL/i });
-      await user.type(input, 'https://cdn.example.com/clips/demo-reel.mp4?utm_source=social');
-      await user.click(screen.getByRole('button', { name: /Inspect Video Link/i }));
-
-      // Zero auto-fetch on inspect!
-      expect(fetchSpy).not.toHaveBeenCalled();
-      expect(screen.getByRole('button', { name: /Load & Verify Preview/i })).toBeInTheDocument();
-
-      // Explicit click triggers verified fetch
-      await user.click(screen.getByRole('button', { name: /Load & Verify Preview/i }));
-      await waitFor(() => {
-        expect(screen.getByText(/Verified MP4 Video Ready to Save/i)).toBeInTheDocument();
-      });
-      expect(screen.getByRole('button', { name: /Download Verified MP4/i })).toBeInTheDocument();
-
-      // Reset & inspect YouTube — MUST NOT offer a direct YouTube video download button
-      await user.click(screen.getByRole('button', { name: /^Reset$/i }));
-      await user.type(input, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-      await user.click(screen.getByRole('button', { name: /Inspect Video Link/i }));
-      expect(screen.getByText(/YouTube Direct Video Downloading Is Not Supported/i)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Download Video/i })).not.toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /Save Public YouTube Thumbnails/i })).toBeInTheDocument();
-
-      // Inspect Instagram — honest Requires Authorization notice
-      await user.click(screen.getByRole('button', { name: /^Reset$/i }));
-      await user.type(input, 'https://www.instagram.com/reel/C8AbCdEf12/');
-      await user.click(screen.getByRole('button', { name: /Inspect Video Link/i }));
-      expect(screen.getByText(/Instagram Direct Video Downloading Requires Official Authorization/i)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Download Video/i })).not.toBeInTheDocument();
-    });
-  });
-
-  describe('3. Social Media Image Saver UI — Public Images, YouTube Thumbnails & Local Upload Tab', () => {
+  describe('2. Social Media Image Saver UI — Public Images, YouTube Thumbnails & Local Upload Tab', () => {
     it('loads a verified public PNG URL, supports YouTube 4-size thumbnail selection, rejects HTML disguised as JPEG, and exposes Upload Local Image tab', async () => {
       const user = userEvent.setup();
       const tool = getToolBySlug('social-media-image-saver')!;
@@ -359,7 +311,7 @@ describe('Batch F — Video Link Downloader & Social Media Image Saver', () => {
     });
   });
 
-  describe('4. Honest Capability Matrix & Security/CSP Hygiene Audit', () => {
+  describe('3. Honest Capability Matrix & Security/CSP Hygiene Audit', () => {
     it('documents all 7 platforms plus direct video/image sources with zero secrets and strict CSP without unsafe-eval', () => {
       expect(PLATFORM_CAPABILITY_MATRIX.length).toBe(9);
       const ids = PLATFORM_CAPABILITY_MATRIX.map((r) => r.id);
@@ -379,7 +331,6 @@ describe('Batch F — Video Link Downloader & Social Media Image Saver', () => {
 
       for (const relPath of [
         'src/services/social/remoteMediaService.ts',
-        'src/tools/social/VideoLinkDownloaderTool.tsx',
         'src/tools/social/SocialMediaImageSaverTool.tsx',
       ]) {
         const src = readFileSync(path.resolve(process.cwd(), relPath), 'utf8');

@@ -185,58 +185,29 @@ test('heavy tool code is downloaded only when its tool page is opened', async ({
   await expect.poll(() => requestedUrls.some((url) => /AdvancedPdfStudioTool/i.test(url))).toBeTruthy();
 });
 
-test('Social Media Tools operates API-free with YouTube thumbnails, embeds, and honest platform statuses', async ({ page }) => {
+test('Social Media Tools landing page reports honest platform limits without API calls', async ({ page }) => {
   const apiResolveCalls = [];
   page.on('request', (request) => {
-    if (request.url().includes('/api/social/resolve')) {
-      apiResolveCalls.push(request.url());
-    }
+    if (request.url().includes('/api/social/resolve')) apiResolveCalls.push(request.url());
   });
 
   await page.goto('/tools/social');
   await expect(page.getByRole('heading', { name: 'Social Media Tools', level: 1 })).toBeVisible();
-  for (const name of ['YouTube', 'Instagram', 'Facebook', 'X (Twitter)', 'TikTok', 'Pinterest', 'Reddit']) {
-    await expect(page.getByText(name).first()).toBeVisible();
-  }
+  await expect(page.getByText(/3 live tools/i)).toBeVisible();
 
-  await page.goto('/tools/media-link-preview');
-  await expect(page.getByRole('heading', { name: 'Media Link Preview', level: 1 })).toBeVisible();
-
-  const urlInput = page.getByRole('textbox', { name: /Paste a public social media or direct media link/i });
-  await urlInput.fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=tracktest');
-  await page.getByRole('button', { name: /Inspect Link/i }).click();
-
-  await expect(page.getByText(/Free YouTube Thumbnail Extractor & Official Embed/i)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Fetch Official API Metadata/i })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Copy Embed HTML/i })).toBeVisible();
-
-  await page.getByRole('button', { name: /Preview Official Thumbnails/i }).click();
-  await expect(page.getByAltText(/YouTube thumbnail preview/i)).toBeVisible();
-
-  await page.getByRole('button', { name: /Load Official Embed Player/i }).click();
-  await expect(page.locator('iframe[src*="youtube-nocookie.com/embed/dQw4w9WgXcQ"]')).toBeVisible();
-
-  // Check Instagram URL shows honest authorization limitation without claiming download support
-  await page.getByRole('button', { name: /Reset/i }).click();
-  await urlInput.fill('https://www.instagram.com/reel/C8AbCdEf12/?igsh=track123');
-  await page.getByRole('button', { name: /Inspect Link/i }).click();
+  const urlInput = page.getByRole('textbox', { name: /Quick Social & Media Link Inspector/i });
+  await urlInput.fill('https://www.instagram.com/reel/C8AbCdEf12/?igsh=tracktest');
+  await page.getByRole('button', { name: /Analyze Link/i }).click();
   await expect(page.getByText(/Requires Authorization/i).first()).toBeVisible();
 
   expect(apiResolveCalls).toEqual([]);
 });
-
 test('Social Media Tools routes stay overflow-free across mobile viewports', async ({ page }) => {
   const socialRoutes = [
     '/tools/social',
-    '/tools/media-link-preview',
     '/tools/video-compressor',
-    '/tools/video-frame-extractor',
-    '/tools/video-thumbnail-extractor',
-    '/tools/video-metadata-inspector',
     '/tools/video-to-audio-converter',
     '/tools/video-format-converter',
-    '/tools/video-aspect-ratio-converter',
-    '/tools/video-link-downloader',
     '/tools/social-media-image-saver',
   ];
 

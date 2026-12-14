@@ -25,11 +25,7 @@ import {
   requestConfiguredSocialMetadata,
 } from '../services/social/socialResolverService';
 import VideoCompressorTool from '../tools/media/VideoCompressorTool';
-import VideoAspectRatioConverterTool from '../tools/social/VideoAspectRatioConverterTool';
 import VideoFormatConverterTool from '../tools/social/VideoFormatConverterTool';
-import VideoFrameExtractorTool from '../tools/social/VideoFrameExtractorTool';
-import VideoMetadataInspectorTool from '../tools/social/VideoMetadataInspectorTool';
-import VideoThumbnailExtractorTool from '../tools/social/VideoThumbnailExtractorTool';
 import VideoToAudioConverterTool from '../tools/social/VideoToAudioConverterTool';
 
 function renderWithProviders(ui: React.ReactElement) {
@@ -85,13 +81,8 @@ describe('Batch D — API-Free Verification & Production Readiness', () => {
         'src/components/social/SocialMediaUrlInput.tsx',
         'src/components/social/PlatformBadge.tsx',
         'src/pages/SocialMediaCategoryPage.tsx',
-        'src/tools/social/MediaLinkPreviewTool.tsx',
         'src/tools/social/VideoFormatConverterTool.tsx',
-        'src/tools/social/VideoFrameExtractorTool.tsx',
-        'src/tools/social/VideoThumbnailExtractorTool.tsx',
-        'src/tools/social/VideoMetadataInspectorTool.tsx',
         'src/tools/social/VideoToAudioConverterTool.tsx',
-        'src/tools/social/VideoAspectRatioConverterTool.tsx',
       ];
 
       const forbiddenPatterns = [
@@ -285,17 +276,13 @@ describe('Batch D — API-Free Verification & Production Readiness', () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 
-    it('verifies all free local video utilities mount cleanly without API keys or network calls', () => {
+    it('verifies the remaining free local video utilities mount cleanly without API keys or network calls', () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
       const tools = [
         { slug: 'video-compressor', Component: VideoCompressorTool },
-        { slug: 'video-frame-extractor', Component: VideoFrameExtractorTool },
-        { slug: 'video-thumbnail-extractor', Component: VideoThumbnailExtractorTool },
-        { slug: 'video-metadata-inspector', Component: VideoMetadataInspectorTool },
         { slug: 'video-to-audio-converter', Component: VideoToAudioConverterTool },
         { slug: 'video-format-converter', Component: VideoFormatConverterTool },
-        { slug: 'video-aspect-ratio-converter', Component: VideoAspectRatioConverterTool },
       ] as const;
 
       for (const { slug, Component } of tools) {

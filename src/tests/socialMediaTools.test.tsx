@@ -242,12 +242,12 @@ describe('Batch A — Social Media Tools Foundation', () => {
       expect(screen.getByRole('button', { name: /Copy Clean URL/i })).toBeInTheDocument();
 
       // Status filter shows all 9 live social tools
-      await user.click(screen.getByRole('button', { name: /Available (3)/i }));
+      await user.click(screen.getByRole('button', { name: /Available \(3\)/i }));
       const socialDir = screen.getByRole('heading', { name: 'Social Media Tools Directory' }).closest('section')!;
       expect(within(socialDir).getByText('Social Media Image Saver')).toBeInTheDocument();
 
       // Search inside Social Media Tools
-      await user.click(screen.getByRole('button', { name: /All (3)/i }));
+      await user.click(screen.getByRole('button', { name: /All \(3\)/i }));
       const searchBox = screen.getByRole('searchbox', { name: /Search Social Media Tools/i });
       await user.type(searchBox, 'Image Saver');
       expect(within(socialDir).getByText('Social Media Image Saver')).toBeInTheDocument();

@@ -440,7 +440,6 @@ describe('Batch C — Social Media Platform Integrations', () => {
         'src/services/social/socialResolverService.ts',
         'src/components/social/SocialLinkProcessor.tsx',
         'src/components/social/PlatformBadge.tsx',
-        'src/tools/social/MediaLinkPreviewTool.tsx',
       ];
 
       for (const relPath of clientFiles) {
