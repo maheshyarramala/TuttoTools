@@ -219,6 +219,23 @@ test.describe('Batch E — Real Browser Media Verification (API-Free)', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/tools/social-media-image-saver');
+
+    // Keep this browser test deterministic and independent of YouTube CDN availability.
+    // The app still requests the official public i.ytimg.com URL; Chromium receives a
+    // valid image response with CORS enabled, then exercises the real verification flow.
+    const thumbnailBytes = await createSyntheticPngBuffer(page, 1280, 720);
+    await page.route('https://i.ytimg.com/**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Access-Control-Allow-Origin': '*',
+          'Content-Length': String(thumbnailBytes.byteLength),
+        },
+        body: thumbnailBytes,
+      });
+    });
+
     const urlInput = page.getByRole('textbox', { name: /Public image URL or YouTube thumbnail link/i });
     await urlInput.fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=batchE');
     await page.getByRole('button', { name: /Inspect Image Link/i }).click();
