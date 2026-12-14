@@ -62,7 +62,7 @@ jobs:
             echo "::notice::Cloudflare deployment skipped. Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to enable automatic deployment."
             exit 0
           fi
-          PROJECT_NAME="${CLOUDFLARE_PAGES_PROJECT:-toolora-online-tools}"
+          PROJECT_NAME="${CLOUDFLARE_PAGES_PROJECT:-tuttotools}"
           echo "Ensuring Cloudflare Pages project exists: $PROJECT_NAME"
           npx --yes wrangler@4 pages project create "$PROJECT_NAME" --production-branch main || {
             echo "Project creation did not complete; it may already exist. Continuing with deployment."
