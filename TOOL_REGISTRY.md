@@ -1,6 +1,6 @@
 # TuttoTools Tool Registry (128 Tools)
 
-**Phase 10–18 Summary:** `126` Available · `0` Partial · `0` Coming Soon · `12` Categories · **Phase 18** deeply upgraded existing studios and utilities across all 12 categories (reusable Batch Processing Engine, Advanced PDF Studio, Photo Editor Studio, Media Studio & Audio DSP, Advanced Data Studio, Website & SEO Studio, Developer/Security workbenches, Business/Financial/Text/Design/Document tools) with zero new npm dependencies.
+**Phase 10–18 Summary:** `128` Available · `0` Partial · `0` Coming Soon · `12` Categories · **Phase 18** deeply upgraded existing studios and utilities across all 12 categories (reusable Batch Processing Engine, Advanced PDF Studio, Photo Editor Studio, Media Studio & Audio DSP, Advanced Data Studio, Website & SEO Studio, Developer/Security workbenches, Business/Financial/Text/Design/Document tools) with zero new npm dependencies.
 
 | # | Category | Tool Name | Slug | Target Phase | Status |
 |---:|---|---|---|---:|---|
