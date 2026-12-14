@@ -62,7 +62,7 @@ describe('Toolora Tool Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (124 available across all 12 suites; 0 coming-soon)', () => {
+  it('honestly reports tool statuses (126 available across all 12 suites; 0 coming-soon)', () => {
     const counts = getToolStatusCounts();
     expect(counts.available).toBe(126);
     expect(counts['coming-soon']).toBe(0);
@@ -85,7 +85,9 @@ describe('Toolora Tool Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(10);
     expect(getToolBySlug('gstin-validator')?.number).toBe(122);
     expect(getToolBySlug('hsn-sac-finder')?.number).toBe(123);
-    expect(getToolBySlug('inventory-label-maker')?.number).toBe(126);
+    expect(getToolBySlug('inventory-label-maker')?.number).toBe(124);
+    expect(getToolBySlug('pdf-table-extractor')?.number).toBe(125);
+    expect(getToolBySlug('pdf-booklet-maker')?.number).toBe(126);
 
     // Verify Phase 9 duplicate SHA resolution: #33 Hash Generator preserved, #95 is distinct File Type & Signature Inspector
     const hashGenerator = getToolBySlug('hash-generator');
