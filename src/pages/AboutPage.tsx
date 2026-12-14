@@ -110,9 +110,17 @@ export function AboutPage() {
         </p>
         <div className="mt-4 flex flex-wrap gap-3 text-sm font-semibold">
           <a
+            href="https://buymeacoffee.com/maheshyarramala"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+          >
+            Buy me a coffee
+          </a>
+          <a
             href="https://www.instagram.com/mahesh.yarramala/"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-slate-700 transition-colors hover:border-blue-500 hover:text-blue-700 dark:border-slate-700 dark:text-slate-200 dark:hover:text-blue-400"
           >
             Instagram · @mahesh.yarramala
@@ -120,7 +128,7 @@ export function AboutPage() {
           <a
             href="https://www.facebook.com/maheshbabuyarramala"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-slate-700 transition-colors hover:border-blue-500 hover:text-blue-700 dark:border-slate-700 dark:text-slate-200 dark:hover:text-blue-400"
           >
             Facebook · Mahesh Yarramala

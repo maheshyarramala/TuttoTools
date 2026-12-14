@@ -73,6 +73,7 @@ export default function PurchaseOrderGeneratorTool({ tool }: { tool: ToolDefinit
         onLoadExample={() => setDoc(createSamplePurchaseOrder())}
         onReset={() => setDoc(createEmptyPurchaseOrder())}
         showDeliveryAddress
+        exportPosition="bottom"
         disclaimerText="Purchase orders are generated locally in your browser and never stored on external servers."
       />
     </ToolWorkspace>

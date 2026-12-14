@@ -153,7 +153,7 @@ export function ToolDetailPage() {
               </div>
             }
           >
-            <ToolComponent tool={tool} />
+            <ToolComponent key={tool.slug} tool={tool} />
           </Suspense>
         </ToolErrorBoundary>
       ) : executable && engineSpec.processor ? (

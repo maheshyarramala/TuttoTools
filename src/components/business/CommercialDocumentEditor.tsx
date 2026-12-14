@@ -48,6 +48,7 @@ interface CommercialDocumentEditorProps {
   allowLocalTemplateSave?: boolean;
   disclaimerText: string;
   transferredBanner?: string | null;
+  exportPosition?: 'top' | 'bottom';
 }
 
 export function CommercialDocumentEditor({
@@ -60,7 +61,10 @@ export function CommercialDocumentEditor({
   allowLocalTemplateSave = false,
   disclaimerText,
   transferredBanner,
+  exportPosition,
 }: CommercialDocumentEditorProps) {
+  const resolvedExportPosition =
+    exportPosition ?? (doc.kind === 'purchase-order' ? 'bottom' : 'top');
   const navigate = useNavigate();
   const [busyPdf, setBusyPdf] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -261,8 +265,9 @@ export function CommercialDocumentEditor({
       )}
 
       <DocumentActionBar
-        onExportPdf={() => void handleExportPdf()}
-        onPrint={() => window.print()}
+        onExportPdf={resolvedExportPosition === 'top' ? () => void handleExportPdf() : undefined}
+        onPrint={resolvedExportPosition === 'top' ? () => window.print() : undefined}
+        hideExportActions={resolvedExportPosition === 'bottom'}
         onLoadExample={onLoadExample}
         onReset={() => {
           onReset();
@@ -318,7 +323,7 @@ export function CommercialDocumentEditor({
         }
       />
 
-      {errorMessage && (
+      {resolvedExportPosition === 'top' && errorMessage && (
         <div
           role="alert"
           className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 print:hidden"
@@ -327,7 +332,7 @@ export function CommercialDocumentEditor({
         </div>
       )}
 
-      {statusMessage && (
+      {resolvedExportPosition === 'top' && statusMessage && (
         <div
           role="status"
           className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 print:hidden"
@@ -1183,6 +1188,48 @@ export function CommercialDocumentEditor({
           </div>
         </div>
       </div>
+
+      {resolvedExportPosition === 'bottom' && (
+        <div className="space-y-3 pt-1 print:hidden">
+          {errorMessage && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              {errorMessage}
+            </div>
+          )}
+
+          {statusMessage && (
+            <div
+              role="status"
+              className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+            >
+              {statusMessage}
+            </div>
+          )}
+
+          <DocumentActionBar
+            testId="document-bottom-export-bar"
+            onExportPdf={() => void handleExportPdf()}
+            onPrint={() => window.print()}
+            busyPdf={busyPdf}
+            leftSummary={
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  Ready to export {doc.documentNumber || 'Purchase Order'}
+                </span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  Grand Total:{' '}
+                  <strong className="font-mono text-slate-900 dark:text-white">
+                    {formatMoneyFromMinor(totals.grandTotalMinor, doc.currency)}
+                  </strong>
+                </span>
+              </div>
+            }
+          />
+        </div>
+      )}
     </div>
   );
 }

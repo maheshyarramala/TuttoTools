@@ -130,3 +130,21 @@ export function clearFavoriteToolIds(): void {
     // Ignore storage errors
   }
 }
+
+export const DESKTOP_SIDEBAR_STORAGE_KEY = 'tuttotools_desktop_sidebar_collapsed';
+
+export function readDesktopSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(DESKTOP_SIDEBAR_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function writeDesktopSidebarCollapsed(collapsed: boolean): void {
+  try {
+    window.localStorage.setItem(DESKTOP_SIDEBAR_STORAGE_KEY, collapsed ? 'true' : 'false');
+  } catch {
+    // Ignore storage write errors
+  }
+}

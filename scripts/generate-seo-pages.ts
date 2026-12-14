@@ -68,4 +68,4 @@ for (const tool of TOOLS_REGISTRY) {
   generated += 1;
 }
 
-console.log(`Generated static SEO HTML for ${generated} TuttoTools category and tool routes.`);
+process.stdout.write(`Generated static SEO HTML for ${generated} TuttoTools category and tool routes.\n`);

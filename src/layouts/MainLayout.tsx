@@ -2,15 +2,29 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SearchModal } from '../components/search/SearchModal';
 import { ToastContainer } from '../components/ui/ToastContainer';
+import { PwaStatus } from '../components/pwa/PwaStatus';
+import { readDesktopSidebarCollapsed, writeDesktopSidebarCollapsed } from '../utils/storage';
+import { DesktopSidebar } from './DesktopSidebar';
+import { DesktopTopBar } from './DesktopTopBar';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { MobileBottomNav } from './MobileBottomNav';
-import { PwaStatus } from '../components/pwa/PwaStatus';
 
 export function MainLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [routeAnnouncement, setRouteAnnouncement] = useState('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
+    readDesktopSidebarCollapsed(),
+  );
   const location = useLocation();
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      writeDesktopSidebarCollapsed(next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (location.hash) {
@@ -47,7 +61,7 @@ export function MainLayout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="flex min-h-screen flex-col bg-white text-slate-900 lg:flex-row dark:bg-[#0B1120] dark:text-slate-100">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-indigo-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
@@ -59,15 +73,37 @@ export function MainLayout() {
         {routeAnnouncement}
       </div>
 
-      <Header onOpenSearch={() => setSearchOpen(true)} />
-      <PwaStatus />
+      {/* Desktop-only left sidebar (lg+) */}
+      <DesktopSidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapsed}
+        onOpenSearch={() => setSearchOpen(true)}
+      />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        <Outlet />
-      </main>
+      {/* Main viewport column */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        {/* Existing Mobile & Tablet Header (< lg) — completely preserved */}
+        <div className="lg:hidden">
+          <Header onOpenSearch={() => setSearchOpen(true)} />
+        </div>
 
-      <MobileBottomNav onOpenSearch={() => setSearchOpen(true)} />
-      <Footer />
+        {/* Desktop-only top bar (lg+) */}
+        <DesktopTopBar
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapsed}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
+
+        <PwaStatus />
+
+        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+          <Outlet />
+        </main>
+
+        <MobileBottomNav onOpenSearch={() => setSearchOpen(true)} />
+        <Footer />
+      </div>
+
       <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
       <ToastContainer />
     </div>

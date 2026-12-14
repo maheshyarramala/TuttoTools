@@ -79,7 +79,8 @@
 @media print {
   header,
   footer,
-  nav {
+  nav,
+  aside {
     display: none !important;
   }
 

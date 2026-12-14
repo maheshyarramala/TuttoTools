@@ -377,14 +377,20 @@ export function DocumentActionBar({
   onReset,
   busyPdf = false,
   extraActions,
+  hideExportActions = false,
+  leftSummary,
+  testId,
 }: {
-  onExportPdf: () => void;
+  onExportPdf?: () => void;
   onExportCsv?: () => void;
   onPrint?: () => void;
   onLoadExample?: () => void;
   onReset?: () => void;
   busyPdf?: boolean;
   extraActions?: ReactNode;
+  hideExportActions?: boolean;
+  leftSummary?: ReactNode;
+  testId?: string;
 }) {
   const [printNotice, setPrintNotice] = useState<string | null>(null);
 
@@ -406,14 +412,15 @@ export function DocumentActionBar({
   };
 
   return (
-    <div className="space-y-2 print:hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+    <div className="space-y-2 print:hidden" data-testid={testId}>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
         <div className="flex flex-wrap items-center gap-2">
+          {leftSummary}
           {onLoadExample && (
             <button
               type="button"
               onClick={onLoadExample}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-sky-300"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               Load Example
@@ -432,37 +439,41 @@ export function DocumentActionBar({
           {extraActions}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {onPrint && (
-            <button
-              type="button"
-              onClick={handlePrintClick}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              Print
-            </button>
-          )}
-        {onExportCsv && (
-          <button
-            type="button"
-            onClick={onExportCsv}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-            Export CSV
-          </button>
+        {!hideExportActions && (
+          <div className="flex flex-wrap items-center gap-2">
+            {onPrint && (
+              <button
+                type="button"
+                onClick={handlePrintClick}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                Print
+              </button>
+            )}
+            {onExportCsv && (
+              <button
+                type="button"
+                onClick={onExportCsv}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                Export CSV
+              </button>
+            )}
+            {onExportPdf && (
+              <button
+                type="button"
+                disabled={busyPdf}
+                onClick={onExportPdf}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                {busyPdf ? 'Generating PDF…' : 'Export PDF'}
+              </button>
+            )}
+          </div>
         )}
-          <button
-            type="button"
-            disabled={busyPdf}
-            onClick={onExportPdf}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            {busyPdf ? 'Generating PDF…' : 'Export PDF'}
-          </button>
-        </div>
       </div>
       {printNotice && (
         <div
