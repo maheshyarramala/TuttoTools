@@ -55,10 +55,9 @@ describe('Batch A — Social Media Tools Foundation', () => {
 
       const available = socialTools.filter((t) => t.status === 'available');
       const comingSoon = socialTools.filter((t) => t.status === 'coming-soon');
-      expect(available).toHaveLength(7);
-      expect(comingSoon).toHaveLength(2);
+      expect(available).toHaveLength(9);
+      expect(comingSoon).toHaveLength(0);
       expect(available.every((t) => Boolean(t.component))).toBe(true);
-      expect(comingSoon.every((t) => t.component === undefined)).toBe(true);
 
       // Verify Video Compressor is NOT duplicated in the registry
       const videoCompressors = TOOLS_REGISTRY.filter(
@@ -68,8 +67,8 @@ describe('Batch A — Social Media Tools Foundation', () => {
       expect(videoCompressors[0]?.slug).toBe('video-compressor');
       expect(videoCompressors[0]?.category).toBe('media');
 
-      expect(getToolBySlug('video-link-downloader')?.status).toBe('coming-soon');
-      expect(getToolBySlug('social-media-image-saver')?.status).toBe('coming-soon');
+      expect(getToolBySlug('video-link-downloader')?.status).toBe('available');
+      expect(getToolBySlug('social-media-image-saver')?.status).toBe('available');
       expect(getToolBySlug('media-link-preview')?.status).toBe('available');
     });
 
@@ -245,8 +244,8 @@ describe('Batch A — Social Media Tools Foundation', () => {
       await user.click(screen.getByRole('button', { name: /Analyze Link/i }));
       expect(screen.getByRole('link', { name: /Open Full Link Preview/i })).toBeInTheDocument();
 
-      // Status filter shows 2 coming-soon tools honestly
-      await user.click(screen.getByRole('button', { name: /Coming Soon \(2\)/i }));
+      // Status filter shows all 9 live social tools
+      await user.click(screen.getByRole('button', { name: /Available \(9\)/i }));
       const socialDir = screen.getByRole('heading', { name: 'Social Media Tools Directory' }).closest('section')!;
       expect(within(socialDir).getByText('Video Link Downloader')).toBeInTheDocument();
       expect(within(socialDir).getByText('Social Media Image Saver')).toBeInTheDocument();
@@ -278,18 +277,25 @@ describe('Batch A — Social Media Tools Foundation', () => {
       }
     });
 
-    it('renders live Media Link Preview and honest Coming Soon page for Video Link Downloader', async () => {
+    it('renders live Media Link Preview, Video Link Downloader, and Social Media Image Saver routes', async () => {
       const r1 = renderRoute('/tools/media-link-preview');
       expect(
         await screen.findByRole('heading', { name: 'Media Link Preview', level: 1 }),
       ).toBeInTheDocument();
       r1.unmount();
 
-      renderRoute('/tools/video-link-downloader');
+      const r2 = renderRoute('/tools/video-link-downloader');
       expect(
         await screen.findByRole('heading', { name: 'Video Link Downloader', level: 1 }),
       ).toBeInTheDocument();
-      expect(screen.getAllByText(/Coming Soon/i).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/Coming Soon/i)).not.toBeInTheDocument();
+      r2.unmount();
+
+      renderRoute('/tools/social-media-image-saver');
+      expect(
+        await screen.findByRole('heading', { name: 'Social Media Image Saver', level: 1 }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Coming Soon/i)).not.toBeInTheDocument();
     });
 
     it('includes Social Media Tools in footer navigation and supports light/dark theme switching', async () => {

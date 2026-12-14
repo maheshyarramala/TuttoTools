@@ -104,6 +104,8 @@ const VideoFrameExtractorTool = lazy(() => import('../tools/social/VideoFrameExt
 const VideoFormatConverterTool = lazy(() => import('../tools/social/VideoFormatConverterTool'));
 const VideoMetadataInspectorTool = lazy(() => import('../tools/social/VideoMetadataInspectorTool'));
 const VideoAspectRatioConverterTool = lazy(() => import('../tools/social/VideoAspectRatioConverterTool'));
+const VideoLinkDownloaderTool = lazy(() => import('../tools/social/VideoLinkDownloaderTool'));
+const SocialMediaImageSaverTool = lazy(() => import('../tools/social/SocialMediaImageSaverTool'));
 
 // Phase 9 — Security Tools (#94–#98)
 const PasswordGeneratorTool = lazy(() => import('../tools/security/PasswordGeneratorTool'));
@@ -2638,34 +2640,40 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     name: 'Video Link Downloader',
     slug: 'video-link-downloader',
     category: 'social',
-    shortDescription: 'Planned adapter-based downloader for authorized public media links and direct video sources.',
-    description: 'Planned modular social media video downloader built on TuttoTools’s capability-based platform adapter architecture. Currently in planning and compliance review; use Media Link Preview for local URL inspection or our live local video utilities today.',
-    keywords: ['video link downloader', 'social video downloader', 'media link saver', 'public video link'],
+    shortDescription: 'Inspect public video links, verify direct MP4/WebM/MOV/OGV URLs by magic bytes, preview, and download directly in your browser.',
+    description: 'Validate and clean public video links, detect social platforms with honest capability reporting, stream and magic-byte verify direct public MP4, WebM, MOV, and OGV video URLs directly in your browser, and preview official YouTube embeds without API keys or scraping.',
+    keywords: ['video link downloader', 'direct mp4 downloader', 'webm video downloader', 'public video link', 'social video inspector'],
     iconName: 'Download',
-    status: 'coming-soon',
+    status: 'available',
     phase: 31,
-    processingMode: 'hybrid',
+    processingMode: 'browser-local',
+    component: VideoLinkDownloaderTool,
     seo: {
-      title: 'Video Link Downloader (Coming Soon) — Social Media Tools | TuttoTools',
-      description: 'Planned privacy-first Video Link Downloader for authorized and direct media sources on TuttoTools. Track capability readiness and explore live local video tools.',
+      title: 'Video Link Downloader — Direct Public Video Verifier & Saver | TuttoTools',
+      description: 'Inspect social video links and download verified public MP4, WebM, MOV, and OGV video URLs directly in your browser with magic-byte validation and zero API keys.',
     },
     instructions: [
-      'This tool is currently marked Coming Soon while compliant platform adapters are engineered.',
-      'Use Media Link Preview today to validate public links, detect platforms, and strip tracking parameters locally.',
-      'Process your own local video clips immediately with Video Aspect Ratio Converter, Video Compressor, and Video to Audio Converter.',
+      'Paste a public direct video file URL (.mp4, .webm, .mov, .ogv) or any public social media link.',
+      'Review automatic platform detection, cleaned tracking-free URL, and honest download capability status.',
+      'For direct public video URLs whose host permits CORS, click Load & Verify Preview or Download Video to stream with progress, verify binary magic bytes, and save safely.',
+      'For YouTube or authorization-gated social platforms, use the permitted official embed preview, thumbnail handoff, or TuttoTools’s local video editors for your own files.',
     ],
     faqs: [
       {
-        question: 'Why is Video Link Downloader marked Coming Soon?',
-        answer: 'TuttoTools only ships fully working, policy-compliant utilities. We never display fake download buttons or bypass platform logins, private accounts, or DRM.',
+        question: 'Which video links can be downloaded directly?',
+        answer: 'Direct public MP4, WebM, MOV, and OGV file URLs whose hosting server permits browser CORS requests can be verified by binary magic bytes and downloaded directly in your browser up to 100 MB.',
       },
       {
-        question: 'What can I use right now for social videos?',
-        answer: 'You can inspect and clean links with Media Link Preview, or compress, convert, reframe to 9:16, extract audio, and capture frames from your own video files today.',
+        question: 'Can Video Link Downloader download YouTube, Instagram, TikTok, or private videos?',
+        answer: 'No. In compliance with platform Terms of Service and DRM protections, TuttoTools never scrapes social platforms, bypasses logins, or downloads unauthorized YouTube/Instagram/Facebook/X/TikTok streams. For YouTube links, you can preview the official privacy-enhanced embed or save public thumbnails via Social Media Image Saver.',
+      },
+      {
+        question: 'Why does a direct video URL sometimes show a CORS error?',
+        answer: 'TuttoTools runs 100% in your browser without routing your links through a third-party download proxy. If a remote host restricts cross-origin browser reads (CORS), TuttoTools explains the restriction honestly and provides a direct link to open the file in a new tab.',
       },
     ],
-    privacyNote: 'When launched, Video Link Downloader will only process authorized public or direct media links and will never request social platform passwords or bypass private accounts.',
-    limitationsNote: 'Coming Soon — not yet active. TuttoTools will never support login bypass, scraping of private accounts, or DRM circumvention.',
+    privacyNote: 'URL validation and platform detection run 100% locally with zero network requests. When you explicitly click Load or Download on a direct public video URL, your browser connects directly to that public host with credentials omitted and zero TuttoTools proxy servers.',
+    limitationsNote: 'Downloads direct CORS-accessible public video files up to 100 MB verified by binary magic bytes. Private, login-gated, DRM-protected, and unauthorized third-party social platform streams are not supported.',
   },
   {
     id: 'social-media-image-saver',
@@ -2673,34 +2681,39 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     name: 'Social Media Image Saver',
     slug: 'social-media-image-saver',
     category: 'social',
-    shortDescription: 'Planned image asset saver for supported public direct image links and authorized creator sources.',
-    description: 'Planned companion utility for saving and converting images from supported public direct image URLs and future official platform adapters. Currently marked Coming Soon while compliant image retrieval is built.',
-    keywords: ['social media image saver', 'save social image', 'public image link saver', 'creator image utility'],
+    shortDescription: 'Inspect and save verified public images, official YouTube thumbnails, or local images as PNG, JPEG, or WebP in your browser.',
+    description: 'Load and magic-byte verify direct public image URLs (.png, .jpg, .webp, .gif, .avif, .bmp, i.redd.it, i.ytimg.com) or official YouTube video thumbnails across 4 resolutions, preview real pixel dimensions, convert locally to PNG, JPEG, or WebP, or upload a local device image with zero server uploads.',
+    keywords: ['social media image saver', 'youtube thumbnail downloader', 'public image converter', 'png jpeg webp saver', 'save social image'],
     iconName: 'FileImage',
-    status: 'coming-soon',
+    status: 'available',
     phase: 31,
-    processingMode: 'hybrid',
+    processingMode: 'browser-local',
+    component: SocialMediaImageSaverTool,
     seo: {
-      title: 'Social Media Image Saver (Coming Soon) — Social Media Tools | TuttoTools',
-      description: 'Planned Social Media Image Saver for supported direct and authorized image links on TuttoTools. Use live image editors and thumbnail extractors today.',
+      title: 'Social Media Image Saver — Public Image & YouTube Thumbnail Converter | TuttoTools',
+      description: 'Verify and download direct public image URLs, save official YouTube thumbnails in 4 resolutions, and convert locally to PNG, JPEG, or WebP with zero API keys.',
     },
     instructions: [
-      'This utility is currently marked Coming Soon and does not perform remote image downloads yet.',
-      'Use Media Link Preview to inspect direct image URLs (.jpg, .png, .webp) and remove tracking parameters locally.',
-      'Use TuttoTools’s live Photo Editor Studio, Social Media Post Maker, and YouTube Thumbnail Maker for your creator graphics.',
+      'Paste a direct public image URL (.png, .jpg, .webp, .gif, .avif, .bmp, i.redd.it) or any public YouTube video link—or switch to Upload Local Image.',
+      'Click Load & Inspect Image (or choose one of the 4 official YouTube thumbnail sizes) to verify binary image magic bytes and inspect real pixel dimensions.',
+      'Choose Original, PNG, JPEG, or WebP output, adjust export quality or optional max-width downscaling, and click Download to save your verified image file.',
     ],
     faqs: [
       {
-        question: 'Is Social Media Image Saver active today?',
-        answer: 'Not yet — it is honestly labeled Coming Soon while we complete compliant direct-image handling and testing.',
+        question: 'Which image links work with Social Media Image Saver?',
+        answer: 'Direct public raster image URLs (PNG, JPEG, WebP, GIF, AVIF, BMP), direct i.redd.it image links, and public YouTube video URLs (for official i.ytimg.com thumbnails across 4 sizes) work when the host allows browser CORS access. You can also upload any image from your device to convert locally.',
       },
       {
-        question: 'Will it access private profiles or locked posts?',
-        answer: 'No. TuttoTools never requests platform logins or bypasses private account protections.',
+        question: 'Why are remote SVG downloads blocked?',
+        answer: 'Untrusted remote SVG files can embed executable scripts or external resource loaders. For your safety, Social Media Image Saver rejects remote SVG URLs and only allows verified raster images from URLs (while local uploaded SVGs are strictly sanitized and rasterized before saving).',
+      },
+      {
+        question: 'Does it scrape private Instagram, Facebook, or X accounts?',
+        answer: 'No. TuttoTools never asks for platform passwords, never scrapes private pages, and never proxies third-party URLs.',
       },
     ],
-    privacyNote: 'When launched, Social Media Image Saver will only support authorized public or direct image URLs without storing your links or requesting platform credentials.',
-    limitationsNote: 'Coming Soon — not yet active. Private, login-gated, and DRM-restricted assets are permanently unsupported.',
+    privacyNote: 'URL validation and image conversion run 100% locally in your browser using Canvas encoding. Remote public image fetches connect directly from your browser with credentials omitted and zero TuttoTools servers involved.',
+    limitationsNote: 'Supports verified public raster images up to 25 MB when CORS-accessible, official YouTube public thumbnails, and 100% local device image uploads. Remote SVG downloads, HTML pages, and private/login-gated accounts are blocked.',
   },
 
 ];

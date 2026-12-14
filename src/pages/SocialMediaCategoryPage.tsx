@@ -261,7 +261,9 @@ export function SocialMediaCategoryPage() {
               Social Media Tools Directory
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              {availableCount} browser-local tools ready now · {comingSoonCount} upcoming utilities clearly labeled.
+              {comingSoonCount > 0
+                ? `${availableCount} browser-local tools ready now · ${comingSoonCount} upcoming utilities clearly labeled.`
+                : `All ${availableCount} Social Media Tools are live and ready now — zero API keys or logins required.`}
             </p>
           </div>
 
@@ -275,7 +277,9 @@ export function SocialMediaCategoryPage() {
                 [
                   { id: 'all', label: `All (${allSocialTools.length})` },
                   { id: 'available', label: `Available (${availableCount})` },
-                  { id: 'coming-soon', label: `Coming Soon (${comingSoonCount})` },
+                  ...(comingSoonCount > 0
+                    ? [{ id: 'coming-soon' as const, label: `Coming Soon (${comingSoonCount})` }]
+                    : []),
                 ] as const
               ).map((option) => (
                 <button

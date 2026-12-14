@@ -236,6 +236,8 @@ test('Social Media Tools routes stay overflow-free across mobile viewports', asy
     '/tools/video-to-audio-converter',
     '/tools/video-format-converter',
     '/tools/video-aspect-ratio-converter',
+    '/tools/video-link-downloader',
+    '/tools/social-media-image-saver',
   ];
 
   for (const width of [320, 360, 390]) {

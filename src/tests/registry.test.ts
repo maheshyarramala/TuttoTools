@@ -63,21 +63,17 @@ describe('TuttoTools Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (138 available across 13 suites; 2 coming-soon in social)', () => {
+  it('honestly reports tool statuses (all 140 tools available across 13 suites)', () => {
     const counts = getToolStatusCounts();
-    expect(counts.available).toBe(138);
-    expect(counts['coming-soon']).toBe(2);
+    expect(counts.available).toBe(140);
+    expect(counts['coming-soon']).toBe(0);
 
     const availableTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
-    expect(availableTools).toHaveLength(138);
+    expect(availableTools).toHaveLength(140);
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     const comingSoonTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'coming-soon');
-    expect(comingSoonTools).toHaveLength(2);
-    expect(comingSoonTools.map((tool) => tool.slug).sort()).toEqual([
-      'social-media-image-saver',
-      'video-link-downloader',
-    ]);
+    expect(comingSoonTools).toHaveLength(0);
 
     expect(availableTools.filter((tool) => tool.category === 'pdf')).toHaveLength(18);
     expect(availableTools.filter((tool) => tool.category === 'image')).toHaveLength(18);
@@ -89,9 +85,11 @@ describe('TuttoTools Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'design')).toHaveLength(8);
     expect(availableTools.filter((tool) => tool.category === 'qr')).toHaveLength(6);
     expect(availableTools.filter((tool) => tool.category === 'media')).toHaveLength(6);
-    expect(availableTools.filter((tool) => tool.category === 'social')).toHaveLength(7);
+    expect(availableTools.filter((tool) => tool.category === 'social')).toHaveLength(9);
     expect(availableTools.filter((tool) => tool.category === 'security')).toHaveLength(5);
     expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(10);
+    expect(getToolBySlug('video-link-downloader')?.component).toBeDefined();
+    expect(getToolBySlug('social-media-image-saver')?.component).toBeDefined();
     expect(getToolBySlug('gstin-validator')?.number).toBe(122);
     expect(getToolBySlug('hsn-sac-finder')?.number).toBe(123);
     expect(getToolBySlug('inventory-label-maker')?.number).toBe(124);

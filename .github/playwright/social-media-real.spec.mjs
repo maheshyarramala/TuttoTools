@@ -303,3 +303,213 @@ test.describe('Batch E — Real Browser Media Verification (API-Free)', () => {
     expect(pageErrors).toEqual([]);
   });
 });
+
+async function createSyntheticPngBuffer(page, width = 240, height = 160) {
+  const bytes = await page.evaluate(
+    async ({ w, h }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('2D canvas unavailable');
+      ctx.fillStyle = '#0f4c81';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(24, 24, w - 48, h - 48);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('TuttoTools', 48, Math.round(h / 2) + 6);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Failed to encode PNG');
+      return Array.from(new Uint8Array(await blob.arrayBuffer()));
+    },
+    { w: width, h: height },
+  );
+  return Buffer.from(bytes);
+}
+
+test.describe('Batch F — Real Browser Video Link Downloader & Image Saver Verification', () => {
+  test('Video Link Downloader verifies, previews, and downloads a real playable WebM file while rejecting disguised HTML and YouTube scraping', async ({
+    page,
+  }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/tools/video-link-downloader');
+    await expect(page.getByRole('heading', { name: 'Video Link Downloader', level: 1 })).toBeVisible();
+
+    const realWebm = await createSyntheticVideoBuffer(page, 1200);
+    expect(Array.from(realWebm.subarray(0, 4))).toEqual([0x1a, 0x45, 0xdf, 0xa3]);
+
+    await page.route('https://media.tuttotools.test/**', async (route) => {
+      const url = route.request().url();
+      if (url.endsWith('/creator-clip.webm')) {
+        await route.fulfill({
+          status: 200,
+          headers: {
+            'Content-Type': 'video/webm',
+            'Access-Control-Allow-Origin': '*',
+            'Content-Length': String(realWebm.byteLength),
+          },
+          body: realWebm,
+        });
+        return;
+      }
+      if (url.endsWith('/fake.mp4')) {
+        await route.fulfill({
+          status: 200,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Access-Control-Allow-Origin': '*',
+          },
+          body: '<!doctype html><html><body>Login required</body></html>',
+        });
+        return;
+      }
+      await route.abort('failed');
+    });
+
+    const input = page.getByRole('textbox', { name: /Paste a public direct video URL/i });
+    await input.fill('https://media.tuttotools.test/clips/creator-clip.webm?utm_source=qa');
+    await page.getByRole('button', { name: /Inspect Video Link/i }).click();
+
+    await page.getByRole('button', { name: /Load & Verify Preview/i }).click();
+    await expect(page.getByText(/Verified WebM Video Ready to Save/i)).toBeVisible({ timeout: 15_000 });
+
+    const videoEl = page.locator('video').first();
+    await expect(videoEl).toBeVisible();
+    const playback = await videoEl.evaluate(async (v) => {
+      if (v.readyState < 1) {
+        await new Promise((resolve, reject) => {
+          v.addEventListener('loadedmetadata', resolve, { once: true });
+          v.addEventListener('error', () => reject(new Error('Video preview failed')), { once: true });
+        });
+      }
+      return { width: v.videoWidth, height: v.videoHeight, readyState: v.readyState };
+    });
+    expect(playback.width).toBeGreaterThan(0);
+    expect(playback.height).toBeGreaterThan(0);
+
+    const dlPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download Verified WebM/i }).click();
+    const download = await dlPromise;
+    expect(download.suggestedFilename()).toBe('creator-clip.webm');
+    const savedBytes = await readFile(await download.path());
+    expect(savedBytes.byteLength).toBe(realWebm.byteLength);
+    expect(Array.from(savedBytes.subarray(0, 4))).toEqual([0x1a, 0x45, 0xdf, 0xa3]);
+
+    // Reject HTML disguised as .mp4
+    await page.getByRole('button', { name: /^Reset$/i }).click();
+    await input.fill('https://media.tuttotools.test/fake.mp4');
+    await page.getByRole('button', { name: /Inspect Video Link/i }).click();
+    await page.getByRole('button', { name: /Load & Verify Preview/i }).click();
+    await expect(page.getByRole('alert')).toContainText(/HTML Webpage Rejected/i);
+
+    // Honest YouTube non-download notice
+    await page.getByRole('button', { name: /^Reset$/i }).click();
+    await input.fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await page.getByRole('button', { name: /Inspect Video Link/i }).click();
+    await expect(page.getByText(/YouTube Direct Video Downloading Is Not Supported/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Download Video/i })).toHaveCount(0);
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Social Media Image Saver verifies public PNG, converts locally to JPEG & WebP, rejects remote SVG, and supports local device upload', async ({
+    page,
+  }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/tools/social-media-image-saver');
+    await expect(
+      page.getByRole('heading', { name: 'Social Media Image Saver', level: 1 }),
+    ).toBeVisible();
+
+    const realPng = await createSyntheticPngBuffer(page, 240, 160);
+    expect(Array.from(realPng.subarray(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+
+    await page.route('https://media.tuttotools.test/**', async (route) => {
+      const url = route.request().url();
+      if (url.endsWith('/social-cover.png')) {
+        await route.fulfill({
+          status: 200,
+          headers: {
+            'Content-Type': 'image/png',
+            'Access-Control-Allow-Origin': '*',
+            'Content-Length': String(realPng.byteLength),
+          },
+          body: realPng,
+        });
+        return;
+      }
+      if (url.endsWith('/evil.png')) {
+        await route.fulfill({
+          status: 200,
+          headers: {
+            'Content-Type': 'image/svg+xml',
+            'Access-Control-Allow-Origin': '*',
+          },
+          body: '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(1)</script></svg>',
+        });
+        return;
+      }
+      await route.abort('failed');
+    });
+
+    const input = page.getByRole('textbox', { name: /Public image URL or YouTube thumbnail link/i });
+    await input.fill('https://media.tuttotools.test/photos/social-cover.png');
+    await page.getByRole('button', { name: /Inspect Image Link/i }).click();
+    await page.getByRole('button', { name: /Load & Inspect Image/i }).click();
+
+    await expect(page.getByText(/Verified Image Preview & Export/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('240 × 160').first()).toBeVisible();
+
+    // Convert to JPEG and verify real JPEG magic bytes
+    await page.getByRole('button', { name: 'JPEG (.jpg)' }).click();
+    await expect(page.getByRole('button', { name: /Download JPEG/i })).toBeEnabled({ timeout: 10_000 });
+    const jpgDlPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download JPEG/i }).click();
+    const jpgDl = await jpgDlPromise;
+    expect(jpgDl.suggestedFilename()).toMatch(/\.jpg$/i);
+    const jpgBytes = await readFile(await jpgDl.path());
+    expect(Array.from(jpgBytes.subarray(0, 3))).toEqual([0xff, 0xd8, 0xff]);
+
+    // Convert to WebP and verify real WebP magic bytes
+    await page.getByRole('button', { name: 'WebP (.webp)' }).click();
+    await expect(page.getByRole('button', { name: /Download WEBP/i })).toBeEnabled({ timeout: 10_000 });
+    const webpDlPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download WEBP/i }).click();
+    const webpDl = await webpDlPromise;
+    expect(webpDl.suggestedFilename()).toMatch(/\.webp$/i);
+    const webpBytes = await readFile(await webpDl.path());
+    expect(webpBytes.subarray(0, 4).toString('ascii')).toBe('RIFF');
+    expect(webpBytes.subarray(8, 12).toString('ascii')).toBe('WEBP');
+
+    // Remote malicious SVG disguised as .png is rejected cleanly
+    await page.getByRole('button', { name: /^Reset$/i }).click();
+    await input.fill('https://media.tuttotools.test/evil.png');
+    await page.getByRole('button', { name: /Inspect Image Link/i }).click();
+    await page.getByRole('button', { name: /Load & Inspect Image/i }).click();
+    await expect(page.getByRole('alert')).toContainText(/Remote SVG Blocked for Security/i);
+
+    // Local device upload alternative tab converts and downloads cleanly
+    await page.getByRole('tab', { name: /Upload Local Image/i }).click();
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: 'local-photo.png',
+      mimeType: 'image/png',
+      buffer: realPng,
+    });
+    await expect(page.getByText(/Verified Image Preview & Export/i)).toBeVisible({ timeout: 10_000 });
+    await page.getByRole('button', { name: 'JPEG (.jpg)' }).click();
+    await expect(page.getByRole('button', { name: /Download JPEG/i })).toBeEnabled({ timeout: 10_000 });
+    const localDlPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download JPEG/i }).click();
+    const localDl = await localDlPromise;
+    const localJpg = await readFile(await localDl.path());
+    expect(Array.from(localJpg.subarray(0, 3))).toEqual([0xff, 0xd8, 0xff]);
+
+    expect(pageErrors).toEqual([]);
+  });
+});
+
