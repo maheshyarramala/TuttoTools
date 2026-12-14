@@ -235,13 +235,6 @@ export function SocialMediaCategoryPage() {
                         )}
                       </button>
                     )}
-                    <Link
-                      to={`/tools/media-link-preview?url=${encodeURIComponent(quickAnalysis.cleanUrl ?? quickUrl)}`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
-                    >
-                      Open Full Link Preview
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
                   </div>
                 </div>
               )}

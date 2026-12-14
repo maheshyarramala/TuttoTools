@@ -24,9 +24,6 @@ import {
 } from '../services/media/videoEngineService';
 import VideoCompressorTool from '../tools/media/VideoCompressorTool';
 import VideoFormatConverterTool from '../tools/social/VideoFormatConverterTool';
-import VideoFrameExtractorTool from '../tools/social/VideoFrameExtractorTool';
-import VideoMetadataInspectorTool from '../tools/social/VideoMetadataInspectorTool';
-import VideoThumbnailExtractorTool from '../tools/social/VideoThumbnailExtractorTool';
 import VideoToAudioConverterTool from '../tools/social/VideoToAudioConverterTool';
 
 function renderTool(ui: React.ReactElement) {
@@ -362,74 +359,6 @@ describe('Batch B — Social Media Video & Media Utilities', () => {
       expect(screen.getByText(/never merely renamed/i)).toBeInTheDocument();
     });
 
-    it('renders Video Thumbnail Extractor and Video Frame Extractor with clear limits and touch-friendly uploaders', () => {
-      const thumbTool = getToolBySlug('video-thumbnail-extractor')!;
-      const { unmount } = renderTool(<VideoThumbnailExtractorTool tool={thumbTool} />);
-      expect(screen.getByText(/Drop a local video to extract cover thumbnails/i)).toBeInTheDocument();
-      unmount();
 
-      const frameTool = getToolBySlug('video-frame-extractor')!;
-      renderTool(<VideoFrameExtractorTool tool={frameTool} />);
-      expect(screen.getByText(/Memory safety cap: 30 frames per gallery/i)).toBeInTheDocument();
-    });
-
-    it('extracts video metadata locally in Video Metadata Inspector with zero fetch calls and enables Copy Report', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch');
-      const createSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:inspect-video');
-      const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-      const origCreateElement = document.createElement.bind(document);
-
-      const mockVideo = origCreateElement('video');
-      Object.defineProperty(mockVideo, 'videoWidth', { value: 1920, configurable: true });
-      Object.defineProperty(mockVideo, 'videoHeight', { value: 1080, configurable: true });
-      Object.defineProperty(mockVideo, 'duration', { value: 12.5, configurable: true });
-      Object.defineProperty(mockVideo, 'src', {
-        set: () => {
-          queueMicrotask(() => mockVideo.onloadedmetadata?.(new Event('loadedmetadata')));
-        },
-        get: () => 'blob:inspect-video',
-      });
-
-      const createElSpy = vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => {
-        if (tag === 'video') return mockVideo;
-        return origCreateElement(tag);
-      }) as typeof document.createElement);
-
-      try {
-        const user = userEvent.setup();
-        const writeText = vi.fn().mockResolvedValue(undefined);
-        Object.defineProperty(navigator, 'clipboard', {
-          value: { writeText },
-          configurable: true,
-        });
-        const tool = getToolBySlug('video-metadata-inspector')!;
-        renderTool(<VideoMetadataInspectorTool tool={tool} />);
-
-        const input = screen.getByLabelText(/Choose a file to process/i);
-        const mp4 = new File([makeMp4HeaderBytes()], 'creator-clip.mp4', { type: 'video/mp4' });
-        await user.upload(input, mp4);
-
-        await waitFor(() => {
-          expect(screen.getByText(/Local Video Metadata Report/i)).toBeInTheDocument();
-        });
-
-        expect(screen.getByText(/1920 × 1080/)).toBeInTheDocument();
-        expect(screen.getByText(/16:9 \(Widescreen\)/)).toBeInTheDocument();
-        expect(screen.getAllByText(/Video Codec/i).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/Audio Codec/i).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/Frame Rate/i).length).toBeGreaterThan(0);
-
-        const copyReportBtn = screen.getByRole('button', { name: /Copy Report/i });
-        await user.click(copyReportBtn);
-        expect(writeText).toHaveBeenCalledWith(expect.stringContaining('creator-clip.mp4'));
-        expect(writeText).toHaveBeenCalledWith(expect.stringContaining('1920 × 1080'));
-        expect(fetchSpy).not.toHaveBeenCalled();
-      } finally {
-        createElSpy.mockRestore();
-        createSpy.mockRestore();
-        revokeSpy.mockRestore();
-        fetchSpy.mockRestore();
-      }
-    });
   });
 });

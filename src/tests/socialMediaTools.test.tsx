@@ -45,17 +45,17 @@ describe('Batch A — Social Media Tools Foundation', () => {
       expect(social.route).toBe('/tools/social');
       expect(social.iconName).toBe('Share2');
       expect(social.description).toBe(
-        'Useful browser-based tools for social media content, video processing, media conversion and creator workflows.',
+        'Browser-based tools for social media image saving and creator media conversion workflows.',
       );
     });
 
-    it('registers 9 unique Social Media tools with honest availability and zero duplicate Video Compressor', () => {
+    it('registers the remaining 3 Social Media tools with honest availability and zero duplicate Video Compressor', () => {
       const socialTools = getToolsByCategory('social');
-      expect(socialTools).toHaveLength(9);
+      expect(socialTools).toHaveLength(3);
 
       const available = socialTools.filter((t) => t.status === 'available');
       const comingSoon = socialTools.filter((t) => t.status === 'coming-soon');
-      expect(available).toHaveLength(9);
+      expect(available).toHaveLength(3);
       expect(comingSoon).toHaveLength(0);
       expect(available.every((t) => Boolean(t.component))).toBe(true);
 
@@ -67,17 +67,14 @@ describe('Batch A — Social Media Tools Foundation', () => {
       expect(videoCompressors[0]?.slug).toBe('video-compressor');
       expect(videoCompressors[0]?.category).toBe('media');
 
-      expect(getToolBySlug('video-link-downloader')?.status).toBe('available');
       expect(getToolBySlug('social-media-image-saver')?.status).toBe('available');
-      expect(getToolBySlug('media-link-preview')?.status).toBe('available');
+      for (const slug of ['media-link-preview','video-thumbnail-extractor','video-frame-extractor','video-metadata-inspector','video-aspect-ratio-converter','video-link-downloader']) expect(getToolBySlug(slug)).toBeUndefined();
     });
 
     it('supports global search discovery for Social Media tools', () => {
-      const ratioMatches = searchTools('9:16');
-      expect(ratioMatches.some((t) => t.slug === 'video-aspect-ratio-converter')).toBe(true);
-
-      const linkMatches = searchTools('media link preview');
-      expect(linkMatches[0]?.slug).toBe('media-link-preview');
+      const imageMatches = searchTools('social media image saver');
+      expect(imageMatches[0]?.slug).toBe('social-media-image-saver');
+      expect(searchTools('video link downloader')).toHaveLength(0);
     });
   });
 
@@ -229,7 +226,7 @@ describe('Batch A — Social Media Tools Foundation', () => {
   describe('Social Media Landing Page (/tools/social) & Tool Routes', () => {
     it('renders /tools/social with searchable tools, status filter, platform matrix, featured creator utilities, and favorites/recent integration', async () => {
       const user = userEvent.setup();
-      window.localStorage.setItem(FAVORITE_TOOLS_STORAGE_KEY, JSON.stringify(['media-link-preview']));
+      window.localStorage.setItem(FAVORITE_TOOLS_STORAGE_KEY, JSON.stringify(['social-media-image-saver']));
       window.localStorage.setItem(RECENT_TOOLS_STORAGE_KEY, JSON.stringify(['video-compressor']));
 
       renderRoute('/tools/social');
@@ -242,19 +239,18 @@ describe('Batch A — Social Media Tools Foundation', () => {
       const urlInput = screen.getByRole('textbox', { name: /Quick Social & Media Link Inspector/i });
       await user.type(urlInput, 'https://x.com/creator/status/999888777');
       await user.click(screen.getByRole('button', { name: /Analyze Link/i }));
-      expect(screen.getByRole('link', { name: /Open Full Link Preview/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Copy Clean URL/i })).toBeInTheDocument();
 
       // Status filter shows all 9 live social tools
-      await user.click(screen.getByRole('button', { name: /Available \(9\)/i }));
+      await user.click(screen.getByRole('button', { name: /Available (3)/i }));
       const socialDir = screen.getByRole('heading', { name: 'Social Media Tools Directory' }).closest('section')!;
-      expect(within(socialDir).getByText('Video Link Downloader')).toBeInTheDocument();
       expect(within(socialDir).getByText('Social Media Image Saver')).toBeInTheDocument();
 
       // Search inside Social Media Tools
-      await user.click(screen.getByRole('button', { name: /All \(9\)/i }));
+      await user.click(screen.getByRole('button', { name: /All (3)/i }));
       const searchBox = screen.getByRole('searchbox', { name: /Search Social Media Tools/i });
-      await user.type(searchBox, 'Aspect Ratio');
-      expect(within(socialDir).getByText('Video Aspect Ratio Converter')).toBeInTheDocument();
+      await user.type(searchBox, 'Image Saver');
+      expect(within(socialDir).getByText('Social Media Image Saver')).toBeInTheDocument();
 
       // Featured Creator Utilities includes existing Video Compressor without duplication
       const featuredSection = screen
@@ -277,20 +273,7 @@ describe('Batch A — Social Media Tools Foundation', () => {
       }
     });
 
-    it('renders live Media Link Preview, Video Link Downloader, and Social Media Image Saver routes', async () => {
-      const r1 = renderRoute('/tools/media-link-preview');
-      expect(
-        await screen.findByRole('heading', { name: 'Media Link Preview', level: 1 }),
-      ).toBeInTheDocument();
-      r1.unmount();
-
-      const r2 = renderRoute('/tools/video-link-downloader');
-      expect(
-        await screen.findByRole('heading', { name: 'Video Link Downloader', level: 1 }),
-      ).toBeInTheDocument();
-      expect(screen.queryByText(/Coming Soon/i)).not.toBeInTheDocument();
-      r2.unmount();
-
+    it('renders the retained Social Media Image Saver route', async () => {
       renderRoute('/tools/social-media-image-saver');
       expect(
         await screen.findByRole('heading', { name: 'Social Media Image Saver', level: 1 }),
