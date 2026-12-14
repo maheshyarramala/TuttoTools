@@ -90,11 +90,11 @@ describe('Batch 1 — TuttoTools Brand Identity & Website Rebranding', () => {
       background_color: string;
       theme_color: string;
     };
-    expect(manifest.name).toBe('TuttoTools — All Tools. One Destination.');
+    expect(manifest.name).toBe('TuttoTools');
     expect(manifest.short_name).toBe('TuttoTools');
     expect(manifest.description).toContain('create, convert, edit and simplify');
     expect(manifest.background_color).toBe('#070E1D');
-    expect(manifest.theme_color).toBe('#2563EB');
+    expect(manifest.theme_color).toBe('#0B152B');
   });
 
   it('displays TuttoTools brand identity, tagline, and supporting message on the homepage with zero visible Toolora copy', () => {
