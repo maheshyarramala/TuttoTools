@@ -193,15 +193,15 @@ describe('Stage 27: SEO, Security & Reliability Optimization', () => {
       expect(robots).toContain('Disallow: /search');
     });
 
-    it('uses the CSP-compatible WASM-only ONNX Runtime entry without enabling unsafe-eval', () => {
+    it('pins the IMG.LY-documented ONNX Runtime build and keeps strict CSP without unsafe-eval', () => {
       const packageJson = JSON.parse(
         readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'),
       ) as { dependencies?: Record<string, string> };
       const viteConfig = readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
       const headers = readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
 
-      expect(packageJson.dependencies?.['onnxruntime-web']).toBe('1.21.0');
-      expect(viteConfig).toContain("replacement: 'onnxruntime-web/wasm'");
+      expect(packageJson.dependencies?.['onnxruntime-web']).toBe('1.21.0-dev.20250206-d981b153d3');
+      expect(viteConfig).not.toContain("replacement: 'onnxruntime-web/wasm'");
       expect(headers).toContain("'wasm-unsafe-eval'");
       expect(headers).not.toContain("'unsafe-eval'");
     });

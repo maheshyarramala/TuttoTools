@@ -33,12 +33,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: [
-        { find: '@', replacement: projectRoot },
-        // Use ONNX Runtime's WASM-only entry. The full bundle includes Emscripten
-        // WebGPU/WebGL glue that calls new Function(), which violates our strict CSP.
-        // CPU inference is already selected by imageBackgroundRemoval.ts.
-        { find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' },
-      ],
+        { find: '@', replacement: projectRoot },      ],
     },
     build: {
       rollupOptions: {
