@@ -18,6 +18,7 @@ import { BUY_ME_A_COFFEE_URL } from '../constants/links';
 import { useFavoriteTools } from '../hooks/useFavoriteTools';
 import { useRecentTools } from '../hooks/useRecentTools';
 import { getToolBySlug, getToolsByCategory } from '../registry/toolRegistry';
+import { getShortcutModifierLabel } from '../utils/platform';
 
 interface DesktopSidebarProps {
   collapsed: boolean;
@@ -57,7 +58,7 @@ export function DesktopSidebar({
   return (
     <aside
       aria-label="Desktop workspace sidebar"
-      className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200/90 bg-slate-50/90 transition-[width] duration-200 lg:flex dark:border-slate-800/90 dark:bg-[#070E1D] ${
+      className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200/95 bg-[#EBF0F8]/90 transition-[width] duration-200 lg:flex dark:border-slate-800/90 dark:bg-[#070E1D] ${
         collapsed ? 'w-[72px]' : 'w-64'
       }`}
     >
@@ -113,7 +114,7 @@ export function DesktopSidebar({
           onClick={onOpenSearch}
           aria-label="Search everything (Ctrl+K)"
           title="Search everything (Ctrl+K)"
-          className={`flex w-full items-center rounded-lg border border-slate-200 bg-white text-sm text-slate-600 transition-colors hover:border-blue-300 hover:bg-blue-50/40 hover:text-slate-950 dark:border-slate-800 dark:bg-[#0D172E] dark:text-slate-300 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-white ${
+          className={`flex w-full items-center rounded-lg border border-slate-200 bg-white text-sm text-slate-600 transition-colors hover:border-blue-300 hover:bg-blue-50/40 hover:text-slate-950 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-300 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-white ${
             collapsed ? 'h-10 justify-center px-0' : 'min-h-11 justify-between gap-2 px-3 py-2'
           }`}
         >
@@ -128,7 +129,7 @@ export function DesktopSidebar({
           {!collapsed && (
             <span className="flex shrink-0 items-center gap-1">
               <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-[#070E1D] dark:text-slate-400">
-                Ctrl
+                {getShortcutModifierLabel()}
               </kbd>
               <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-[#070E1D] dark:text-slate-400">
                 K
@@ -141,7 +142,7 @@ export function DesktopSidebar({
       {/* Scrollable Navigation + Categories */}
       <nav
         aria-label="Desktop workspace navigation"
-        className="flex-1 overflow-y-auto overscroll-contain px-3 py-1"
+        className="tuttotools-sidebar-scroll flex-1 overflow-y-auto overscroll-contain px-3 py-1"
       >
         <div className="space-y-1">
           <Link to="/" className={navItemClass(isHomeActive)} title={collapsed ? 'Home' : undefined}>

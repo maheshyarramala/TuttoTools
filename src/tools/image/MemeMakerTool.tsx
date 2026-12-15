@@ -23,6 +23,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
 import type { SupportedExportMime } from '../../services/image/imageValidation';
 import { downloadBlob, formatFileSize, sanitizeFilename } from '../../services/fileService';
@@ -137,8 +138,7 @@ function getEffectiveVideoDuration(doc: MemeDocumentState): number {
   return Math.max(1, Math.min(MAX_MEME_VIDEO_DURATION_SEC, raw));
 }
 
-const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
-  void _tool;
+const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
 
   const [history, setHistory] = useState<HistoryState>(() => ({
     past: [],
@@ -2064,7 +2064,10 @@ const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
   const videoExtLabel = bestVideoFormat ? bestVideoFormat.extension.replace('.', '').toUpperCase() : 'WEBM';
 
   return (
-    <div className="toolora-meme-maker space-y-4">
+    <ToolWorkspace
+      tool={tool}
+      workspaceOverride={
+        <div className="toolora-meme-maker space-y-4">
       {recoverySnapshot && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm dark:border-blue-900 dark:bg-blue-950/40">
           <div>
@@ -2788,7 +2791,9 @@ const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
           </div>
         </aside>
       </div>
-    </div>
+        </div>
+      }
+    />
   );
 };
 

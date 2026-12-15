@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { ToastProvider } from '../hooks/useToast';
 import MemeMakerTool from '../tools/image/MemeMakerTool';
 import { MemePhotosPanel } from '../components/image/memeMaker/MemePhotosPanel';
 import { createEmptySlot, MEME_TEMPLATES } from '../services/image/memeTemplates';
@@ -197,7 +199,13 @@ describe('MemeMakerTool UI', () => {
     if (!tool) return;
 
     await act(async () => {
-      render(<MemeMakerTool tool={tool} />);
+      render(
+        <MemoryRouter>
+          <ToastProvider>
+            <MemeMakerTool tool={tool} />
+          </ToastProvider>
+        </MemoryRouter>,
+      );
     });
 
     expect(screen.getByRole('toolbar', { name: 'Drawing tools' })).toBeInTheDocument();
@@ -220,7 +228,13 @@ describe('MemeMakerTool UI', () => {
     if (!tool) return;
 
     await act(async () => {
-      render(<MemeMakerTool tool={tool} />);
+      render(
+        <MemoryRouter>
+          <ToastProvider>
+            <MemeMakerTool tool={tool} />
+          </ToastProvider>
+        </MemoryRouter>,
+      );
     });
 
     const blur = screen.getByRole('button', { name: 'Blur' });
@@ -243,7 +257,13 @@ describe('MemeMakerTool UI', () => {
     if (!tool) return;
 
     await act(async () => {
-      render(<MemeMakerTool tool={tool} />);
+      render(
+        <MemoryRouter>
+          <ToastProvider>
+            <MemeMakerTool tool={tool} />
+          </ToastProvider>
+        </MemoryRouter>,
+      );
     });
 
     expect(screen.getByLabelText('Meme Maker live canvas preview')).toBeInTheDocument();
@@ -273,7 +293,13 @@ describe('MemeMakerTool UI', () => {
     if (!tool) return;
 
     await act(async () => {
-      render(<MemeMakerTool tool={tool} />);
+      render(
+        <MemoryRouter>
+          <ToastProvider>
+            <MemeMakerTool tool={tool} />
+          </ToastProvider>
+        </MemoryRouter>,
+      );
     });
 
     // Open Text tab and edit caption with a quick Telugu phrase
@@ -306,7 +332,13 @@ describe('MemeMakerTool UI', () => {
     if (!tool) return;
 
     await act(async () => {
-      render(<MemeMakerTool tool={tool} />);
+      render(
+        <MemoryRouter>
+          <ToastProvider>
+            <MemeMakerTool tool={tool} />
+          </ToastProvider>
+        </MemoryRouter>,
+      );
     });
 
     // Verify Copy Image and Safe Zone controls
@@ -344,7 +376,13 @@ describe('MemeMakerTool UI', () => {
     if (!tool) return;
 
     await act(async () => {
-      render(<MemeMakerTool tool={tool} />);
+      render(
+        <MemoryRouter>
+          <ToastProvider>
+            <MemeMakerTool tool={tool} />
+          </ToastProvider>
+        </MemoryRouter>,
+      );
     });
 
     // Switch to Video Mode

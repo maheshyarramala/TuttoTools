@@ -11,6 +11,7 @@ import {
   Table2,
   Upload,
 } from 'lucide-react';
+import { ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
 import { downloadBlob, sanitizeFilename } from '../../services/fileService';
 import {
@@ -24,8 +25,7 @@ import {
   type UnifiedTabularData,
 } from '../../services/documents/excelConvertService';
 
-const ExcelCsvToJsonHtmlTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
-  void _tool;
+const ExcelCsvToJsonHtmlTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
 
   const [data, setData] = useState<UnifiedTabularData>(() =>
     unifiedFromCsvText(SAMPLE_SPREADSHEET_CSV, 'sample-products.csv', 'pasted'),
@@ -174,7 +174,10 @@ const ExcelCsvToJsonHtmlTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) =
   };
 
   return (
-    <div className="space-y-5">
+    <ToolWorkspace
+      tool={tool}
+      workspaceOverride={
+        <div className="space-y-5">
       {/* Top Bar: Upload + Mode Switcher + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-2">
@@ -605,7 +608,9 @@ const ExcelCsvToJsonHtmlTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) =
           </div>
         </div>
       </div>
-    </div>
+        </div>
+      }
+    />
   );
 };
 

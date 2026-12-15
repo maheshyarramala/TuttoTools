@@ -76,7 +76,7 @@ describe('Batch 2 — High-Demand Everyday Upgrades', () => {
       const tool = getToolBySlug('pdf-compressor')!;
       renderWithProviders(<PdfCompressorTool tool={tool} />);
 
-      expect(screen.getByText(/Balanced Image Compression \(125 DPI\)/i)).toBeTruthy();
+      expect(screen.getByText(/Balanced Scan Compression \(125 DPI\)/i)).toBeTruthy();
       expect(screen.getByText(/Maximum Compression \(88 DPI\)/i)).toBeTruthy();
       expect(screen.getByText(/Target File Size \(KB\)/i)).toBeTruthy();
     });

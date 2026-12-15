@@ -9,9 +9,11 @@ import {
   GripVertical,
   RotateCcw,
   RotateCw,
+  Scissors,
   Trash2,
 } from 'lucide-react';
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -19,11 +21,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  destroyPdfJsDocument,
-  loadPdfJsDocument,
-  renderPdfPageToDataUrl,
-  yieldToMainThread,
-} from '../../services/pdf/pdfJsService';
+  acquireCachedPdfDocument,
+  releaseCachedPdfDocument,
+} from '../../services/pdf/pdfJsCache';
+import { renderPdfPageToDataUrl, yieldToMainThread } from '../../services/pdf/pdfJsService';
 
 export interface PdfThumbnailItem {
   id: string;
@@ -47,6 +48,11 @@ export interface PdfThumbnailGridProps {
   compact?: boolean;
   activeItemId?: string;
   activePageNumber?: number;
+  /** Optional visual split-cut markers between pages (1-based page numbers after which a cut occurs). */
+  showCutButtons?: boolean;
+  cutAfterPages?: number[];
+  onToggleCutAfterPage?: (pageNumber: number) => void;
+  /** Optional legacy cap; defaults to rendering all visible pages lazily via IntersectionObserver. */
   maxThumbnailsToRender?: number;
   onToggleSelect?: (itemId: string) => void;
   onRotateItem?: (itemId: string, deltaDegrees: number) => void;
@@ -69,7 +75,10 @@ export function PdfThumbnailGrid({
   compact = false,
   activeItemId,
   activePageNumber,
-  maxThumbnailsToRender = 60,
+  showCutButtons = false,
+  cutAfterPages,
+  onToggleCutAfterPage,
+  maxThumbnailsToRender = 500,
   onToggleSelect,
   onRotateItem,
   onReorderItems,
@@ -82,59 +91,156 @@ export function PdfThumbnailGrid({
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const pointerDragRef = useRef<{ pointerId: number; fromIndex: number } | null>(null);
 
+  // Lazy-render queue driven by IntersectionObserver so 500+ page PDFs render smoothly without blocking
+  const activeDocRef = useRef<PDFDocumentProxy | null>(null);
+  const renderedSetRef = useRef<Set<number>>(new Set());
+  const queuedSetRef = useRef<Set<number>>(new Set());
+  const queueRef = useRef<number[]>([]);
+  const pumpingRef = useRef(false);
+  const unmountedRef = useRef(false);
+  const cardNodesRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const observerRef = useRef<IntersectionObserver | null>(null);
+
+  const pumpQueue = useCallback(async () => {
+    if (pumpingRef.current) return;
+    pumpingRef.current = true;
+    try {
+      while (queueRef.current.length > 0 && !unmountedRef.current) {
+        const doc = activeDocRef.current;
+        if (!doc) break;
+        const pageNum = queueRef.current.shift()!;
+        queuedSetRef.current.delete(pageNum);
+        if (renderedSetRef.current.has(pageNum)) continue;
+        if (pageNum < 1 || pageNum > doc.numPages || pageNum > maxThumbnailsToRender) continue;
+
+        renderedSetRef.current.add(pageNum);
+        try {
+          const { dataUrl } = await renderPdfPageToDataUrl(doc, pageNum, {
+            scale: compact ? 0.28 : 0.36,
+            format: 'image/jpeg',
+            quality: 0.72,
+          });
+          if (!unmountedRef.current && activeDocRef.current === doc) {
+            setThumbnails((prev) => ({ ...prev, [pageNum]: dataUrl }));
+          }
+        } catch {
+          // Leave fallback placeholder if page cannot render
+        }
+        await yieldToMainThread();
+      }
+    } finally {
+      pumpingRef.current = false;
+    }
+  }, [compact, maxThumbnailsToRender]);
+
+  const enqueuePage = useCallback(
+    (pageNum: number) => {
+      if (
+        pageNum < 1 ||
+        pageNum > maxThumbnailsToRender ||
+        renderedSetRef.current.has(pageNum) ||
+        queuedSetRef.current.has(pageNum)
+      ) {
+        return;
+      }
+      queuedSetRef.current.add(pageNum);
+      queueRef.current.push(pageNum);
+      if (activeDocRef.current) {
+        void pumpQueue();
+      }
+    },
+    [maxThumbnailsToRender, pumpQueue],
+  );
+
+  // Acquire cached PDF.js doc and eagerly enqueue initial visible pages
   useEffect(() => {
+    const queuedSet = queuedSetRef.current;
+    unmountedRef.current = false;
+    renderedSetRef.current.clear();
+    queuedSet.clear();
+    queueRef.current = [];
+    activeDocRef.current = null;
+
     if (!pdfDoc && !pdfBytes) {
       return;
     }
 
     let cancelled = false;
-    let ownedDoc: PDFDocumentProxy | null = null;
+    const cachedBytesRef = !pdfDoc && pdfBytes ? pdfBytes : null;
+    let acquiredCache = false;
 
-    const renderThumbnails = async () => {
+    const initDoc = async () => {
       setThumbnails({});
       try {
-        let activeDoc = pdfDoc ?? null;
-        if (!activeDoc && pdfBytes) {
-          ownedDoc = await loadPdfJsDocument(pdfBytes, password);
-          activeDoc = ownedDoc;
+        let doc = pdfDoc ?? null;
+        if (!doc && cachedBytesRef) {
+          doc = await acquireCachedPdfDocument(cachedBytesRef, password);
+          acquiredCache = true;
         }
-        if (cancelled || !activeDoc) return;
+        if (cancelled || !doc) return;
+        activeDocRef.current = doc;
 
-        const limit = Math.min(activeDoc.numPages, maxThumbnailsToRender);
-        for (let pageNum = 1; pageNum <= limit; pageNum += 1) {
-          if (cancelled) break;
-          try {
-            const { dataUrl } = await renderPdfPageToDataUrl(activeDoc, pageNum, {
-              scale: compact ? 0.28 : 0.36,
-              format: 'image/jpeg',
-              quality: 0.72,
-            });
-            if (!cancelled) {
-              setThumbnails((prev) => ({ ...prev, [pageNum]: dataUrl }));
-            }
-          } catch {
-            // Gracefully leave placeholder card for pages that cannot render in this environment
-          }
-          await yieldToMainThread();
+        // Immediately queue the first 16 pages so above-the-fold renders with zero delay
+        const initialCount = Math.min(doc.numPages, 16, maxThumbnailsToRender);
+        for (let p = 1; p <= initialCount; p += 1) {
+          enqueuePage(p);
         }
+        void pumpQueue();
       } catch {
         // Fallback placeholders remain visible without crashing
-      } finally {
-        if (ownedDoc) {
-          void destroyPdfJsDocument(ownedDoc);
-        }
       }
     };
 
-    void renderThumbnails();
+    void initDoc();
 
     return () => {
       cancelled = true;
-      if (ownedDoc) {
-        void destroyPdfJsDocument(ownedDoc);
+      unmountedRef.current = true;
+      activeDocRef.current = null;
+      queueRef.current = [];
+      queuedSet.clear();
+      if (acquiredCache && cachedBytesRef) {
+        releaseCachedPdfDocument(cachedBytesRef, password);
       }
     };
-  }, [pdfDoc, pdfBytes, password, maxThumbnailsToRender, compact]);
+  }, [pdfDoc, pdfBytes, password, maxThumbnailsToRender, enqueuePage, pumpQueue]);
+
+  // Attach IntersectionObserver for lazy thumbnail rendering beyond initial fold
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') {
+      // Fallback for jsdom / older environments: queue up to 24 pages
+      for (const item of items.slice(0, 24)) {
+        if ((item.kind ?? 'source') === 'source') enqueuePage(item.sourcePageNumber);
+      }
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const rawPage = Number.parseInt(
+            (entry.target as HTMLElement).dataset.pdfSourcePage ?? '',
+            10,
+          );
+          if (!Number.isNaN(rawPage) && rawPage >= 1) {
+            enqueuePage(rawPage);
+          }
+        }
+      },
+      { rootMargin: '260px 0px' },
+    );
+    observerRef.current = observer;
+
+    for (const node of cardNodesRef.current.values()) {
+      observer.observe(node);
+    }
+
+    return () => {
+      observer.disconnect();
+      observerRef.current = null;
+    };
+  }, [items, enqueuePage]);
 
   // Desktop HTML5 drag-and-drop handlers
   const handleDragStart = (index: number) => {
@@ -163,19 +269,18 @@ export function PdfThumbnailGrid({
     setDragOverIndex(null);
   };
 
-  // Touch & Pointer drag-and-drop on dedicated drag handles (prevents accidental page scroll)
+  // Touch & Pointer drag-and-drop on dedicated drag handles
   const handleHandlePointerDown = (
     event: ReactPointerEvent<HTMLButtonElement>,
     index: number,
   ) => {
     if (!reorderable) return;
-    // Allow mouse users to use either pointer drag on handle or standard card drag
     event.preventDefault();
     event.stopPropagation();
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
-      // Ignore environments without pointer capture (e.g. jsdom)
+      // Ignore in jsdom
     }
     pointerDragRef.current = { pointerId: event.pointerId, fromIndex: index };
     setDragIndex(index);
@@ -204,7 +309,7 @@ export function PdfThumbnailGrid({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
     } catch {
-      // Ignore in non-supporting environments
+      // Ignore
     }
     if (commit && dragOverIndex !== null && active.fromIndex !== dragOverIndex) {
       onReorderItems?.(active.fromIndex, dragOverIndex);
@@ -217,6 +322,8 @@ export function PdfThumbnailGrid({
   if (items.length === 0) {
     return null;
   }
+
+  const cutSet = new Set(cutAfterPages ?? []);
 
   return (
     <div
@@ -236,6 +343,7 @@ export function PdfThumbnailGrid({
           : kind === 'source' && activePageNumber === item.sourcePageNumber;
         const isDragOver = dragOverIndex === index && dragIndex !== index;
         const isDragging = dragIndex === index;
+        const hasCutAfter = showCutButtons && cutSet.has(item.sourcePageNumber);
 
         const pageTitle =
           kind === 'blank'
@@ -247,20 +355,33 @@ export function PdfThumbnailGrid({
         return (
           <div
             key={item.id}
+            ref={(el) => {
+              if (el && kind === 'source') {
+                cardNodesRef.current.set(index, el);
+                observerRef.current?.observe(el);
+              } else {
+                const prev = cardNodesRef.current.get(index);
+                if (prev) observerRef.current?.unobserve(prev);
+                cardNodesRef.current.delete(index);
+              }
+            }}
             data-pdf-thumb-index={index}
+            data-pdf-source-page={kind === 'source' ? item.sourcePageNumber : undefined}
             draggable={reorderable}
             onDragStart={() => handleDragStart(index)}
             onDragOver={(e) => handleDragOver(e, index)}
             onDrop={(e) => handleDrop(e, index)}
             onDragEnd={handleDragEnd}
-            className={`group flex flex-col rounded-xl border bg-white p-2 transition-all dark:bg-slate-900/80 ${
+            className={`group relative flex flex-col rounded-xl border bg-white p-2 transition-all dark:bg-slate-900/80 ${
               isDragging
                 ? 'scale-[0.98] border-indigo-500 opacity-75 shadow-md'
                 : isDragOver
                   ? 'border-indigo-500 ring-2 ring-indigo-500/40'
                   : isSelected || isActive
                     ? 'border-indigo-600 ring-1 ring-indigo-600/30 dark:border-indigo-400'
-                    : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
+                    : hasCutAfter
+                      ? 'border-r-4 border-slate-200 border-r-rose-500 dark:border-slate-800 dark:border-r-rose-500'
+                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
             }`}
           >
             {/* Card Header */}
@@ -356,6 +477,24 @@ export function PdfThumbnailGrid({
               )}
             </button>
 
+            {/* Optional Visual Scissors Cut Button (used in PDF Splitter) */}
+            {showCutButtons && index < items.length - 1 && (
+              <button
+                type="button"
+                onClick={() => onToggleCutAfterPage?.(item.sourcePageNumber)}
+                aria-pressed={hasCutAfter}
+                aria-label={`${hasCutAfter ? 'Remove' : 'Add'} split cut after page ${item.sourcePageNumber}`}
+                className={`mt-1.5 inline-flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                  hasCutAfter
+                    ? 'border-rose-500 bg-rose-600 text-white'
+                    : 'border-dashed border-slate-300 bg-slate-50 text-slate-600 hover:border-rose-400 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400'
+                }`}
+              >
+                <Scissors className="h-3 w-3" aria-hidden="true" />
+                {hasCutAfter ? 'Split Here' : 'Cut After'}
+              </button>
+            )}
+
             {/* Separate Selection Toggle when BOTH clickable preview and multi-select are enabled */}
             {selectable && onPageClick && (
               <button
@@ -374,7 +513,7 @@ export function PdfThumbnailGrid({
               </button>
             )}
 
-            {/* Optional Action Controls (touch-friendly target sizes) */}
+            {/* Optional Action Controls */}
             {(rotatable || reorderable || duplicatable || deletable) && (
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-1.5 dark:border-slate-800">
                 <div className="flex flex-wrap items-center gap-0.5">

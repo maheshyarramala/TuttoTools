@@ -9,7 +9,7 @@ export function ToastContainer() {
   return (
     <div
       aria-label="Notifications"
-      className="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex flex-col items-end gap-2.5 sm:inset-x-auto sm:right-4 sm:w-full sm:max-w-sm md:bottom-4"
+      className="tuttotools-toast-region pointer-events-none fixed inset-x-3 z-50 flex flex-col items-end gap-2.5 sm:inset-x-auto sm:right-4 sm:w-full sm:max-w-sm"
     >
       {toasts.map((toast) => {
         const Icon =
@@ -23,7 +23,7 @@ export function ToastContainer() {
             ? 'text-emerald-600 dark:text-emerald-400'
             : toast.variant === 'error'
               ? 'text-rose-600 dark:text-rose-400'
-              : 'text-indigo-600 dark:text-indigo-400';
+              : 'text-blue-600 dark:text-sky-400';
         const isError = toast.variant === 'error';
 
         return (
@@ -31,7 +31,7 @@ export function ToastContainer() {
             key={toast.id}
             role={isError ? 'alert' : 'status'}
             aria-live={isError ? 'assertive' : 'polite'}
-            className="pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg sm:p-4 dark:border-slate-700 dark:bg-slate-900"
+            className="pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-slate-200/95 bg-white p-3.5 shadow-lg sm:p-4 dark:border-slate-800 dark:bg-[#0C162B]"
           >
             <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${iconColor}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">

@@ -94,12 +94,18 @@ export async function getPdfPageSize(
   }
 }
 
+export interface RenderPdfCanvasOptions {
+  transparentBackground?: boolean;
+  signal?: AbortSignal;
+}
+
 export async function renderPdfPageToCanvas(
   doc: PDFDocumentProxy,
   pageNumber: number,
   canvas: HTMLCanvasElement,
   scale = 1,
   rotationOffset = 0,
+  options: RenderPdfCanvasOptions = {},
 ): Promise<{ width: number; height: number }> {
   const page = await doc.getPage(pageNumber);
   try {
@@ -122,14 +128,49 @@ export async function renderPdfPageToCanvas(
     canvas.width = width;
     canvas.height = height;
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (options.transparentBackground) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 
-    await page.render({
+    const renderTask = page.render({
       canvasContext: ctx,
       viewport,
       canvas,
-    }).promise;
+      background: options.transparentBackground ? 'rgba(0,0,0,0)' : '#ffffff',
+    });
+
+    const onAbort = () => {
+      try {
+        renderTask.cancel();
+      } catch {
+        // Ignore already-completed render tasks
+      }
+    };
+
+    if (options.signal) {
+      if (options.signal.aborted) {
+        onAbort();
+        throw new DOMException('Render was cancelled.', 'AbortError');
+      }
+      options.signal.addEventListener('abort', onAbort, { once: true });
+    }
+
+    try {
+      await renderTask.promise;
+    } catch (error) {
+      if (
+        options.signal?.aborted ||
+        (error instanceof Error && error.name === 'RenderingCancelledException')
+      ) {
+        throw new DOMException('Render was cancelled.', 'AbortError');
+      }
+      throw error;
+    } finally {
+      options.signal?.removeEventListener('abort', onAbort);
+    }
 
     return { width: canvas.width, height: canvas.height };
   } finally {
@@ -140,7 +181,7 @@ export async function renderPdfPageToCanvas(
 export async function renderPdfPageToDataUrl(
   doc: PDFDocumentProxy,
   pageNumber: number,
-  options: { scale?: number; format?: 'image/png' | 'image/jpeg'; quality?: number; rotationOffset?: number } = {},
+  options: { scale?: number; format?: 'image/png' | 'image/jpeg' | 'image/webp'; quality?: number; rotationOffset?: number } = {},
 ): Promise<{ dataUrl: string; width: number; height: number }> {
   const { scale = 0.5, format = 'image/jpeg', quality = 0.82, rotationOffset = 0 } = options;
   const canvas = document.createElement('canvas');
@@ -157,12 +198,43 @@ export async function renderPdfPageToDataUrl(
 export async function renderPdfPageToBlob(
   doc: PDFDocumentProxy,
   pageNumber: number,
-  options: { scale?: number; format?: 'image/png' | 'image/jpeg'; quality?: number } = {},
+  options: {
+    scale?: number;
+    format?: 'image/png' | 'image/jpeg' | 'image/webp';
+    quality?: number;
+    transparentBackground?: boolean;
+    grayscale?: boolean;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<{ blob: Blob; width: number; height: number }> {
-  const { scale = 1.5, format = 'image/png', quality = 0.9 } = options;
+  const {
+    scale = 1.5,
+    format = 'image/png',
+    quality = 0.9,
+    transparentBackground = false,
+    grayscale = false,
+    signal,
+  } = options;
   const canvas = document.createElement('canvas');
   try {
-    const dims = await renderPdfPageToCanvas(doc, pageNumber, canvas, scale);
+    const dims = await renderPdfPageToCanvas(doc, pageNumber, canvas, scale, 0, {
+      transparentBackground: transparentBackground && format !== 'image/jpeg',
+      signal,
+    });
+    if (grayscale) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const lum = Math.round(data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+          data[i] = lum;
+          data[i + 1] = lum;
+          data[i + 2] = lum;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+    }
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (result) => {

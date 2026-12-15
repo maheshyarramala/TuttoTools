@@ -22,8 +22,16 @@ export function ToolCard({
   const { isFavorite, toggleFavorite } = useFavoriteTools();
   const saved = isFavorite(tool.id);
 
+  const capabilityCue = !isAvailable
+    ? getStatusLabel(tool.status)
+    : tool.name.toLowerCase().includes('studio')
+      ? 'Studio'
+      : tool.engine?.inputMode === 'multiple-files'
+        ? 'Batch · Local'
+        : 'Browser-local';
+
   return (
-    <div className="group relative flex min-h-full flex-col rounded-xl border border-slate-200 bg-white transition-all duration-150 hover:border-blue-300 hover:bg-slate-50/70 focus-within:border-blue-600 dark:border-slate-800 dark:bg-[#0D172E]/80 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]">
+    <div className="group relative flex min-h-full flex-col rounded-xl border border-slate-200/95 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-12px_rgba(15,23,42,0.12)] transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_8px_24px_-12px_rgba(37,99,235,0.24)] focus-within:border-blue-600 dark:border-slate-800 dark:bg-[#0C162B] dark:shadow-none dark:hover:translate-y-0 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]">
       <Link
         to={`/tools/${tool.slug}`}
         className="flex min-h-full flex-1 flex-col justify-between rounded-xl p-4 sm:p-5 focus-visible:outline-offset-[-2px]"
@@ -62,11 +70,11 @@ export function ToolCard({
             <span
               className={
                 isAvailable
-                  ? 'font-medium text-emerald-700 dark:text-emerald-400'
+                  ? 'font-medium text-slate-600 dark:text-slate-300'
                   : 'font-medium text-amber-700 dark:text-amber-400'
               }
             >
-              {getStatusLabel(tool.status)}
+              {capabilityCue}
             </span>
             {!isAvailable && (
               <>

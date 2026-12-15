@@ -1,6 +1,6 @@
-import { Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Search, X } from 'lucide-react';
+import { useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CATEGORIES, CATEGORY_MAP } from '../categories/categories';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
@@ -17,7 +17,23 @@ interface CategoryPageProps {
 export function CategoryPage({ categoryId }: CategoryPageProps) {
   const category = CATEGORY_MAP[categoryId];
   const allCategoryTools = getToolsByCategory(categoryId);
-  const [query, setQuery] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get('q') ?? '';
+
+  const setQuery = (nextValue: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (!nextValue) {
+          next.delete('q');
+        } else {
+          next.set('q', nextValue);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const filteredTools = useMemo(() => {
     if (!query.trim()) return allCategoryTools;
@@ -87,8 +103,18 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={`Search in ${category.shortName}...`}
             aria-label={`Search ${category.name}`}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100 dark:placeholder:text-slate-500"
+            className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:placeholder:text-slate-500"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label={`Clear ${category.shortName} search`}
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -100,7 +126,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
           ))}
         </div>
       ) : (
-        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center dark:border-slate-800 dark:bg-slate-900/40">
+        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center dark:border-slate-800 dark:bg-[#0C162B]/60">
           <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             No {category.shortName} tools match &ldquo;{query.trim()}&rdquo;
           </p>
@@ -124,7 +150,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             <Link
               key={item.id}
               to={item.route}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-slate-800 dark:bg-[#0D172E]/70 dark:text-slate-300 dark:hover:border-blue-500/60 dark:hover:text-blue-400"
+              className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-300 dark:hover:border-blue-500/60 dark:hover:text-blue-400"
             >
               {item.shortName}
             </Link>

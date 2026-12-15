@@ -12,8 +12,8 @@ interface BreadcrumbsProps {
 
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-6">
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
+    <nav aria-label="Breadcrumb" className="mb-4 sm:mb-6">
+      <ol className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
@@ -34,7 +34,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
               ) : (
                 <Link
                   to={item.to}
-                  className="transition-colors hover:text-indigo-700 dark:hover:text-indigo-400"
+                  className="transition-colors hover:text-blue-700 dark:hover:text-blue-400"
                 >
                   {item.label}
                 </Link>

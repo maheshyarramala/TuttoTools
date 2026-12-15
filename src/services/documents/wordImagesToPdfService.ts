@@ -24,11 +24,14 @@ export interface WordImagesToPdfOptions {
   fontSize: number;
   includePageNumbers: boolean;
   documentTitle?: string;
+  imageQuality?: number;
+  imagesPerPage?: 1 | 2 | 4;
   onProgress?: (percent: number, message: string) => void;
 }
 
 export interface WordImagesToPdfResult {
   blob: Blob;
+  bytes: Uint8Array;
   fileName: string;
   pageCount: number;
   sizeBytes: number;
@@ -189,17 +192,30 @@ async function convertAnyImageBytesToEmbeddable(
   pdfDoc: PDFDocument,
   bytes: Uint8Array,
   mimeType: string,
+  imageQuality?: number,
 ): Promise<PDFImage> {
   const lower = mimeType.toLowerCase();
-  if (lower === 'image/png') {
-    return pdfDoc.embedPng(bytes);
-  }
-  if (lower === 'image/jpeg' || lower === 'image/jpg') {
-    return pdfDoc.embedJpg(bytes);
+  const shouldCompress =
+    typeof imageQuality === 'number' &&
+    imageQuality > 0.1 &&
+    imageQuality < 0.99 &&
+    bytes.byteLength > 25_000 &&
+    typeof document !== 'undefined' &&
+    typeof Image !== 'undefined';
+
+  if (!shouldCompress) {
+    if (lower === 'image/png') {
+      return pdfDoc.embedPng(bytes);
+    }
+    if (lower === 'image/jpeg' || lower === 'image/jpg') {
+      return pdfDoc.embedJpg(bytes);
+    }
   }
 
-  // Convert WebP / GIF / BMP to PNG locally via HTML5 Canvas before embedding
+  // Convert WebP / GIF / BMP (or recompress large images when quality < 1) via HTML5 Canvas
   if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    if (lower === 'image/png') return pdfDoc.embedPng(bytes);
+    if (lower === 'image/jpeg' || lower === 'image/jpg') return pdfDoc.embedJpg(bytes);
     throw new Error(`Unsupported image format "${mimeType}" outside a browser environment.`);
   }
 
@@ -217,13 +233,20 @@ async function convertAnyImageBytesToEmbeddable(
     canvas.height = img.naturalHeight || 1;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Could not acquire 2D canvas context for image conversion.');
+    if (shouldCompress) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.drawImage(img, 0, 0);
-    const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const targetMime = shouldCompress ? 'image/jpeg' : 'image/png';
+    const outBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, targetMime, shouldCompress ? imageQuality : undefined),
+    );
     canvas.width = 0;
     canvas.height = 0;
-    if (!pngBlob) throw new Error('Failed to convert image to PNG.');
-    const pngBuf = await readFileAsArrayBuffer(pngBlob);
-    return pdfDoc.embedPng(new Uint8Array(pngBuf));
+    if (!outBlob) throw new Error('Failed to convert image for PDF.');
+    const outBuf = new Uint8Array(await readFileAsArrayBuffer(outBlob));
+    return targetMime === 'image/jpeg' ? pdfDoc.embedJpg(outBuf) : pdfDoc.embedPng(outBuf);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -441,6 +464,8 @@ export async function convertWordAndImagesToPdf(
     }
   };
 
+  const imagesPerPage = options.imagesPerPage ?? 1;
+
   for (let idx = 0; idx < items.length; idx += 1) {
     const item = items[idx];
     options.onProgress?.(
@@ -448,12 +473,78 @@ export async function convertWordAndImagesToPdf(
       `Processing ${item.name} (${idx + 1}/${items.length})…`,
     );
 
-    if (item.kind === 'image') {
+    if (item.kind === 'image' && imagesPerPage > 1 && options.pageSize !== 'fit-image') {
+      // Group up to imagesPerPage consecutive image items onto one grid page
+      const batch: WordOrImageQueueItem[] = [item];
+      while (
+        batch.length < imagesPerPage &&
+        idx + 1 < items.length &&
+        items[idx + 1].kind === 'image'
+      ) {
+        idx += 1;
+        batch.push(items[idx]);
+      }
+
+      const page = pdfDoc.addPage([baseW, baseH]);
+      const cols = imagesPerPage === 4 ? 2 : baseW > baseH ? 2 : 1;
+      const rows = imagesPerPage === 4 ? 2 : baseW > baseH ? 1 : 2;
+      const gap = 14;
+      const availW = Math.max(20, baseW - margin * 2 - gap * (cols - 1));
+      const availH = Math.max(20, baseH - margin * 2 - gap * (rows - 1));
+      const cellW = availW / cols;
+      const cellH = availH / rows;
+
+      for (let bIdx = 0; bIdx < batch.length; bIdx += 1) {
+        const imgItem = batch[bIdx];
+        const buf = await readFileAsArrayBuffer(imgItem.file);
+        const pdfImage = await convertAnyImageBytesToEmbeddable(
+          pdfDoc,
+          new Uint8Array(buf),
+          imgItem.file.type || (imgItem.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'),
+          options.imageQuality,
+        );
+        const col = bIdx % cols;
+        const row = Math.floor(bIdx / cols);
+        const cellX = margin + col * (cellW + gap);
+        const cellTopY = baseH - margin - row * (cellH + gap);
+        const cellBottomY = cellTopY - cellH;
+
+        const isQuarterTurn = imgItem.rotation === 90 || imgItem.rotation === 270;
+        const effectiveW = isQuarterTurn ? pdfImage.height : pdfImage.width;
+        const effectiveH = isQuarterTurn ? pdfImage.width : pdfImage.height;
+        const scale = Math.min(cellW / effectiveW, cellH / effectiveH);
+        const drawW = pdfImage.width * scale;
+        const drawH = pdfImage.height * scale;
+
+        if (imgItem.rotation === 0) {
+          page.drawImage(pdfImage, {
+            x: cellX + (cellW - drawW) / 2,
+            y: cellBottomY + (cellH - drawH) / 2,
+            width: drawW,
+            height: drawH,
+          });
+        } else {
+          const cx = cellX + cellW / 2;
+          const cy = cellBottomY + cellH / 2;
+          const rad = (imgItem.rotation * Math.PI) / 180;
+          const cos = Math.cos(rad);
+          const sin = Math.sin(rad);
+          page.drawImage(pdfImage, {
+            x: cx - (drawW / 2) * cos + (drawH / 2) * sin,
+            y: cy - (drawW / 2) * sin - (drawH / 2) * cos,
+            width: drawW,
+            height: drawH,
+            rotate: degrees(imgItem.rotation),
+          });
+        }
+      }
+    } else if (item.kind === 'image') {
       const buf = await readFileAsArrayBuffer(item.file);
       const pdfImage = await convertAnyImageBytesToEmbeddable(
         pdfDoc,
         new Uint8Array(buf),
         item.file.type || (item.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'),
+        options.imageQuality,
       );
 
       const isQuarterTurn = item.rotation === 90 || item.rotation === 270;
@@ -487,7 +578,6 @@ export async function convertWordAndImagesToPdf(
           height: drawH,
         });
       } else {
-        // Rotate cleanly around the center of the page
         const cx = pageW / 2;
         const cy = pageH / 2;
         const rad = (item.rotation * Math.PI) / 180;
@@ -560,9 +650,11 @@ export async function convertWordAndImagesToPdf(
   const fileName =
     items.length === 1 ? `${firstStem}.pdf` : `${firstStem}-and-${items.length - 1}-more.pdf`;
 
-  const blob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+  const bytesCopy = new Uint8Array(pdfBytes);
+  const blob = new Blob([bytesCopy.buffer as ArrayBuffer], { type: 'application/pdf' });
   return {
     blob,
+    bytes: bytesCopy,
     fileName,
     pageCount: pages.length,
     sizeBytes: blob.size,

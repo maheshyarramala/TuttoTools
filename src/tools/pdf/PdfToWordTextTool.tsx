@@ -6,9 +6,12 @@ import {
   Download,
   FileText,
   Lock,
+  RotateCcw,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
 import {
   downloadBlob,
@@ -28,12 +31,12 @@ import {
 
 const THEME_LIST = Object.values(DOCX_THEMES);
 
-const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
-  void _tool;
+const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
 
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [sourceBytes, setSourceBytes] = useState<Uint8Array | null>(null);
   const [extracted, setExtracted] = useState<ExtractedPdfDocument | null>(null);
+  const [editedTextOverride, setEditedTextOverride] = useState<string | null>(null);
   const [pageRange, setPageRange] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [needsPassword, setNeedsPassword] = useState<boolean>(false);
@@ -46,6 +49,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
 
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
+  const [isRunningOcr, setIsRunningOcr] = useState<boolean>(false);
   const [isExportingDocx, setIsExportingDocx] = useState<boolean>(false);
   const [progress, setProgress] = useState<{ percent: number; message: string } | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
@@ -53,6 +57,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const ocrAbortRef = useRef<AbortController | null>(null);
 
   const runExtraction = useCallback(
     async (
@@ -63,6 +68,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
       setIsExtracting(true);
       setError(null);
       setStatusMessage(null);
+      setEditedTextOverride(null);
       setProgress({ percent: 5, message: 'Reading PDF pages…' });
 
       try {
@@ -128,6 +134,70 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
     });
   };
 
+  const handleRunInlineOcr = async () => {
+    if (!sourceBytes || !extracted || extracted.scannedPages.length === 0) return;
+    const controller = new AbortController();
+    ocrAbortRef.current = controller;
+    setIsRunningOcr(true);
+    setError(null);
+    setProgress({ percent: 8, message: 'Loading local OCR engine for scanned pages…' });
+
+    try {
+      const { recognizePdfTextDetailed } = await import('../../services/pdf/pdfStudioService');
+      const targetPages = extracted.scannedPages.slice(0, 20);
+      const ocrResult = await recognizePdfTextDetailed(sourceBytes, 'eng', {
+        pageNumbers: targetPages,
+        signal: controller.signal,
+        onProgress: (pageIdx, total, message) => {
+          const pct = Math.min(95, Math.round(10 + (pageIdx / Math.max(1, total)) * 85));
+          setProgress({ percent: pct, message });
+        },
+      });
+      if (controller.signal.aborted) return;
+
+      const ocrMap = new Map(ocrResult.pages.map((p) => [p.pageNumber, p.text.trim()]));
+      const updatedPages = extracted.pages.map((page) => {
+        const recognized = ocrMap.get(page.pageNumber);
+        if (!recognized) return page;
+        const paras = recognized
+          .split(/\r?\n\r?\n+/)
+          .map((chunk) => chunk.replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .map((text) => ({ kind: 'paragraph' as const, text }));
+        const plainText = paras.map((p) => p.text).join('\n\n');
+        const wordCount = plainText ? plainText.split(/\s+/).length : 0;
+        return {
+          ...page,
+          paragraphs: paras,
+          plainText,
+          wordCount,
+          likelyScanned: wordCount === 0,
+        };
+      });
+
+      const totalWords = updatedPages.reduce((sum, p) => sum + p.wordCount, 0);
+      const remainingScanned = updatedPages.filter((p) => p.likelyScanned).map((p) => p.pageNumber);
+      setExtracted({
+        ...extracted,
+        pages: updatedPages,
+        totalWords,
+        scannedPages: remainingScanned,
+      });
+      setEditedTextOverride(null);
+      setStatusMessage(
+        `Local OCR recognized ${ocrResult.pages.length} scanned page(s) (${ocrResult.averageConfidence}% avg confidence). Ready to export as Word (.docx) or Text.`,
+      );
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setError(err instanceof Error ? err.message : 'Local OCR failed on scanned pages.');
+      }
+    } finally {
+      if (ocrAbortRef.current === controller) ocrAbortRef.current = null;
+      setIsRunningOcr(false);
+      setProgress(null);
+    }
+  };
+
   const filteredDoc = useMemo<ExtractedPdfDocument | null>(() => {
     if (!extracted) return null;
     if (selectedPageFilter === 'all') return extracted;
@@ -138,26 +208,63 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
     };
   }, [extracted, selectedPageFilter]);
 
-  const previewText = useMemo(() => {
+  const computedPreviewText = useMemo(() => {
     if (!filteredDoc) return '';
     return previewFormat === 'markdown'
       ? formatExtractedPdfAsMarkdown(filteredDoc, includePageHeaders)
       : formatExtractedPdfAsText(filteredDoc, includePageHeaders);
   }, [filteredDoc, previewFormat, includePageHeaders]);
 
+  const activeText = editedTextOverride ?? computedPreviewText;
+
+  const stats = useMemo(() => {
+    const trimmed = activeText.trim();
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+    const chars = activeText.length;
+    const readMin = Math.max(1, Math.ceil(words / 220));
+    return { words, chars, readMin };
+  }, [activeText]);
+
   const handleDownloadWord = async () => {
     if (!extracted) return;
     setIsExportingDocx(true);
     setError(null);
     try {
-      const result = await exportExtractedPdfToDocx(extracted, {
-        includePageHeaders,
+      let docForExport = extracted;
+      if (editedTextOverride !== null && selectedPageFilter === 'all') {
+        const paras = editedTextOverride
+          .split(/\r?\n\r?\n+/)
+          .map((block) => block.trim())
+          .filter(Boolean)
+          .map((text) => ({
+            kind: (text.startsWith('### ') || text.startsWith('## ') ? 'heading' : 'paragraph') as
+              | 'heading'
+              | 'paragraph',
+            text: text.replace(/^#{1,3}\s+/, ''),
+          }));
+        docForExport = {
+          ...extracted,
+          pages: [
+            {
+              pageNumber: 1,
+              paragraphs: paras,
+              plainText: editedTextOverride,
+              wordCount: stats.words,
+              likelyScanned: false,
+            },
+          ],
+        };
+      }
+      const result = await exportExtractedPdfToDocx(docForExport, {
+        includePageHeaders: editedTextOverride !== null ? false : includePageHeaders,
         pageBreakBetweenPages,
         theme: docxTheme,
         documentTitle: extracted.fileName.replace(/\.pdf$/i, ''),
       });
       downloadBlob(result.blob, result.fileName);
-      setStatusMessage(`Downloaded Word document ${result.fileName} (${formatFileSize(result.blob.size)}).`);
+      setStatusMessage(
+        `Downloaded Word document ${result.fileName} (${formatFileSize(result.blob.size)}).`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to generate Word (.docx) file.');
     } finally {
@@ -168,9 +275,11 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
   const handleDownloadTextOrMd = (ext: '.txt' | '.md') => {
     if (!extracted) return;
     const content =
-      ext === '.md'
-        ? formatExtractedPdfAsMarkdown(extracted, includePageHeaders)
-        : formatExtractedPdfAsText(extracted, includePageHeaders);
+      editedTextOverride !== null
+        ? editedTextOverride
+        : ext === '.md'
+          ? formatExtractedPdfAsMarkdown(extracted, includePageHeaders)
+          : formatExtractedPdfAsText(extracted, includePageHeaders);
     const stem = sanitizeFilename(extracted.fileName.replace(/\.pdf$/i, ''), 'converted-pdf');
     const fileName = `${stem}${ext}`;
     const blob = new Blob([content], {
@@ -181,9 +290,9 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
   };
 
   const handleCopyText = async () => {
-    if (!previewText) return;
+    if (!activeText) return;
     try {
-      await navigator.clipboard.writeText(previewText);
+      await navigator.clipboard.writeText(activeText);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -192,9 +301,11 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
   };
 
   const handleClear = () => {
+    ocrAbortRef.current?.abort();
     setSourceFile(null);
     setSourceBytes(null);
     setExtracted(null);
+    setEditedTextOverride(null);
     setPageRange('');
     setPassword('');
     setNeedsPassword(false);
@@ -203,8 +314,10 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
   };
 
   return (
-    <div className="space-y-5">
-      {/* PDF Upload Dropzone */}
+    <ToolWorkspace
+      tool={tool}
+      workspaceOverride={
+        <div className="space-y-5">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -244,13 +357,14 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
               Drop a PDF file here to convert to Word (.docx) or Text (.txt / .md)
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Reconstructs headings and paragraphs locally using PDF.js — your PDF never leaves your device (up to 60 MB).
+              Reconstructs headings and paragraphs locally using PDF.js — with 1-click local OCR
+              fallback for scanned PDFs (up to 60 MB).
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
-              disabled={isExtracting}
+              disabled={isExtracting || isRunningOcr}
               onClick={() => fileInputRef.current?.click()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
@@ -271,7 +385,6 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
         </div>
       </div>
 
-      {/* Password prompt for encrypted PDFs */}
       {needsPassword && sourceFile && (
         <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800/70 dark:bg-amber-950/30">
           <div className="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
@@ -283,6 +396,9 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
             aria-label="PDF password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void handleReExtract();
+            }}
             placeholder="Enter PDF open password"
             className="flex-1 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none dark:border-amber-700 dark:bg-slate-900 dark:text-slate-100"
           />
@@ -335,31 +451,49 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
       {extracted && (
         <>
           {extracted.scannedPages.length > 0 && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                No embedded text layer was found on page(s){' '}
-                <strong>{extracted.scannedPages.slice(0, 12).join(', ')}</strong>
-                {extracted.scannedPages.length > 12 ? '…' : ''}. Those pages may be scanned images — use TuttoTools’s{' '}
-                <strong>Advanced PDF Studio</strong> OCR mode if you need text recognition from scanned pages.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>
+                  No embedded text layer was found on page(s){' '}
+                  <strong>{extracted.scannedPages.slice(0, 12).join(', ')}</strong>
+                  {extracted.scannedPages.length > 12 ? '…' : ''}. Run local OCR right here to
+                  extract text from scanned pages.
+                </p>
+              </div>
+              {isRunningOcr ? (
+                <button
+                  type="button"
+                  onClick={() => ocrAbortRef.current?.abort()}
+                  className="shrink-0 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
+                >
+                  Cancel OCR
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleRunInlineOcr()}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  Run Local OCR ({Math.min(20, extracted.scannedPages.length)}p)
+                </button>
+              )}
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Left Export & Page Range Controls */}
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
               <div className="border-b border-slate-100 pb-2.5 dark:border-slate-800">
                 <h2 className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {extracted.fileName}
                 </h2>
-                <p className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
                   {extracted.extractedPageCount}/{extracted.totalPages} pages ·{' '}
-                  {extracted.totalWords.toLocaleString()} words
+                  {stats.words.toLocaleString()} words · ~{stats.readMin} min read
                 </p>
               </div>
 
-              {/* Optional Page Range Re-extract */}
               <div className="space-y-1.5">
                 <label className="block space-y-1 text-xs">
                   <span className="font-medium text-slate-700 dark:text-slate-300">
@@ -387,7 +521,9 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
               </div>
 
               <label className="block space-y-1 text-xs">
-                <span className="font-medium text-slate-700 dark:text-slate-300">Word Document Theme</span>
+                <span className="font-medium text-slate-700 dark:text-slate-300">
+                  Word Document Theme
+                </span>
                 <select
                   aria-label="Word export theme"
                   value={docxTheme}
@@ -407,7 +543,10 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
                   <input
                     type="checkbox"
                     checked={includePageHeaders}
-                    onChange={(e) => setIncludePageHeaders(e.target.checked)}
+                    onChange={(e) => {
+                      setIncludePageHeaders(e.target.checked);
+                      setEditedTextOverride(null);
+                    }}
                     className="h-4 w-4 rounded accent-blue-600"
                   />
                   <span>Include page headers (Page 1, Page 2…)</span>
@@ -423,7 +562,6 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
                 </label>
               </div>
 
-              {/* Export Action Buttons */}
               <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <button
                   type="button"
@@ -456,16 +594,18 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
               </div>
             </div>
 
-            {/* Right Extracted Preview Panel */}
             <div className="flex flex-col rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800">
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     aria-label="Filter preview by page"
                     value={selectedPageFilter}
-                    onChange={(e) =>
-                      setSelectedPageFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))
-                    }
+                    onChange={(e) => {
+                      setSelectedPageFilter(
+                        e.target.value === 'all' ? 'all' : Number(e.target.value),
+                      );
+                      setEditedTextOverride(null);
+                    }}
                     className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     <option value="all">All Extracted Pages ({extracted.pages.length})</option>
@@ -479,7 +619,10 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
                   <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
                     <button
                       type="button"
-                      onClick={() => setPreviewFormat('text')}
+                      onClick={() => {
+                        setPreviewFormat('text');
+                        setEditedTextOverride(null);
+                      }}
                       className={`rounded px-2 py-0.5 text-[11px] font-medium ${
                         previewFormat === 'text'
                           ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
@@ -490,7 +633,10 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPreviewFormat('markdown')}
+                      onClick={() => {
+                        setPreviewFormat('markdown');
+                        setEditedTextOverride(null);
+                      }}
                       className={`rounded px-2 py-0.5 text-[11px] font-medium ${
                         previewFormat === 'markdown'
                           ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
@@ -502,34 +648,51 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => void handleCopyText()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-1.5">
+                  {editedTextOverride !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setEditedTextOverride(null)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Revert edits
+                    </button>
                   )}
-                  <span>{copied ? 'Copied' : 'Copy Text'}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyText()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copied ? 'Copied' : 'Copy Text'}</span>
+                  </button>
+                </div>
               </div>
 
               <div className="flex-1 p-4">
                 <textarea
-                  readOnly
                   rows={18}
                   aria-label="Extracted PDF text preview"
-                  value={previewText}
+                  value={activeText}
+                  onChange={(e) => setEditedTextOverride(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-900 focus:border-blue-500 focus:bg-white focus:text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:bg-slate-950 dark:focus:text-slate-100"
                 />
+                <p className="mt-1.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                  Tip: You can edit the extracted text directly above before downloading .DOCX, .TXT, or .MD ({stats.chars.toLocaleString()} characters).
+                </p>
               </div>
             </div>
           </div>
         </>
       )}
-    </div>
+        </div>
+      }
+    />
   );
 };
 

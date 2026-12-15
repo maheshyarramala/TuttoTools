@@ -43,7 +43,6 @@ const QUICK_SEARCH_LINKS = [
   { label: 'JSON Formatter', to: '/tools/json-formatter' },
   { label: 'Invoice Generator', to: '/tools/invoice-generator' },
   { label: 'GST Calculator', to: '/tools/gst-calculator' },
-  { label: 'Word Counter', to: '/tools/word-counter' },
 ];
 
 const FEATURED_DESKTOP_STUDIOS = [
@@ -52,42 +51,54 @@ const FEATURED_DESKTOP_STUDIOS = [
     summary: 'Layered editing, filters & export',
     to: '/tools/photo-editor-studio',
     iconName: 'Image',
-    accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+    accentClass:
+      'bg-blue-100/90 text-blue-700 ring-1 ring-blue-200/80 dark:bg-blue-950/70 dark:text-blue-400 dark:ring-blue-800/60',
+    hoverClass: 'hover:bg-blue-50/70 dark:hover:bg-[#111E3A]',
   },
   {
     name: 'Advanced PDF Studio',
     summary: 'Merge, annotate, sign & inspect',
     to: '/tools/advanced-pdf-studio',
     iconName: 'FileText',
-    accentClass: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+    accentClass:
+      'bg-rose-100/90 text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-950/70 dark:text-rose-400 dark:ring-rose-800/60',
+    hoverClass: 'hover:bg-rose-50/70 dark:hover:bg-[#111E3A]',
   },
   {
     name: 'Media Studio',
     summary: 'Trim, convert audio, video & GIFs',
     to: '/tools/media-studio',
     iconName: 'Film',
-    accentClass: 'bg-orange-50 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400',
+    accentClass:
+      'bg-orange-100/90 text-orange-700 ring-1 ring-orange-200/80 dark:bg-orange-950/70 dark:text-orange-400 dark:ring-orange-800/60',
+    hoverClass: 'hover:bg-orange-50/70 dark:hover:bg-[#111E3A]',
   },
   {
     name: 'Advanced Data Studio',
     summary: 'CSV, Excel, JSON & SQLite tools',
     to: '/tools/advanced-data-studio',
     iconName: 'FileSpreadsheet',
-    accentClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+    accentClass:
+      'bg-emerald-100/90 text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-950/70 dark:text-emerald-400 dark:ring-emerald-800/60',
+    hoverClass: 'hover:bg-emerald-50/70 dark:hover:bg-[#111E3A]',
   },
   {
     name: 'Document Studio',
     summary: 'Write, format & export clean docs',
     to: '/tools/document-studio',
     iconName: 'Type',
-    accentClass: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400',
+    accentClass:
+      'bg-violet-100/90 text-violet-700 ring-1 ring-violet-200/80 dark:bg-violet-950/70 dark:text-violet-400 dark:ring-violet-800/60',
+    hoverClass: 'hover:bg-violet-50/70 dark:hover:bg-[#111E3A]',
   },
   {
     name: 'YouTube Thumbnail Maker',
     summary: 'Bold templates, badges & cutouts',
     to: '/tools/youtube-thumbnail-maker',
     iconName: 'Palette',
-    accentClass: 'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-950/60 dark:text-fuchsia-400',
+    accentClass:
+      'bg-fuchsia-100/90 text-fuchsia-700 ring-1 ring-fuchsia-200/80 dark:bg-fuchsia-950/70 dark:text-fuchsia-400 dark:ring-fuchsia-800/60',
+    hoverClass: 'hover:bg-fuchsia-50/70 dark:hover:bg-[#111E3A]',
   },
 ] as const;
 
@@ -194,143 +205,117 @@ export function HomePage() {
         ]}
       />
 
-      {/* Hero Section: Mobile (< lg) preserves exact original design; Desktop (lg+) renders the 2-column dashboard hero using TuttoTools's original blue & deep-navy brand palette */}
-      <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-blue-50/70 via-white to-slate-50/60 dark:border-slate-800/90 dark:from-[#0B1733] dark:via-[#081226] dark:to-[#070E1D]">
+      {/* Hero Section: Layered Studio Slate desktop hero + crisp mobile landing */}
+      <section className="relative overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-[#E6EFFD] via-[#F0F5FC] to-[#F2F5FA] dark:border-slate-800/90 dark:from-[#0C1833] dark:via-[#070E1D] dark:to-[#070E1D]">
+        {/* Architectural dot-matrix backdrop + soft dual atmospheric light wash */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.12),transparent_68%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.16),transparent_65%)]"
+          className="tuttotools-hero-grid pointer-events-none absolute inset-0"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-24 h-80 w-[34rem] rounded-full bg-blue-500/15 blur-3xl dark:bg-sky-500/15"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 right-0 h-72 w-[30rem] rounded-full bg-sky-400/15 blur-3xl dark:bg-indigo-500/12"
         />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-24 lg:px-10 lg:py-12">
-          <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-10">
+        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-10 lg:py-12">
+          <div className="lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
             {/* Hero Primary Column */}
             <div className="mx-auto max-w-3xl text-center lg:col-span-7 lg:mx-0 lg:max-w-none lg:text-left">
-              {/* Mobile-only eyebrow */}
-              <p className="text-sm font-semibold tracking-wide text-blue-700 lg:hidden dark:text-sky-400">
-                Create · Convert · Edit · Simplify
-              </p>
-
-              {/* Desktop-only metadata & privacy line */}
-              <div className="hidden lg:block">
-                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums dark:text-slate-300">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-blue-700 dark:text-sky-400">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    Runs in your browser
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200/80 bg-white/80 px-2.5 py-1 font-medium text-slate-700 dark:border-slate-700/80 dark:bg-[#0D172E] dark:text-slate-200">
-                    {statusCounts.available} free tools · {TOTAL_CATEGORIES_COUNT} categories
-                  </span>
-                </div>
-
-                <p className="mt-3.5 flex items-start gap-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  <span>
-                    Independent &amp; privacy-first by{' '}
-                    <Link
-                      to="/about"
-                      className="font-semibold text-slate-900 underline decoration-blue-300 underline-offset-2 hover:text-blue-700 dark:text-slate-100 dark:decoration-blue-500/60 dark:hover:text-sky-400"
-                    >
-                      {CREATOR_NAME}
-                    </Link>
-                    . Files stay directly on your device — never uploaded to external servers.
-                  </span>
-                </p>
-
-                <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                  <span className="font-display text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-                    Tutto<span className="text-blue-600 dark:text-blue-400">Tools</span>.
-                  </span>
-                  <span className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:border-blue-800/80 dark:bg-blue-950/60 dark:text-sky-300">
-                    Create · Convert · Edit · Simplify
-                  </span>
-                </div>
+              {/* Quiet unboxed eyebrow metadata */}
+              <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-700 tabular-nums lg:justify-start dark:text-slate-400">
+                <span className="font-semibold tracking-wide text-blue-700 dark:text-sky-400">
+                  Create · Convert · Edit · Simplify
+                </span>
+                <span aria-hidden="true" className="hidden text-slate-400 lg:inline dark:text-slate-700">
+                  ·
+                </span>
+                <span className="hidden items-center gap-1 lg:inline-flex">
+                  <ShieldCheck className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" aria-hidden="true" />
+                  {statusCounts.available} free browser-local tools across {TOTAL_CATEGORIES_COUNT} categories
+                </span>
               </div>
 
-              <h1 className="font-display text-balance mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:mt-4 sm:text-5xl lg:mt-2 lg:text-[3.15rem] lg:leading-[1.06] dark:text-white">
-                All Tools. One Destination.
+              <h1 className="font-display text-balance mt-3 text-3xl font-extrabold tracking-tight text-[#0A1628] sm:mt-4 sm:text-5xl lg:mt-3 lg:text-[3.15rem] lg:leading-[1.08] dark:text-white">
+                All Tools.{' '}
+                <span className="bg-gradient-to-r from-blue-700 via-blue-600 to-sky-600 bg-clip-text text-transparent dark:from-sky-400 dark:via-blue-400 dark:to-indigo-300">
+                  One Destination.
+                </span>
               </h1>
 
-              {/* Desktop-only accented sub-headline */}
-              <p className="font-display mt-3 hidden flex-wrap items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-950 lg:flex dark:text-white">
-                <span>Right in your</span>
-                <span className="rounded-md bg-blue-600 px-2.5 py-0.5 text-white dark:bg-blue-500">
-                  browser.
+              <p className="mx-auto mt-3.5 max-w-2xl text-base leading-relaxed text-slate-700 sm:text-[17px] lg:mx-0 lg:max-w-xl lg:text-[15.5px] dark:text-slate-300">
+                Edit photos, merge and sign PDFs, clean spreadsheets, and format code directly in
+                your browser — fast, private, and free with zero uploads or sign-up.
+              </p>
+
+              {/* Primary Search Box — dominant floating focal anchor */}
+              <div className="mx-auto mt-6 max-w-2xl text-left sm:mt-7 lg:mx-0 lg:max-w-xl">
+                <SearchBox size="lg" />
+              </div>
+
+              {/* Single-row Popular Shortcuts */}
+              <div className="mt-4 flex flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-1 text-xs sm:flex-wrap sm:justify-center sm:overflow-visible lg:justify-start lg:pb-0">
+                <span className="shrink-0 whitespace-nowrap font-semibold text-slate-600 dark:text-slate-400">
+                  Popular:
                 </span>
-              </p>
+                {QUICK_SEARCH_LINKS.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="inline-flex h-7 shrink-0 items-center rounded-lg border border-slate-200/90 bg-white/90 px-2.5 font-medium text-slate-700 shadow-2xs transition-all hover:border-blue-300 hover:bg-blue-50/80 hover:text-blue-700 whitespace-nowrap dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-300 dark:shadow-none dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-sky-300"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
 
-              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0 lg:mt-5 lg:max-w-xl lg:text-[15px] lg:text-slate-700 dark:text-slate-300">
-                Everything you need to create, convert, edit and simplify your digital work — all in
-                one place.{' '}
-                <span className="hidden font-semibold text-slate-950 lg:inline dark:text-white">
-                  All processed directly inside your browser, your files never leave this device.
-                </span>
-              </p>
-
-              <p className="mt-2.5 hidden max-w-xl text-sm leading-relaxed text-slate-500 lg:block dark:text-slate-400">
-                {TOTAL_TOOLS_COUNT} free tools to edit photos, compress images, merge and sign
-                PDFs, clean up spreadsheets, format code, and convert files. No sign-up, no
-                install.
-              </p>
-
-              {/* Desktop-only CTA buttons in TuttoTools brand palette */}
+              {/* Desktop Primary & Secondary Actions */}
               <div className="mt-6 hidden flex-wrap items-center gap-3 lg:flex">
-                <a
-                  href={BUY_ME_A_COFFEE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
-                >
-                  <Coffee className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  Buy me a coffee
-                </a>
                 <Link
                   to="/tools"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-300 hover:bg-blue-50/40 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(37,99,235,0.5)] transition-all hover:-translate-y-px hover:bg-blue-700 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:shadow-none dark:hover:bg-blue-500"
                 >
                   <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
                   All {TOTAL_TOOLS_COUNT} tools
                 </Link>
                 <Link
                   to="/contact"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-300 hover:bg-blue-50/40 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300/90 bg-white px-4 text-sm font-semibold text-slate-800 shadow-2xs transition-all hover:border-blue-300 hover:bg-blue-50/50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:shadow-none dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]"
                 >
-                  <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Mail className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-400" aria-hidden="true" />
                   Contact
                 </Link>
+                <a
+                  href={BUY_ME_A_COFFEE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-white/80 hover:text-blue-700 whitespace-nowrap shrink-0 dark:text-slate-300 dark:hover:bg-[#0C162B] dark:hover:text-sky-300"
+                >
+                  <Coffee className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" aria-hidden="true" />
+                  Buy me a coffee
+                </a>
               </div>
 
-              {/* Primary Search Box */}
-              <div className="mx-auto mt-6 max-w-2xl text-left sm:mt-9 lg:mx-0 lg:mt-6 lg:max-w-xl">
-                <SearchBox size="lg" />
-              </div>
-
-              {/* Quick Search Suggestions */}
-              <div className="mt-4 flex flex-nowrap items-center justify-start gap-x-3 overflow-x-auto pb-2 text-xs text-slate-600 sm:flex-wrap sm:justify-center sm:overflow-visible lg:justify-start lg:pb-0 dark:text-slate-400">
-                <span className="shrink-0 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300">
-                  Popular:
-                </span>
-                {QUICK_SEARCH_LINKS.map((item, idx) => (
-                  <span
-                    key={item.to}
-                    className="inline-flex shrink-0 items-center gap-3 whitespace-nowrap"
+              {/* Quiet independent creator trust line (Desktop) */}
+              <p className="mt-4 hidden items-center gap-1.5 text-xs text-slate-500 lg:flex dark:text-slate-400">
+                <Lock className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400" aria-hidden="true" />
+                <span>
+                  Independent &amp; privacy-first by{' '}
+                  <Link
+                    to="/about"
+                    className="font-medium text-slate-800 underline decoration-slate-300 underline-offset-2 hover:text-blue-700 dark:text-slate-200 dark:decoration-slate-600 dark:hover:text-sky-400"
                   >
-                    <Link
-                      to={item.to}
-                      className="inline-flex min-h-9 items-center transition-colors hover:text-blue-700 hover:underline dark:hover:text-blue-400"
-                    >
-                      {item.label}
-                    </Link>
-                    {idx < QUICK_SEARCH_LINKS.length - 1 && (
-                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
-                        ·
-                      </span>
-                    )}
-                  </span>
-                ))}
-              </div>
+                    {CREATOR_NAME}
+                  </Link>
+                  {' · '}Files stay directly on your device.
+                </span>
+              </p>
 
-              {/* Mobile & Tablet Primary CTA (< lg) — completely preserved */}
-              <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:mt-9 sm:flex-row sm:items-center lg:hidden">
+              {/* Mobile & Tablet Primary CTA (< lg) */}
+              <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:mt-8 sm:flex-row sm:items-center lg:hidden">
                 <Link
                   to="/tools"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
@@ -340,14 +325,14 @@ export function HomePage() {
                 </Link>
                 <Link
                   to="/categories"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-300 hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100 dark:hover:border-blue-500/60 dark:hover:bg-slate-800"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-300 hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:hover:border-blue-500/60 dark:hover:bg-slate-800"
                 >
                   Browse {TOTAL_CATEGORIES_COUNT} Categories
                 </Link>
               </div>
 
-              {/* Mobile & Tablet Transparent Platform Summary (< lg) — completely preserved */}
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-6 text-xs text-slate-600 tabular-nums lg:hidden dark:border-slate-800/90 dark:text-slate-400">
+              {/* Mobile & Tablet Transparent Platform Summary (< lg) */}
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-5 text-xs text-slate-600 tabular-nums lg:hidden dark:border-slate-800/90 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck
                     className="h-4 w-4 text-blue-600 dark:text-blue-400"
@@ -366,78 +351,78 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Desktop-only Right Bento Card: Support Banner + Featured Flagship Studios */}
+            {/* Desktop-only Right Bento Card: Featured Flagship Studios + Support Banner */}
             <div className="hidden lg:col-span-5 lg:block">
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-xs dark:border-slate-800 dark:bg-[#0D172E]/95">
-                {/* Top Support Highlight */}
-                <a
-                  href={BUY_ME_A_COFFEE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-blue-50/50 dark:hover:bg-[#111E3A]"
-                >
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white dark:bg-blue-600">
-                      <Coffee className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-slate-950 dark:text-white">
-                        Support TuttoTools
-                      </p>
-                      <p className="truncate text-xs text-slate-600 dark:text-slate-400">
-                        Keep all {TOTAL_TOOLS_COUNT} local tools free &amp; independent
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight
-                    className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-sky-400"
-                    aria-hidden="true"
-                  />
-                </a>
-
-                {/* Section Divider Header */}
-                <div className="flex items-center justify-between border-y border-slate-200 bg-slate-50/80 px-5 py-2.5 text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-[#070E1D]/60 dark:text-slate-400">
+              <div className="overflow-hidden rounded-2xl border border-slate-200/95 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06),0_18px_40px_-18px_rgba(15,23,42,0.16)] dark:border-slate-800 dark:bg-[#0C162B] dark:shadow-none">
+                {/* Section Header */}
+                <div className="flex items-center justify-between border-b border-slate-200/90 bg-[#F4F7FC] px-4 py-3 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-[#0A1326] dark:text-slate-300">
                   <span>Featured studios</span>
                   <Link
                     to="/tools"
-                    className="font-semibold text-blue-700 transition-colors hover:text-blue-900 dark:text-blue-400 dark:hover:text-sky-300"
+                    className="font-semibold text-blue-700 transition-colors hover:text-blue-900 dark:text-sky-400 dark:hover:text-sky-300"
                   >
                     Browse all →
                   </Link>
                 </div>
 
-                {/* 2x3 Hairline Grid of Real TuttoTools Studios */}
-                <div className="grid grid-cols-2 divide-y divide-slate-200 dark:divide-slate-800">
+                {/* 2x3 Hairline Grid of Real TuttoTools Studios (zero title truncation) */}
+                <div className="grid grid-cols-2 divide-y divide-slate-200/90 dark:divide-slate-800">
                   {FEATURED_DESKTOP_STUDIOS.map((studio, index) => (
                     <Link
                       key={studio.to}
                       to={studio.to}
-                      className={`group flex items-start justify-between gap-2.5 p-4 transition-colors hover:bg-blue-50/40 dark:hover:bg-[#111E3A] ${
-                        index % 2 === 1 ? 'border-l border-slate-200 dark:border-slate-800' : ''
+                      className={`group flex items-start gap-2.5 p-3.5 transition-colors ${studio.hoverClass} ${
+                        index % 2 === 1 ? 'border-l border-slate-200/90 dark:border-slate-800' : ''
                       }`}
                     >
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <span
-                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${studio.accentClass}`}
-                        >
-                          <ToolIcon name={studio.iconName} className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-display truncate text-xs font-bold text-slate-900 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-sky-300">
+                      <span
+                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${studio.accentClass}`}
+                      >
+                        <ToolIcon name={studio.iconName} className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-1">
+                          <p className="font-display text-[13px] leading-snug font-bold text-slate-900 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-sky-300">
                             {studio.name}
                           </p>
-                          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-                            {studio.summary}
-                          </p>
+                          <ArrowRight
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 opacity-50 transition-all group-hover:translate-x-0.5 group-hover:text-blue-600 group-hover:opacity-100 dark:text-slate-500 dark:group-hover:text-sky-400"
+                            aria-hidden="true"
+                          />
                         </div>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+                          {studio.summary}
+                        </p>
                       </div>
-                      <ArrowRight
-                        className="mt-1 h-3.5 w-3.5 shrink-0 text-slate-400 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600 group-hover:opacity-100 dark:text-slate-500 dark:group-hover:text-sky-400"
-                        aria-hidden="true"
-                      />
                     </Link>
                   ))}
                 </div>
+
+                {/* Quiet Support Footer inside Bento Card */}
+                <a
+                  href={BUY_ME_A_COFFEE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-3 border-t border-slate-200/90 bg-gradient-to-r from-[#F4F7FC] to-[#EEF4FF] px-4 py-3 transition-colors hover:from-blue-50 hover:to-sky-50 dark:border-slate-800 dark:from-[#0A1326] dark:to-[#0C1833] dark:hover:from-[#111E3A] dark:hover:to-[#111E3A]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs dark:bg-blue-950/80 dark:text-sky-400 dark:shadow-none">
+                      <Coffee className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-display text-xs font-bold text-slate-900 dark:text-white">
+                        Support TuttoTools
+                      </p>
+                      <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
+                        Keep all {TOTAL_TOOLS_COUNT} local tools free &amp; independent
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className="h-3.5 w-3.5 shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5 dark:text-sky-400"
+                    aria-hidden="true"
+                  />
+                </a>
               </div>
             </div>
           </div>
@@ -521,9 +506,9 @@ export function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-[#0D172E]/50">
+          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200/95 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center dark:border-slate-800 dark:bg-[#0C162B] dark:shadow-none">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100 dark:bg-slate-800 dark:text-slate-400 dark:ring-0">
                 <Clock className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
@@ -549,14 +534,14 @@ export function HomePage() {
       {/* Popular Tools Section */}
       <section
         aria-labelledby="popular-tools-heading"
-        className="border-t border-slate-200 bg-slate-50/50 dark:border-slate-800/80 dark:bg-[#050A16]/70"
+        className="border-t border-slate-200/90 bg-[#E9EFF8]/70 dark:border-slate-800/80 dark:bg-[#0A1326]/70"
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2
                 id="popular-tools-heading"
-                className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
+                className="font-display text-2xl font-bold tracking-tight text-[#0A1628] sm:text-3xl dark:text-white"
               >
                 Popular Everyday Tools
               </h2>
@@ -585,14 +570,14 @@ export function HomePage() {
       {/* Categories Grid Section */}
       <section
         aria-labelledby="categories-heading"
-        className="border-t border-slate-200 dark:border-slate-800"
+        className="border-t border-slate-200/90 dark:border-slate-800"
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2
                 id="categories-heading"
-                className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
+                className="font-display text-2xl font-bold tracking-tight text-[#0A1628] sm:text-3xl dark:text-white"
               >
                 Explore All {TOTAL_CATEGORIES_COUNT} Categories
               </h2>
@@ -619,7 +604,7 @@ export function HomePage() {
                 <Link
                   key={category.id}
                   to={category.route}
-                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-all duration-150 hover:border-blue-300 hover:bg-slate-50/70 dark:border-slate-800 dark:bg-[#0D172E]/80 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]"
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200/95 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-12px_rgba(15,23,42,0.12)] transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_6px_22px_-10px_rgba(37,99,235,0.22)] dark:border-slate-800 dark:bg-[#0C162B] dark:shadow-none dark:hover:translate-y-0 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]"
                 >
                   <div>
                     <div
@@ -638,7 +623,7 @@ export function HomePage() {
                     <span>
                       {comingSoonCount > 0
                         ? `${liveCount} live · ${comingSoonCount} coming soon`
-                        : `${count} tools · All live`}
+                        : `${count} local tools`}
                     </span>
                     <ArrowRight
                       className="h-3.5 w-3.5 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
@@ -655,13 +640,13 @@ export function HomePage() {
       {/* Why TuttoTools Section */}
       <section
         aria-labelledby="why-tuttotools-heading"
-        className="border-t border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-[#050A16]/70"
+        className="border-t border-slate-200/90 bg-[#E9EFF8]/70 dark:border-slate-800 dark:bg-[#0A1326]/70"
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10">
           <div className="max-w-2xl">
             <h2
               id="why-tuttotools-heading"
-              className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
+              className="font-display text-2xl font-bold tracking-tight text-[#0A1628] sm:text-3xl dark:text-white"
             >
               Why TuttoTools
             </h2>
@@ -675,7 +660,7 @@ export function HomePage() {
             {WHY_TUTTOTOOLS_ITEMS.map((item) => (
               <div
                 key={item.index}
-                className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D172E]/80"
+                className="rounded-xl border border-slate-200/95 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-12px_rgba(15,23,42,0.10)] dark:border-slate-800 dark:bg-[#0C162B] dark:shadow-none"
               >
                 <p className="font-mono text-xs font-semibold text-blue-700 tabular-nums dark:text-blue-400">
                   {item.index}.
@@ -695,14 +680,14 @@ export function HomePage() {
       {/* FAQ Section */}
       <section
         aria-labelledby="home-faq-heading"
-        className="border-t border-slate-200 dark:border-slate-800"
+        className="border-t border-slate-200/90 dark:border-slate-800"
       >
         <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2
                 id="home-faq-heading"
-                className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
+                className="font-display text-2xl font-bold tracking-tight text-[#0A1628] sm:text-3xl dark:text-white"
               >
                 Frequently Asked Questions
               </h2>
@@ -718,7 +703,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <div className="mt-8 divide-y divide-slate-200/90 rounded-2xl border border-slate-200/95 bg-white px-6 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-14px_rgba(15,23,42,0.10)] dark:divide-slate-800 dark:border-slate-800 dark:bg-[#0C162B] dark:shadow-none">
             {HOME_FAQS.map((faq, index) => {
               const isExpanded = openFaqIndex === index;
               const panelId = `home-faq-panel-${index}`;

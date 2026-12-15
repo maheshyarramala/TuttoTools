@@ -8,11 +8,11 @@ export interface MarkdownRenderResult {
   lineCount: number;
 }
 
-export const SAMPLE_MARKDOWN = `# TuttoTools Markdown Preview
+export const SAMPLE_MARKDOWN = `## TuttoTools Markdown Preview
 
 Write **GitHub-Flavored Markdown** on the left and inspect the sanitized live preview on the right.
 
-## Key Features
+### Key Features
 
 - 100% browser-local rendering with [DOMPurify](https://github.com/cure53/DOMPurify) XSS sanitization
 - Tables, fenced code blocks, blockquotes, and task lists
@@ -20,7 +20,7 @@ Write **GitHub-Flavored Markdown** on the left and inspect the sanitized live pr
 
 > Tip: Embedded \`<script>\` tags, inline event handlers, and \`javascript:\` links are automatically stripped for your safety.
 
-### Supported Syntax Matrix
+#### Supported Syntax Matrix
 
 | Feature | Supported | Sanitized |
 | :--- | :---: | :---: |

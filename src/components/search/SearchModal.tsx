@@ -5,6 +5,7 @@ import { CATEGORIES } from '../../categories/categories';
 import { useFavoriteTools } from '../../hooks/useFavoriteTools';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useRecentTools } from '../../hooks/useRecentTools';
+import { getShortcutModifierLabel } from '../../utils/platform';
 import { SearchBox } from './SearchBox';
 
 interface SearchModalProps {
@@ -52,7 +53,12 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           </button>
         </div>
 
-        <SearchBox autoFocus size="md" onSelectComplete={onClose} />
+        <SearchBox
+          autoFocus
+          size="md"
+          showQuickAccessDropdown={false}
+          onSelectComplete={onClose}
+        />
 
         {(favoriteTools.length > 0 || recentTools.length > 0) && (
           <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
@@ -89,7 +95,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       key={tool.id}
                       to={`/tools/${tool.slug}`}
                       onClick={onClose}
-                      className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-300"
+                      className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-300"
                     >
                       {tool.name}
                     </Link>
@@ -110,12 +116,27 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                 key={category.id}
                 to={category.route}
                 onClick={onClose}
-                className="flex min-h-10 items-center rounded-lg px-2.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-[#0D172E] dark:hover:text-blue-400"
+                className="flex min-h-10 items-center rounded-lg px-2.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-[#0C162B] dark:hover:text-blue-400"
               >
                 {category.name}
               </Link>
             ))}
           </div>
+        </div>
+
+        <div className="mt-4 hidden items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500 sm:flex dark:border-slate-800 dark:text-slate-400">
+          <span>Use ↑ ↓ arrows to pick a result · Enter to open</span>
+          <span className="inline-flex items-center gap-1.5 font-mono">
+            <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] dark:border-slate-700 dark:bg-[#0C162B]">
+              {getShortcutModifierLabel()} K
+            </kbd>
+            <span>toggle</span>
+            <span aria-hidden="true">·</span>
+            <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] dark:border-slate-700 dark:bg-[#0C162B]">
+              Esc
+            </kbd>
+            <span>close</span>
+          </span>
         </div>
       </div>
     </div>

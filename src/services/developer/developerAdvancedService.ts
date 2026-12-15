@@ -319,6 +319,7 @@ export function buildSandboxedPlaygroundSrcDoc(html: string, css: string, js: st
 ${html}
 <script>
 (function () {
+  var origError = console.error;
   function emit(level, args) {
     try {
       var text = Array.prototype.slice.call(args).map(function (v) {
@@ -326,7 +327,9 @@ ${html}
         return String(v);
       }).join(' ');
       window.parent.postMessage({ source: 'toolora-sandbox', level: level, message: text }, '*');
-    } catch (e) {}
+    } catch (err) {
+      if (origError) origError.call(console, 'Sandbox bridge error:', err);
+    }
   }
   ['log', 'warn', 'error', 'info'].forEach(function (level) {
     var orig = console[level];

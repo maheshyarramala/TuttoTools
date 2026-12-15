@@ -1,6 +1,7 @@
 import { CopyPlus, FilePlus2, Redo2, RotateCcw, RotateCw, Scissors, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
+import { PdfInlineUnlockBanner } from '../../components/pdf/PdfInlineUnlockBanner';
 import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
 import { PdfThumbnailGrid, type PdfThumbnailItem } from '../../components/pdf/PdfThumbnailGrid';
 import { useProcessingLifecycle } from '../../hooks/useProcessingLifecycle';
@@ -122,6 +123,23 @@ export default function PdfPageReorderTool({ tool }: { tool: ToolDefinition }) {
     setSelectedIds((prev) =>
       prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId],
     );
+  };
+
+  const handleQuickSelect = (mode: 'odd' | 'even' | 'invert' | 'clear') => {
+    if (mode === 'clear') {
+      setSelectedIds([]);
+      return;
+    }
+    if (mode === 'odd') {
+      setSelectedIds(currentOrder.filter((_, idx) => idx % 2 === 0).map((item) => item.id));
+      return;
+    }
+    if (mode === 'even') {
+      setSelectedIds(currentOrder.filter((_, idx) => idx % 2 === 1).map((item) => item.id));
+      return;
+    }
+    const selectedSet = new Set(selectedIds);
+    setSelectedIds(currentOrder.filter((item) => !selectedSet.has(item.id)).map((item) => item.id));
   };
 
   const handleSelectRange = () => {
@@ -315,14 +333,7 @@ export default function PdfPageReorderTool({ tool }: { tool: ToolDefinition }) {
         title="Select a PDF file to organize pages"
       />
 
-      {pdfSource.error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
-        >
-          {pdfSource.error}
-        </div>
-      )}
+      <PdfInlineUnlockBanner source={pdfSource} />
 
       {pdfSource.bytes && currentOrder.length > 0 && (
         <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
@@ -336,9 +347,44 @@ export default function PdfPageReorderTool({ tool }: { tool: ToolDefinition }) {
             </span>
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="font-semibold text-slate-500 dark:text-slate-400">Quick select:</span>
+            <button
+              type="button"
+              onClick={() => handleQuickSelect('odd')}
+              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+            >
+              Odd
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickSelect('even')}
+              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+            >
+              Even
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickSelect('invert')}
+              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+            >
+              Invert
+            </button>
+            {selectedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleQuickSelect('clear')}
+                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-semibold text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400"
+              >
+                Clear ({selectedIds.length})
+              </button>
+            )}
+          </div>
+
           {deletedCount > 0 && (
             <p className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-              {deletedCount} page(s) removed from the export plan. Your original PDF file is untouched, and you can click Undo anytime.
+              {deletedCount} page(s) removed from the export plan. Your original PDF file is
+              untouched, and you can click Undo anytime.
             </p>
           )}
 
@@ -376,13 +422,16 @@ export default function PdfPageReorderTool({ tool }: { tool: ToolDefinition }) {
           Page Organizer
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-          Touch-friendly drag-and-drop reordering, rotation, duplication, blank-page insertion, and page-range selection.
+          Touch-friendly drag-and-drop reordering, rotation, duplication, blank-page insertion, and
+          page-range selection.
         </p>
       </div>
 
-      {/* Page-range selection */}
       <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
-        <label htmlFor="reorder-range-select" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <label
+          htmlFor="reorder-range-select"
+          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+        >
           Select by page range
         </label>
         <div className="flex gap-1.5">

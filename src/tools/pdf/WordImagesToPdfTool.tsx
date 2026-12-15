@@ -4,12 +4,15 @@ import {
   ArrowUp,
   Download,
   FileText,
+  GripVertical,
   Image as ImageIcon,
   RotateCw,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
+import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
 import { downloadBlob, formatFileSize } from '../../services/fileService';
 import {
   convertWordAndImagesToPdf,
@@ -20,17 +23,23 @@ import {
   type WordOrImageQueueItem,
 } from '../../services/documents/wordImagesToPdfService';
 
-const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
-  void _tool;
+const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
 
   const [queue, setQueue] = useState<WordOrImageQueueItem[]>([]);
   const [pageSize, setPageSize] = useState<PdfPageSizeId>('a4');
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [margin, setMargin] = useState<PdfMarginPreset>('normal');
   const [imageFit, setImageFit] = useState<PdfImageFitMode>('contain');
+  const [imagesPerPage, setImagesPerPage] = useState<1 | 2 | 4>(1);
+  const [imageQuality, setImageQuality] = useState<number>(88);
   const [fontSize, setFontSize] = useState<number>(11);
   const [includePageNumbers, setIncludePageNumbers] = useState<boolean>(true);
   const [documentTitle, setDocumentTitle] = useState<string>('');
+
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [previewBytes, setPreviewBytes] = useState<Uint8Array | null>(null);
+  const [previewPages, setPreviewPages] = useState<number>(0);
 
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isConverting, setIsConverting] = useState<boolean>(false);
@@ -96,6 +105,18 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
     }
   }, []);
 
+  // Support Ctrl+V pasting screenshots/images straight into the queue
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const files = Array.from(event.clipboardData?.files ?? []);
+      if (files.length > 0) {
+        addFilesToQueue(files);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [addFilesToQueue]);
+
   const handleMoveItem = (index: number, delta: -1 | 1) => {
     setQueue((prev) => {
       const target = index + delta;
@@ -105,6 +126,16 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
       copy[index] = copy[target];
       copy[target] = temp;
       return copy;
+    });
+  };
+
+  const handleReorderDrag = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx) return;
+    setQueue((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
     });
   };
 
@@ -135,6 +166,8 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
     }
     createdUrlsRef.current.clear();
     setQueue([]);
+    setPreviewBytes(null);
+    setPreviewPages(0);
     setError(null);
     setStatusMessage(null);
   };
@@ -152,11 +185,15 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
         orientation,
         margin,
         imageFit,
+        imageQuality: imageQuality / 100,
+        imagesPerPage,
         fontSize,
         includePageNumbers,
         documentTitle,
         onProgress: (percent, message) => setProgress({ percent, message }),
       });
+      setPreviewBytes(result.bytes);
+      setPreviewPages(result.pageCount);
       downloadBlob(result.blob, result.fileName);
       setStatusMessage(
         `Downloaded ${result.fileName} (${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(result.sizeBytes)}).`,
@@ -169,9 +206,13 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
     }
   };
 
+  const hasImages = queue.some((item) => item.kind === 'image');
+
   return (
-    <div className="space-y-5">
-      {/* Multi-file Dropzone */}
+    <ToolWorkspace
+      tool={tool}
+      workspaceOverride={
+        <div className="space-y-5">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -209,10 +250,10 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Drop Word (.docx), Images (PNG, JPG, WebP), or Text files here
+              Drop Word (.docx), Images (PNG, JPG, WebP), or Text files here — or press Ctrl+V to paste screenshots
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Combine one or multiple Word documents and photos into a single print-ready PDF locally on your device.
+              Combine documents and photos into a single print-ready PDF locally on your device, with drag-and-drop ordering and 1-up/2-up/4-up photo sheets.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -273,31 +314,54 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
         </div>
       )}
 
-      {/* Workspace Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: Ordered File Queue */}
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Document &amp; Image Queue ({queue.length})
             </h2>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Converted in top-to-bottom order
+              Drag rows or use arrows to reorder
             </span>
           </div>
 
           {queue.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-              No files added yet. Upload a <strong>.docx</strong> Word file, multiple photos (JPG/PNG/WebP), or mix both together.
+              No files added yet. Upload a <strong>.docx</strong> Word file, multiple photos
+              (JPG/PNG/WebP), or paste screenshots with <kbd className="rounded bg-slate-100 px-1 font-mono dark:bg-slate-800">Ctrl+V</kbd>.
             </div>
           ) : (
             <div className="space-y-2">
               {queue.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700/80 dark:bg-slate-800/50"
+                  draggable
+                  onDragStart={() => setDragIndex(idx)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverIndex(idx);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragIndex !== null) handleReorderDrag(dragIndex, idx);
+                    setDragIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  className={`flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors ${
+                    dragOverIndex === idx && dragIndex !== idx
+                      ? 'border-blue-500 bg-blue-50/70 dark:border-blue-400 dark:bg-blue-950/40'
+                      : 'border-slate-200 bg-slate-50/70 dark:border-slate-700/80 dark:bg-slate-800/50'
+                  }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <GripVertical
+                      className="h-4 w-4 shrink-0 cursor-grab text-slate-400"
+                      aria-hidden="true"
+                    />
                     {item.previewUrl ? (
                       <img
                         src={item.previewUrl}
@@ -373,15 +437,18 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
           )}
         </div>
 
-        {/* Right: PDF Layout Options */}
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
             <ImageIcon className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">PDF Output Settings</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              PDF Output Settings
+            </h2>
           </div>
 
           <label className="block space-y-1 text-xs">
-            <span className="font-medium text-slate-700 dark:text-slate-300">PDF Document Title (Optional)</span>
+            <span className="font-medium text-slate-700 dark:text-slate-300">
+              PDF Document Title (Optional)
+            </span>
             <input
               type="text"
               aria-label="PDF document title"
@@ -451,6 +518,51 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
             </label>
           </div>
 
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+            <div>
+              <span className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Photo Sheet Layout (for consecutive images)
+              </span>
+              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                {([1, 2, 4] as const).map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setImagesPerPage(count)}
+                    className={`rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
+                      imagesPerPage === count
+                        ? 'border-blue-600 bg-blue-50 text-blue-900 dark:border-blue-400 dark:bg-blue-950/50 dark:text-blue-200'
+                        : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                    }`}
+                  >
+                    {count === 1 ? '1 / page' : `${count}-up grid`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {hasImages && (
+              <label className="block space-y-1 text-xs">
+                <span className="flex justify-between font-medium text-slate-700 dark:text-slate-300">
+                  <span>Photo Compression Quality</span>
+                  <span className="font-mono tabular-nums">
+                    {imageQuality === 100 ? 'Original' : `${imageQuality}%`}
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  aria-label="Image quality"
+                  min={55}
+                  max={100}
+                  step={5}
+                  value={imageQuality}
+                  onChange={(e) => setImageQuality(Number(e.target.value))}
+                  className="w-full accent-blue-600"
+                />
+              </label>
+            )}
+          </div>
+
           <label className="block space-y-1 text-xs">
             <span className="flex justify-between font-medium text-slate-700 dark:text-slate-300">
               <span>Word / Text Font Size</span>
@@ -488,7 +600,17 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
           </button>
         </div>
       </div>
-    </div>
+
+      {previewBytes && previewPages > 0 && (
+        <PdfOutputPreview
+          bytes={previewBytes}
+          pageCount={previewPages}
+          title="Generated PDF Preview"
+        />
+      )}
+        </div>
+      }
+    />
   );
 };
 

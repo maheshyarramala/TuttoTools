@@ -1,58 +1,92 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Download,
+  Eraser,
+  FileSearch,
   Info,
-  LayoutGrid,
+  ListTree,
   Maximize2,
-  Minimize2,
+  RotateCw,
+  Save,
+  ScrollText,
   Search,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
+import { PdfInlineUnlockBanner } from '../../components/pdf/PdfInlineUnlockBanner';
 import { PdfPageCanvas, type PdfFitMode } from '../../components/pdf/PdfPageCanvas';
 import { PdfThumbnailGrid, type PdfThumbnailItem } from '../../components/pdf/PdfThumbnailGrid';
 import { useProcessingLifecycle } from '../../hooks/useProcessingLifecycle';
 import { useSinglePdfSource } from '../../hooks/useSinglePdfSource';
-import { downloadBlob } from '../../services/fileService';
+import {
+  downloadBlob,
+  formatFileSize,
+  generateOutputFilename,
+} from '../../services/fileService';
+import {
+  extractPdfOutline,
+  findPdfTextMatchBoxes,
+  type PdfNormalizedTextBox,
+  type PdfOutlineNode,
+} from '../../services/pdf/pdfJsCache';
 import {
   destroyPdfJsDocument,
   loadPdfJsDocument,
   searchPdfDocumentText,
-  type PdfLoadError,
   type PdfTextSearchMatch,
 } from '../../services/pdf/pdfJsService';
+import {
+  updatePdfMetadata,
+  type PdfEditableMetadata,
+} from '../../services/pdf/pdfManipulationService';
 import { SINGLE_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import type { ToolDefinition } from '../../types/tool';
 
-function formatPtToInches(pt: number): string {
-  return (pt / 72).toFixed(2);
-}
+type ActiveTab = 'viewer' | 'metadata';
+type ViewLayout = 'single' | 'continuous';
 
-function formatPtToMm(pt: number): string {
-  return Math.round((pt / 72) * 25.4).toString();
-}
+const EMPTY_EDIT_META: PdfEditableMetadata = {
+  title: '',
+  author: '',
+  subject: '',
+  keywords: '',
+  creator: '',
+  producer: '',
+};
 
 export default function PdfViewerMetadataTool({ tool }: { tool: ToolDefinition }) {
-  const [activePage, setActivePage] = useState(1);
-  const [scale, setScale] = useState(1);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('viewer');
+  const [viewLayout, setViewLayout] = useState<ViewLayout>('single');
+  const [loadedPdf, setLoadedPdf] = useState<{
+    bytes: Uint8Array;
+    doc: PDFDocumentProxy;
+    outline: PdfOutlineNode[];
+  } | null>(null);
+  const [showBookmarks, setShowBookmarks] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [scale, setScale] = useState(1.1);
   const [fitMode, setFitMode] = useState<PdfFitMode>('width');
-  const [showThumbnails, setShowThumbnails] = useState(false);
-  const [activeTab, setActiveTab] = useState<'viewer' | 'metadata'>('viewer');
-
-  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
-  const [needsPassword, setNeedsPassword] = useState(false);
-  const [passwordInput, setPasswordInput] = useState('');
-  const [submittedPassword, setSubmittedPassword] = useState<string | undefined>(undefined);
-  const [viewerError, setViewerError] = useState<string | null>(null);
-
+  const [rotationOffset, setRotationOffset] = useState(0);
+  const [selectableText, setSelectableText] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchMatches, setSearchMatches] = useState<PdfTextSearchMatch[]>([]);
+  const [searchResults, setSearchResults] = useState<PdfTextSearchMatch[]>([]);
+  const [highlightBoxes, setHighlightBoxes] = useState<PdfNormalizedTextBox[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+
+  // Editable metadata draft keyed to the loaded metadata object
+  const [metaDraft, setMetaDraft] = useState<{
+    source: unknown;
+    values: PdfEditableMetadata;
+    dirty: boolean;
+  } | null>(null);
+  const [metaSavedMessage, setMetaSavedMessage] = useState<string | null>(null);
+  const [isSavingMeta, setIsSavingMeta] = useState(false);
+
   const searchAbortRef = useRef<AbortController | null>(null);
 
   const lifecycle = useProcessingLifecycle({
@@ -63,81 +97,126 @@ export default function PdfViewerMetadataTool({ tool }: { tool: ToolDefinition }
   const activeFile = lifecycle.files[0];
   const pdfSource = useSinglePdfSource(activeFile, { includeMetadata: true });
 
-  // Load PDF.js proxy for viewing & text search whenever bytes or submittedPassword changes
+  const baseMeta = useMemo<PdfEditableMetadata>(() => {
+    if (!pdfSource.metadata) return EMPTY_EDIT_META;
+    return {
+      title: pdfSource.metadata.title ?? '',
+      author: pdfSource.metadata.author ?? '',
+      subject: pdfSource.metadata.subject ?? '',
+      keywords: pdfSource.metadata.keywords ?? '',
+      creator: pdfSource.metadata.creator ?? '',
+      producer: pdfSource.metadata.producer ?? '',
+    };
+  }, [pdfSource.metadata]);
+
+  const editMeta =
+    metaDraft && metaDraft.source === pdfSource.metadata ? metaDraft.values : baseMeta;
+  const metaDirty =
+    metaDraft && metaDraft.source === pdfSource.metadata ? metaDraft.dirty : false;
+
+  const pdfDoc =
+    loadedPdf && pdfSource.bytes && loadedPdf.bytes === pdfSource.bytes ? loadedPdf.doc : null;
+  const outline =
+    loadedPdf && pdfSource.bytes && loadedPdf.bytes === pdfSource.bytes ? loadedPdf.outline : [];
+
+  // Open persistent PDF.js document proxy + extract bookmarks outline
   useEffect(() => {
     const bytes = pdfSource.bytes;
-    if (!bytes) {
-      return;
-    }
+    if (!bytes) return;
 
     let cancelled = false;
-    let openedDoc: PDFDocumentProxy | null = null;
+    let opened: PDFDocumentProxy | null = null;
 
-    const openDoc = async () => {
+    const open = async () => {
       try {
-        openedDoc = await loadPdfJsDocument(bytes, submittedPassword);
+        opened = await loadPdfJsDocument(bytes);
         if (cancelled) {
-          await destroyPdfJsDocument(openedDoc);
+          await destroyPdfJsDocument(opened);
           return;
         }
-        setPdfDoc(openedDoc);
-        setNeedsPassword(false);
-        setViewerError(null);
-      } catch (err) {
-        if (cancelled) return;
-        const pdfErr = err as PdfLoadError;
-        if (pdfErr.code === 'NEED_PASSWORD' || pdfErr.code === 'INCORRECT_PASSWORD') {
-          setNeedsPassword(true);
-          setViewerError(pdfErr.message);
-        } else {
-          setViewerError(pdfErr.message || 'Unable to render this PDF.');
+        setLoadedPdf({ bytes, doc: opened, outline: [] });
+        const extractedOutline = await extractPdfOutline(opened);
+        if (!cancelled) {
+          setLoadedPdf({ bytes, doc: opened, outline: extractedOutline });
+          if (extractedOutline.length > 0) setShowBookmarks(true);
         }
+      } catch {
+        // Metadata view still works even if PDF.js rendering is unavailable
       }
     };
 
-    void openDoc();
+    void open();
 
     return () => {
       cancelled = true;
-      searchAbortRef.current?.abort();
-      if (openedDoc) {
-        void destroyPdfJsDocument(openedDoc);
+      if (opened) {
+        void destroyPdfJsDocument(opened);
       }
     };
-  }, [pdfSource.bytes, submittedPassword]);
+  }, [pdfSource.bytes]);
 
-  const totalPages = pdfDoc?.numPages ?? pdfSource.pageCount;
-  const safePage = Math.max(1, Math.min(Math.max(1, totalPages), activePage));
+  const totalPages = pdfDoc?.numPages || pdfSource.metadata?.pageCount || pdfSource.pageCount;
+  const safePage = Math.max(1, Math.min(Math.max(1, totalPages), currentPage));
 
-  const thumbnailItems = useMemo<PdfThumbnailItem[]>(() => {
+  // Keyboard shortcuts (ArrowLeft / ArrowRight / + / -)
+  useEffect(() => {
+    if (!pdfDoc || activeTab !== 'viewer') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        setCurrentPage((p) => Math.min(totalPages, p + 1));
+      } else if (e.key === 'ArrowLeft') {
+        setCurrentPage((p) => Math.max(1, p - 1));
+      } else if (e.key === '+' || e.key === '=') {
+        setFitMode('custom');
+        setScale((s) => Math.min(2.6, Math.round((s + 0.15) * 100) / 100));
+      } else if (e.key === '-') {
+        setFitMode('custom');
+        setScale((s) => Math.max(0.5, Math.round((s - 0.15) * 100) / 100));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pdfDoc, activeTab, totalPages]);
+
+  const thumbItems = useMemo<PdfThumbnailItem[]>(() => {
     return Array.from({ length: totalPages }, (_, i) => ({
-      id: `viewer-thumb-${i + 1}`,
+      id: `viewer-page-${i + 1}`,
       sourcePageNumber: i + 1,
     }));
   }, [totalPages]);
 
-  const handleSearch = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!pdfDoc) return;
-    const clean = searchQuery.trim();
-    if (!clean) {
-      setSearchMatches([]);
-      setHasSearched(false);
+  const currentPageHighlights = useMemo(
+    () => highlightBoxes.filter((b) => b.pageNumber === safePage),
+    [highlightBoxes, safePage],
+  );
+
+  const handleSearch = async () => {
+    if (!pdfDoc || !searchQuery.trim()) {
+      setSearchResults([]);
+      setHighlightBoxes([]);
       return;
     }
-
     searchAbortRef.current?.abort();
     const controller = new AbortController();
     searchAbortRef.current = controller;
-
     setIsSearching(true);
-    setHasSearched(true);
     try {
-      const results = await searchPdfDocumentText(pdfDoc, clean, controller.signal);
+      const [results, boxes] = await Promise.all([
+        searchPdfDocumentText(pdfDoc, searchQuery, controller.signal),
+        findPdfTextMatchBoxes(pdfDoc, searchQuery, { signal: controller.signal }).catch(() => []),
+      ]);
       if (!controller.signal.aborted) {
-        setSearchMatches(results);
+        setSearchResults(results);
+        setHighlightBoxes(boxes);
         if (results.length > 0) {
-          setActivePage(results[0].pageNumber);
+          setCurrentPage(results[0].pageNumber);
         }
       }
     } finally {
@@ -147,448 +226,528 @@ export default function PdfViewerMetadataTool({ tool }: { tool: ToolDefinition }
     }
   };
 
-  const handlePasswordSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!passwordInput) return;
-    setSubmittedPassword(passwordInput);
-  };
-
-  const handleDownloadOriginal = () => {
-    if (!activeFile) return;
-    downloadBlob(activeFile.file, activeFile.name);
+  const handleSaveMetadata = async (scrubAll = false) => {
+    if (!pdfSource.bytes || !activeFile) return;
+    setIsSavingMeta(true);
+    setMetaSavedMessage(null);
+    const payload = scrubAll ? EMPTY_EDIT_META : editMeta;
+    try {
+      const result = await updatePdfMetadata(pdfSource.bytes, payload);
+      downloadBlob(
+        new Blob([result.bytes.slice().buffer], { type: 'application/pdf' }),
+        generateOutputFilename(activeFile.name, scrubAll ? 'metadata-cleared' : 'metadata-updated', '.pdf'),
+      );
+      if (scrubAll) {
+        setMetaDraft({ source: pdfSource.metadata, values: EMPTY_EDIT_META, dirty: false });
+      } else {
+        setMetaDraft({ source: pdfSource.metadata, values: payload, dirty: false });
+      }
+      setMetaSavedMessage(
+        scrubAll
+          ? 'All standard metadata fields scrubbed and exported as a clean PDF.'
+          : 'Updated metadata saved and downloaded as a new PDF.',
+      );
+    } catch {
+      setMetaSavedMessage('Could not update metadata for this PDF.');
+    } finally {
+      setIsSavingMeta(false);
+    }
   };
 
   const handleReset = () => {
     searchAbortRef.current?.abort();
-    if (pdfDoc) {
-      void destroyPdfJsDocument(pdfDoc);
-      setPdfDoc(null);
-    }
     lifecycle.resetWorkspace();
-    setActivePage(1);
-    setScale(1);
-    setFitMode('width');
-    setShowThumbnails(false);
-    setNeedsPassword(false);
-    setPasswordInput('');
-    setSubmittedPassword(undefined);
-    setViewerError(null);
+    setCurrentPage(1);
     setSearchQuery('');
-    setSearchMatches([]);
-    setHasSearched(false);
+    setSearchResults([]);
+    setHighlightBoxes([]);
+    setRotationOffset(0);
+    setFitMode('width');
+    setScale(1.1);
+    setMetaSavedMessage(null);
   };
 
-  const metadata = pdfSource.metadata;
+  const renderOutlineNodes = (nodes: PdfOutlineNode[], depth = 0) => (
+    <ul className={depth > 0 ? 'ml-3 border-l border-slate-200 pl-2 dark:border-slate-800' : 'space-y-1'}>
+      {nodes.map((node, idx) => (
+        <li key={`${node.title}-${idx}`}>
+          <button
+            type="button"
+            disabled={!node.pageNumber}
+            onClick={() => {
+              if (node.pageNumber) {
+                setCurrentPage(node.pageNumber);
+                setViewLayout('single');
+              }
+            }}
+            className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
+          >
+            <span className="truncate">{node.title}</span>
+            {node.pageNumber && (
+              <span className="shrink-0 font-mono text-[10px] text-slate-400">p.{node.pageNumber}</span>
+            )}
+          </button>
+          {node.children.length > 0 && renderOutlineNodes(node.children, depth + 1)}
+        </li>
+      ))}
+    </ul>
+  );
 
-  const workspaceOverride = (
-    <div className="space-y-6">
+  const continuousPages = useMemo(() => {
+    const cap = Math.min(totalPages, 25);
+    return Array.from({ length: cap }, (_, i) => i + 1);
+  }, [totalPages]);
+
+  const inputPanel = (
+    <div className="space-y-5">
       <FileUploader
         files={lifecycle.files}
         onFilesSelected={(incoming) => {
-          if (pdfDoc) {
-            void destroyPdfJsDocument(pdfDoc);
-            setPdfDoc(null);
-          }
-          setActivePage(1);
-          setNeedsPassword(false);
-          setPasswordInput('');
-          setSubmittedPassword(undefined);
-          setViewerError(null);
-          setSearchQuery('');
-          setSearchMatches([]);
-          setHasSearched(false);
+          setCurrentPage(1);
+          setSearchResults([]);
+          setHighlightBoxes([]);
+          setRotationOffset(0);
           void lifecycle.addFiles(incoming);
         }}
-        onRemoveFile={() => handleReset()}
+        onRemoveFile={(id) => {
+          lifecycle.removeFile(id);
+          setSearchResults([]);
+          setHighlightBoxes([]);
+        }}
         onClearAll={handleReset}
         validationRules={SINGLE_PDF_VALIDATION}
         validationErrors={lifecycle.validationErrors}
         validationWarnings={lifecycle.validationWarnings}
         multiple={false}
         isValidating={lifecycle.status === 'validating'}
-        title="Open a PDF to view and inspect metadata"
+        title="Select a PDF file to view or edit metadata"
       />
 
-      {pdfSource.error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
-        >
-          {pdfSource.error}
-        </div>
-      )}
+      <PdfInlineUnlockBanner source={pdfSource} />
 
-      {needsPassword && activeFile && (
-        <form
-          onSubmit={handlePasswordSubmit}
-          className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900/60 dark:bg-amber-950/30"
-        >
-          <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-            Password required to render this PDF
-          </p>
-          {viewerError && (
-            <p className="mt-1 text-xs text-amber-900 dark:text-amber-300">{viewerError}</p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <input
-              type="password"
-              value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
-              placeholder="Enter PDF password"
-              className="min-w-[220px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-            <button
-              type="submit"
-              className="inline-flex min-h-[40px] items-center rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white hover:bg-indigo-800"
-            >
-              Open Document
-            </button>
-          </div>
-        </form>
-      )}
-
-      {activeFile && (metadata || pdfDoc) && (
+      {pdfSource.metadata && activeFile && (
         <div className="space-y-4">
-          {/* Top Viewer Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
-            {/* Tabs: Viewer / Metadata */}
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="PDF view mode">
+          {/* Header summary bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/70">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-slate-950 dark:text-white">
+                {pdfSource.metadata.title || activeFile.name}
+              </p>
+              <p className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                {totalPages} {totalPages === 1 ? 'page' : 'pages'} · {formatFileSize(activeFile.size)}
+                {outline.length > 0 ? ` · ${outline.length} bookmarks` : ''}
+              </p>
+            </div>
+
+            <div role="tablist" aria-label="PDF Inspector View" className="flex items-center gap-1.5">
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'viewer'}
                 onClick={() => setActiveTab('viewer')}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
                   activeTab === 'viewer'
-                    ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
-                    : 'border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300'
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-300'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-400'
                 }`}
               >
-                Viewer
+                <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
+                Document Viewer
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'metadata'}
                 onClick={() => setActiveTab('metadata')}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
                   activeTab === 'metadata'
-                    ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
-                    : 'border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300'
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-300'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-400'
                 }`}
               >
                 <Info className="h-3.5 w-3.5" aria-hidden="true" />
                 Metadata &amp; Dimensions
               </button>
             </div>
+          </div>
 
-            {/* Page Navigation + Zoom Controls (in viewer mode) */}
-            {activeTab === 'viewer' && totalPages > 0 && (
-              <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-                <div className="flex items-center gap-1">
+          {activeTab === 'viewer' ? (
+            <div className="space-y-4">
+              {/* Viewer Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/70">
+                <div className="flex items-center gap-1.5 text-xs tabular-nums">
                   <button
                     type="button"
                     disabled={safePage <= 1}
-                    onClick={() => setActivePage((p) => Math.max(1, p - 1))}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     aria-label="Previous page"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200"
                   >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    <ChevronLeft className="h-4 w-4" />
                   </button>
-                  <span className="px-2 font-semibold text-slate-700 dark:text-slate-300">
-                    {safePage} / {totalPages}
+                  <span className="px-1.5 font-medium text-slate-700 dark:text-slate-300">
+                    Page {safePage} / {totalPages}
                   </span>
                   <button
                     type="button"
                     disabled={safePage >= totalPages}
-                    onClick={() => setActivePage((p) => Math.min(totalPages, p + 1))}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     aria-label="Next page"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200"
                   >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1 border-l border-slate-200 pl-2 dark:border-slate-800">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewLayout((v) => (v === 'single' ? 'continuous' : 'single'))
+                    }
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+                  >
+                    {viewLayout === 'single' ? (
+                      <>
+                        <ScrollText className="h-3.5 w-3.5" /> Scroll All
+                      </>
+                    ) : (
+                      <>
+                        <BookOpen className="h-3.5 w-3.5" /> Single Page
+                      </>
+                    )}
+                  </button>
+
+                  {outline.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowBookmarks((v) => !v)}
+                      className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium ${
+                        showBookmarks
+                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300'
+                          : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <ListTree className="h-3.5 w-3.5" /> Bookmarks
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectableText((v) => !v)}
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium ${
+                      selectableText
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300'
+                        : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Select Text
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {
                       setFitMode('custom');
-                      setScale((s) => Math.max(0.5, Math.round((s - 0.25) * 100) / 100));
+                      setScale((s) => Math.max(0.5, Math.round((s - 0.2) * 100) / 100));
                     }}
                     aria-label="Zoom out"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
                   >
-                    <ZoomOut className="h-4 w-4" aria-hidden="true" />
+                    <ZoomOut className="h-4 w-4" />
                   </button>
-                  <span className="w-11 text-center font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                    {fitMode === 'width' ? 'Fit W' : fitMode === 'page' ? 'Fit P' : `${Math.round(scale * 100)}%`}
-                  </span>
                   <button
                     type="button"
                     onClick={() => {
                       setFitMode('custom');
-                      setScale((s) => Math.min(2.5, Math.round((s + 0.25) * 100) / 100));
+                      setScale((s) => Math.min(2.6, Math.round((s + 0.2) * 100) / 100));
                     }}
                     aria-label="Zoom in"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
                   >
-                    <ZoomIn className="h-4 w-4" aria-hidden="true" />
+                    <ZoomIn className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFitMode('width')}
-                    title="Fit to width"
-                    className={`inline-flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold ${
-                      fitMode === 'width'
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
-                        : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200'
-                    }`}
+                    onClick={() => setFitMode((m) => (m === 'width' ? 'page' : 'width'))}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
                   >
                     <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Width
+                    {fitMode === 'width' ? 'Fit Page' : 'Fit Width'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFitMode('page')}
-                    title="Fit to page"
-                    className={`inline-flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold ${
-                      fitMode === 'page'
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
-                        : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200'
-                    }`}
+                    onClick={() => setRotationOffset((r) => (r + 90) % 360)}
+                    aria-label="Rotate preview 90 degrees"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
                   >
-                    <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Page
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowThumbnails((v) => !v)}
-                    aria-pressed={showThumbnails}
-                    className={`inline-flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold ${
-                      showThumbnails
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
-                        : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200'
-                    }`}
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                    Thumbs
+                    <RotateCw className="h-4 w-4" />
                   </button>
                 </div>
               </div>
-            )}
 
-            <button
-              type="button"
-              onClick={handleDownloadOriginal}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-indigo-700 px-3.5 text-xs font-semibold text-white hover:bg-indigo-800 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Download Original
-            </button>
-          </div>
-
-          {/* Viewer Tab */}
-          {activeTab === 'viewer' && (
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-8">
-                {pdfDoc ? (
-                  <PdfPageCanvas
-                    pdfDoc={pdfDoc}
-                    pageNumber={safePage}
-                    scale={scale}
-                    fitMode={fitMode}
-                    maxWidthPx={760}
-                    maxHeightPx={640}
+              {/* Search bar */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
                   />
-                ) : (
-                  <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-                    {viewerError ?? 'Loading PDF document...'}
-                  </div>
-                )}
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void handleSearch();
+                    }}
+                    placeholder="Search text inside PDF (highlights matches on page)..."
+                    aria-label="Search text inside PDF"
+                    className="w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={!pdfDoc || isSearching}
+                  onClick={() => void handleSearch()}
+                  className="min-h-[36px] rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-40"
+                >
+                  {isSearching ? 'Searching...' : 'Find'}
+                </button>
+              </div>
 
-                {showThumbnails && pdfDoc && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-                    <h3 className="mb-3 font-display text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Page Thumbnails
-                    </h3>
+              {searchResults.length > 0 && (
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+                  <p className="mb-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
+                    Found matches on {searchResults.length} page(s):
+                  </p>
+                  <div className="flex max-h-36 flex-col gap-1.5 overflow-y-auto">
+                    {searchResults.map((match) => (
+                      <button
+                        key={match.pageNumber}
+                        type="button"
+                        onClick={() => {
+                          setCurrentPage(match.pageNumber);
+                          setViewLayout('single');
+                        }}
+                        className="rounded-lg border border-indigo-200/70 bg-white px-3 py-1.5 text-left text-xs transition-colors hover:border-indigo-400 dark:border-indigo-900/50 dark:bg-slate-900"
+                      >
+                        <span className="font-semibold text-indigo-700 dark:text-indigo-400">
+                          Page {match.pageNumber} ({match.matchCount})
+                        </span>
+                        <span className="ml-2 text-slate-600 dark:text-slate-400">
+                          {match.snippet}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Sidebar (Bookmarks / Thumbnails) + Main Canvas */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[200px_1fr]">
+                <aside className="max-h-[620px] space-y-4 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900/70">
+                  {showBookmarks && outline.length > 0 && (
+                    <div className="border-b border-slate-200 pb-3 dark:border-slate-800">
+                      <p className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                        Bookmarks
+                      </p>
+                      {renderOutlineNodes(outline)}
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                      Pages ({totalPages})
+                    </p>
                     <PdfThumbnailGrid
                       pdfDoc={pdfDoc}
-                      items={thumbnailItems}
+                      items={thumbItems}
+                      compact
                       activePageNumber={safePage}
-                      onPageClick={(pageNum) => setActivePage(pageNum)}
+                      onPageClick={(p) => {
+                        setCurrentPage(p);
+                        setViewLayout('single');
+                      }}
                     />
                   </div>
-                )}
-              </div>
+                </aside>
 
-              {/* Search & Quick Info Sidebar */}
-              <aside className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900/70">
-                <div>
-                  <h2 className="font-display text-sm font-bold text-slate-950 dark:text-white">
-                    Search Document Text
-                  </h2>
-                  <form onSubmit={(e) => void handleSearch(e)} className="mt-2.5 flex gap-2">
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Find text in PDF..."
-                      aria-label="Search text inside PDF"
-                      className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                <div className="space-y-4">
+                  {viewLayout === 'single' ? (
+                    <PdfPageCanvas
+                      pdfDoc={pdfDoc}
+                      pageNumber={safePage}
+                      scale={scale}
+                      fitMode={fitMode}
+                      rotationOffset={rotationOffset}
+                      maxWidthPx={760}
+                      maxHeightPx={680}
+                      selectableText={selectableText}
+                      highlightRects={currentPageHighlights}
                     />
-                    <button
-                      type="submit"
-                      disabled={!pdfDoc || isSearching}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-indigo-700 px-3 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-40"
-                    >
-                      <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                      Find
-                    </button>
-                  </form>
-
-                  {isSearching && (
-                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                      Searching pages...
-                    </p>
-                  )}
-
-                  {!isSearching && hasSearched && (
-                    <div className="mt-3 space-y-2">
-                      <p className="text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300">
-                        {searchMatches.length === 0
-                          ? 'No matching text found.'
-                          : `${searchMatches.reduce((s, m) => s + m.matchCount, 0)} match(es) across ${searchMatches.length} page(s)`}
-                      </p>
-                      <ul className="max-h-60 space-y-1.5 overflow-y-auto">
-                        {searchMatches.map((match) => (
-                          <li key={match.pageNumber}>
-                            <button
-                              type="button"
-                              onClick={() => setActivePage(match.pageNumber)}
-                              className={`w-full rounded-lg border p-2.5 text-left text-xs transition-colors ${
-                                safePage === match.pageNumber
-                                  ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40'
-                                  : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60'
-                              }`}
-                            >
-                              <span className="font-semibold text-indigo-700 tabular-nums dark:text-indigo-400">
-                                Page {match.pageNumber} ({match.matchCount})
-                              </span>
-                              <span className="mt-0.5 block line-clamp-2 text-[11px] text-slate-600 dark:text-slate-400">
-                                {match.snippet}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
+                  ) : (
+                    <div className="max-h-[700px] space-y-4 overflow-y-auto pr-1">
+                      {continuousPages.map((p) => (
+                        <div key={p} className="space-y-1">
+                          <p className="text-[11px] font-semibold text-slate-500">Page {p}</p>
+                          <PdfPageCanvas
+                            pdfDoc={pdfDoc}
+                            pageNumber={p}
+                            scale={scale}
+                            fitMode={fitMode}
+                            rotationOffset={rotationOffset}
+                            maxWidthPx={760}
+                            selectableText={selectableText}
+                            highlightRects={highlightBoxes.filter((b) => b.pageNumber === p)}
+                          />
+                        </div>
+                      ))}
+                      {totalPages > continuousPages.length && (
+                        <p className="rounded-lg bg-slate-100 p-3 text-center text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+                          Showing first {continuousPages.length} of {totalPages} pages in continuous scroll. Switch to Single Page mode to jump to any page.
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
-
-                {metadata && (
-                  <dl className="space-y-2 border-t border-slate-200 pt-4 text-xs dark:border-slate-800">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-slate-500 dark:text-slate-400">Title</dt>
-                      <dd className="truncate font-semibold text-slate-900 dark:text-slate-100">
-                        {metadata.title || '—'}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-slate-500 dark:text-slate-400">Author</dt>
-                      <dd className="truncate font-semibold text-slate-900 dark:text-slate-100">
-                        {metadata.author || '—'}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-slate-500 dark:text-slate-400">Pages</dt>
-                      <dd className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                        {metadata.pageCount}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-slate-500 dark:text-slate-400">File size</dt>
-                      <dd className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                        {activeFile.formattedSize}
-                      </dd>
-                    </div>
-                  </dl>
-                )}
-              </aside>
+              </div>
             </div>
-          )}
+          ) : (
+            <div className="space-y-4">
+              {/* Document Properties & Inline Metadata Editor */}
+              <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-sm font-bold text-slate-950 dark:text-white">
+                    Document Properties
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={!pdfSource.bytes || isSavingMeta}
+                      onClick={() => void handleSaveMetadata(true)}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
+                    >
+                      <Eraser className="h-3.5 w-3.5" />
+                      Scrub All Metadata
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!pdfSource.bytes || !metaDirty || isSavingMeta}
+                      onClick={() => void handleSaveMetadata(false)}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
+                    >
+                      {isSavingMeta ? (
+                        'Saving…'
+                      ) : (
+                        <>
+                          <Save className="h-3.5 w-3.5" /> Save &amp; Download PDF
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
 
-          {/* Metadata & Page Dimensions Tab */}
-          {activeTab === 'metadata' && metadata && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-6 dark:border-slate-800 dark:bg-slate-900/70">
-                <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">
-                  Document Properties
-                </h2>
-                <dl className="mt-4 divide-y divide-slate-100 text-sm dark:divide-slate-800">
-                  {[
-                    ['Filename', activeFile.name],
-                    ['File Size', activeFile.formattedSize],
-                    ['Page Count', String(metadata.pageCount)],
-                    ['Encrypted', metadata.isEncrypted ? 'Yes' : 'No'],
-                    ['Title', metadata.title || 'Not specified'],
-                    ['Author', metadata.author || 'Not specified'],
-                    ['Subject', metadata.subject || 'Not specified'],
-                    ['Keywords', metadata.keywords || 'Not specified'],
-                    ['Creator', metadata.creator || 'Not specified'],
-                    ['Producer', metadata.producer || 'Not specified'],
+                {metaSavedMessage && (
+                  <p
+                    role="status"
+                    className="mb-3 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {metaSavedMessage}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {(
                     [
-                      'Created',
-                      metadata.creationDate
-                        ? new Date(metadata.creationDate).toLocaleString()
-                        : 'Not specified',
-                    ],
-                    [
-                      'Modified',
-                      metadata.modificationDate
-                        ? new Date(metadata.modificationDate).toLocaleString()
-                        : 'Not specified',
-                    ],
-                  ].map(([label, value]) => (
-                    <div key={label} className="grid grid-cols-3 gap-3 py-2.5 text-xs">
-                      <dt className="font-semibold text-slate-500 dark:text-slate-400">{label}</dt>
-                      <dd className="col-span-2 break-words text-slate-900 dark:text-slate-100">
-                        {value}
-                      </dd>
+                      ['title', 'Title'],
+                      ['author', 'Author'],
+                      ['subject', 'Subject'],
+                      ['keywords', 'Keywords (comma-separated)'],
+                      ['creator', 'Creator'],
+                      ['producer', 'Producer'],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <div key={field}>
+                      <label
+                        htmlFor={`meta-${field}`}
+                        className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+                      >
+                        {label}
+                      </label>
+                      <input
+                        id={`meta-${field}`}
+                        type="text"
+                        value={editMeta[field]}
+                        onChange={(e) => {
+                          const nextValue = e.target.value;
+                          setMetaDraft({
+                            source: pdfSource.metadata,
+                            values: { ...editMeta, [field]: nextValue },
+                            dirty: true,
+                          });
+                          setMetaSavedMessage(null);
+                        }}
+                        placeholder="Not set"
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                      />
                     </div>
                   ))}
+                </div>
+
+                <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-200 pt-3 text-xs sm:grid-cols-3 dark:border-slate-800">
+                  <div>
+                    <dt className="font-medium text-slate-500 dark:text-slate-400">Created</dt>
+                    <dd className="mt-0.5 text-slate-900 dark:text-slate-100">
+                      {pdfSource.metadata.creationDate
+                        ? new Date(pdfSource.metadata.creationDate).toLocaleString()
+                        : '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-slate-500 dark:text-slate-400">Modified</dt>
+                    <dd className="mt-0.5 text-slate-900 dark:text-slate-100">
+                      {pdfSource.metadata.modificationDate
+                        ? new Date(pdfSource.metadata.modificationDate).toLocaleString()
+                        : '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-slate-500 dark:text-slate-400">Encryption</dt>
+                    <dd className="mt-0.5 text-slate-900 dark:text-slate-100">
+                      {pdfSource.metadata.isEncrypted ? 'Encrypted' : 'Unencrypted'}
+                    </dd>
+                  </div>
                 </dl>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-6 dark:border-slate-800 dark:bg-slate-900/70">
-                <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">
-                  Page Dimensions ({metadata.pages.length})
-                </h2>
-                <div className="mt-4 max-h-96 overflow-auto">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
+                <h3 className="mb-3 font-display text-sm font-bold text-slate-950 dark:text-white">
+                  Page Dimensions ({pdfSource.metadata.pages.length})
+                </h3>
+                <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs tabular-nums">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                        <th className="py-2 pr-3 font-semibold">Page</th>
-                        <th className="py-2 pr-3 font-semibold">Points (pt)</th>
-                        <th className="py-2 pr-3 font-semibold">Inches</th>
-                        <th className="py-2 pr-3 font-semibold">Millimeters</th>
+                        <th className="py-2 pr-4 font-semibold">Page</th>
+                        <th className="py-2 pr-4 font-semibold">Points (pt)</th>
+                        <th className="py-2 pr-4 font-semibold">Millimeters (mm)</th>
                         <th className="py-2 font-semibold">Rotation</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-slate-800 dark:divide-slate-800 dark:text-slate-200">
-                      {metadata.pages.map((pg) => (
-                        <tr key={pg.pageNumber}>
-                          <td className="py-2 pr-3 font-semibold">#{pg.pageNumber}</td>
-                          <td className="py-2 pr-3">
-                            {pg.widthPt} × {pg.heightPt}
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                      {pdfSource.metadata.pages.map((p) => (
+                        <tr key={p.pageNumber}>
+                          <td className="py-2 pr-4 font-semibold text-slate-900 dark:text-slate-100">
+                            {p.pageNumber}
                           </td>
-                          <td className="py-2 pr-3">
-                            {formatPtToInches(pg.widthPt)} × {formatPtToInches(pg.heightPt)} in
+                          <td className="py-2 pr-4 text-slate-700 dark:text-slate-300">
+                            {p.widthPt} × {p.heightPt} pt
                           </td>
-                          <td className="py-2 pr-3">
-                            {formatPtToMm(pg.widthPt)} × {formatPtToMm(pg.heightPt)} mm
+                          <td className="py-2 pr-4 text-slate-700 dark:text-slate-300">
+                            {Math.round((p.widthPt * 25.4) / 72)} ×{' '}
+                            {Math.round((p.heightPt * 25.4) / 72)} mm
                           </td>
-                          <td className="py-2">{pg.rotation}°</td>
+                          <td className="py-2 text-slate-700 dark:text-slate-300">{p.rotation}°</td>
                         </tr>
                       ))}
                     </tbody>
@@ -602,5 +761,17 @@ export default function PdfViewerMetadataTool({ tool }: { tool: ToolDefinition }
     </div>
   );
 
-  return <ToolWorkspace tool={tool} workspaceOverride={workspaceOverride} />;
+  return (
+    <ToolWorkspace
+      tool={tool}
+      inputPanel={inputPanel}
+      status={lifecycle.status}
+      progress={lifecycle.progress}
+      error={lifecycle.error}
+      outputs={lifecycle.outputs}
+      primaryActionLabel=""
+      onReset={handleReset}
+      onRemoveOutput={lifecycle.removeOutput}
+    />
+  );
 }

@@ -338,6 +338,13 @@ export function useProcessingLifecycle<TConfig = Record<string, unknown>>(
     setStatus('idle');
   }, [clearOutputsInternal, defaultConfig]);
 
+  const clearOutputs = useCallback(() => {
+    clearOutputsInternal();
+    setError(null);
+    setProgress(null);
+    setStatus(filesRef.current.length > 0 ? 'ready' : 'idle');
+  }, [clearOutputsInternal]);
+
   return {
     status,
     files,
@@ -352,6 +359,7 @@ export function useProcessingLifecycle<TConfig = Record<string, unknown>>(
     removeFile,
     reorderFiles,
     clearFiles,
+    clearOutputs,
     removeOutput,
     startProcessing,
     cancelProcessing,

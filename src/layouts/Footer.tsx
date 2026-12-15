@@ -8,7 +8,7 @@ export function Footer() {
   const secondHalfCategories = CATEGORIES.slice(splitIndex);
 
   return (
-    <footer className="border-t border-slate-200 bg-slate-50 dark:border-slate-800/90 dark:bg-[#050A16]">
+    <footer className="border-t border-slate-200/95 bg-[#E6ECF5]/80 dark:border-slate-800/90 dark:bg-[#0A1326]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand & Privacy promise */}

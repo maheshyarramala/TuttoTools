@@ -2,12 +2,21 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { FileText, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  destroyPdfJsDocument,
-  loadPdfJsDocument,
-  renderPdfPageToCanvas,
-} from '../../services/pdf/pdfJsService';
+  acquireCachedPdfDocument,
+  extractPageTextSpans,
+  releaseCachedPdfDocument,
+  type PdfTextSpanOverlayItem,
+} from '../../services/pdf/pdfJsCache';
+import { renderPdfPageToCanvas } from '../../services/pdf/pdfJsService';
 
 export type PdfFitMode = 'custom' | 'width' | 'page';
+
+export interface PdfHighlightRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export interface PdfPageCanvasProps {
   /** Either an already-open PDF.js proxy OR raw PDF bytes. */
@@ -23,6 +32,10 @@ export interface PdfPageCanvasProps {
   className?: string;
   /** Optional overlay rendered directly over the rendered page bounds (e.g. signature placement). */
   overlay?: ReactNode;
+  /** Optional normalized [0..1] highlight rectangles (e.g. search results). */
+  highlightRects?: PdfHighlightRect[];
+  /** Enable a transparent selectable text layer over the canvas so users can highlight & copy text. */
+  selectableText?: boolean;
   onPageDimensions?: (dims: { width: number; height: number }) => void;
 }
 
@@ -38,6 +51,8 @@ export function PdfPageCanvas({
   maxHeightPx = 640,
   className = '',
   overlay,
+  highlightRects,
+  selectableText = false,
   onPageDimensions,
 }: PdfPageCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -45,6 +60,7 @@ export function PdfPageCanvas({
   const [rendering, setRendering] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [dims, setDims] = useState<{ width: number; height: number } | null>(null);
+  const [textSpans, setTextSpans] = useState<PdfTextSpanOverlayItem[]>([]);
   const onDimsRef = useRef(onPageDimensions);
 
   useEffect(() => {
@@ -55,7 +71,9 @@ export function PdfPageCanvas({
     if (!pdfDoc && !pdfBytes) return;
 
     let cancelled = false;
-    let ownedDoc: PDFDocumentProxy | null = null;
+    const renderAbort = new AbortController();
+    const cachedBytesRef = !pdfDoc && pdfBytes ? pdfBytes : null;
+    let acquiredCache = false;
 
     const runRender = async () => {
       setRendering(true);
@@ -63,9 +81,9 @@ export function PdfPageCanvas({
 
       try {
         let activeDoc = pdfDoc ?? null;
-        if (!activeDoc && pdfBytes) {
-          ownedDoc = await loadPdfJsDocument(pdfBytes, password);
-          activeDoc = ownedDoc;
+        if (!activeDoc && cachedBytesRef) {
+          activeDoc = await acquireCachedPdfDocument(cachedBytesRef, password);
+          acquiredCache = true;
         }
         if (cancelled || !activeDoc) return;
 
@@ -100,23 +118,37 @@ export function PdfPageCanvas({
           canvas,
           effectiveScale,
           rotationOffset,
+          { signal: renderAbort.signal },
         );
 
         if (!cancelled) {
           setDims(rendered);
           onDimsRef.current?.(rendered);
+          if (selectableText) {
+            try {
+              const spans = await extractPageTextSpans(
+                activeDoc,
+                safePageNum,
+                rendered.width,
+                rendered.height,
+                rotationOffset,
+              );
+              if (!cancelled) setTextSpans(spans);
+            } catch {
+              if (!cancelled) setTextSpans([]);
+            }
+          } else {
+            setTextSpans([]);
+          }
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && !(err instanceof DOMException && err.name === 'AbortError')) {
           const msg = err instanceof Error ? err.message : 'Preview unavailable in this browser.';
           setRenderError(msg);
         }
       } finally {
         if (!cancelled) {
           setRendering(false);
-        }
-        if (ownedDoc) {
-          void destroyPdfJsDocument(ownedDoc);
         }
       }
     };
@@ -125,11 +157,23 @@ export function PdfPageCanvas({
 
     return () => {
       cancelled = true;
-      if (ownedDoc) {
-        void destroyPdfJsDocument(ownedDoc);
+      renderAbort.abort();
+      if (acquiredCache && cachedBytesRef) {
+        releaseCachedPdfDocument(cachedBytesRef, password);
       }
     };
-  }, [pdfDoc, pdfBytes, password, pageNumber, scale, fitMode, rotationOffset, maxWidthPx, maxHeightPx]);
+  }, [
+    pdfDoc,
+    pdfBytes,
+    password,
+    pageNumber,
+    scale,
+    fitMode,
+    rotationOffset,
+    maxWidthPx,
+    maxHeightPx,
+    selectableText,
+  ]);
 
   return (
     <div
@@ -154,6 +198,49 @@ export function PdfPageCanvas({
             aria-label={`Preview of PDF page ${pageNumber}`}
             className="block max-w-full"
           />
+
+          {/* Search match highlights */}
+          {highlightRects && highlightRects.length > 0 && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              {highlightRects.map((rect, idx) => (
+                <div
+                  key={`${rect.x}-${rect.y}-${idx}`}
+                  className="absolute rounded-[2px] bg-amber-400/45 ring-1 ring-amber-500/80"
+                  style={{
+                    left: `${rect.x * 100}%`,
+                    top: `${rect.y * 100}%`,
+                    width: `${rect.width * 100}%`,
+                    height: `${rect.height * 100}%`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Optional selectable/copyable text layer */}
+          {selectableText && textSpans.length > 0 && (
+            <div
+              aria-label={`Selectable text layer for page ${pageNumber}`}
+              className="absolute inset-0 overflow-hidden select-text"
+            >
+              {textSpans.map((span, idx) => (
+                <span
+                  key={idx}
+                  className="absolute leading-none whitespace-pre text-transparent selection:bg-indigo-500/35"
+                  style={{
+                    left: `${span.leftPercent}%`,
+                    top: `${span.topPercent}%`,
+                    width: `${span.widthPercent}%`,
+                    height: `${span.heightPercent}%`,
+                    fontSize: `${span.fontSizePx}px`,
+                  }}
+                >
+                  {span.str}
+                </span>
+              ))}
+            </div>
+          )}
+
           {overlay && <div className="absolute inset-0">{overlay}</div>}
         </div>
       )}

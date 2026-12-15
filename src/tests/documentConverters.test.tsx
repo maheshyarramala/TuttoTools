@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach } from 'vitest';
+import { ToastProvider } from '../hooks/useToast';
 import { getToolBySlug } from '../registry/toolRegistry';
 import { readFileAsArrayBuffer } from '../services/fileService';
 import { buildDocxBlob, parseDocxBuffer } from '../services/documents/docxService';
@@ -242,15 +245,22 @@ describe('Document & Spreadsheet Converters (Excel/CSV, Word DOCX, Images, PDF)'
     expect(wordPdfTool).toBeDefined();
     expect(pdfWordTool).toBeDefined();
 
+    const renderWithProviders = (ui: ReactNode) =>
+      render(
+        <MemoryRouter>
+          <ToastProvider>{ui}</ToastProvider>
+        </MemoryRouter>,
+      );
+
     if (excelWordTool) {
-      render(<ExcelToWordTool tool={excelWordTool} />);
+      renderWithProviders(<ExcelToWordTool tool={excelWordTool} />);
       fireEvent.click(screen.getByRole('button', { name: /Load Sample Sheet/i }));
       expect(screen.getByRole('button', { name: /Download Word \(\.docx\)/i })).toBeInTheDocument();
       cleanup();
     }
 
     if (jsonHtmlTool) {
-      render(<ExcelCsvToJsonHtmlTool tool={jsonHtmlTool} />);
+      renderWithProviders(<ExcelCsvToJsonHtmlTool tool={jsonHtmlTool} />);
       expect(screen.getByLabelText('Generated JSON output')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /HTML Table/i }));
       expect(screen.getByRole('button', { name: /Download \.html/i })).toBeInTheDocument();
@@ -258,13 +268,13 @@ describe('Document & Spreadsheet Converters (Excel/CSV, Word DOCX, Images, PDF)'
     }
 
     if (wordPdfTool) {
-      render(<WordImagesToPdfTool tool={wordPdfTool} />);
+      renderWithProviders(<WordImagesToPdfTool tool={wordPdfTool} />);
       expect(screen.getByRole('button', { name: /Convert & Download PDF/i })).toBeDisabled();
       cleanup();
     }
 
     if (pdfWordTool) {
-      render(<PdfToWordTextTool tool={pdfWordTool} />);
+      renderWithProviders(<PdfToWordTextTool tool={pdfWordTool} />);
       expect(screen.getByRole('button', { name: /Choose PDF File/i })).toBeInTheDocument();
       cleanup();
     }

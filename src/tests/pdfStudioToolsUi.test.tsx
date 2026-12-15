@@ -1,7 +1,9 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../hooks/useToast';
 import AdvancedPdfStudioTool from '../tools/pdf/AdvancedPdfStudioTool';
 import { getToolBySlug } from '../registry/toolRegistry';
 
@@ -30,7 +32,13 @@ describe('Advanced PDF Studio UI', () => {
     if (!tool) return;
 
     const user = userEvent.setup();
-    render(<AdvancedPdfStudioTool tool={tool} />);
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <AdvancedPdfStudioTool tool={tool} />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
     await user.upload(screen.getByLabelText('Choose a file to process'), file);
 
     expect(await screen.findByText('two-pages.pdf · 2 pages')).toBeInTheDocument();

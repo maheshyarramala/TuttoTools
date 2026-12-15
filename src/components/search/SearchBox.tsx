@@ -12,6 +12,8 @@ interface SearchBoxProps {
   initialQuery?: string;
   size?: 'md' | 'lg';
   autoFocus?: boolean;
+  /** Disable empty-query dropdown when embedded inside SearchModal which already renders Favorites & Recent. */
+  showQuickAccessDropdown?: boolean;
   onSelectComplete?: () => void;
 }
 
@@ -25,10 +27,11 @@ const SUGGESTED_QUERIES = [
 ];
 
 export function SearchBox({
-  placeholder = `Search ${TOTAL_TOOLS_COUNT} tools by name, category, or task (e.g., PDF, JSON, EMI)...`,
+  placeholder = `Search ${TOTAL_TOOLS_COUNT} tools (e.g., PDF, JSON, resize, EMI)...`,
   initialQuery = '',
   size = 'lg',
   autoFocus = false,
+  showQuickAccessDropdown = true,
   onSelectComplete,
 }: SearchBoxProps) {
   const [query, setQuery] = useState(initialQuery);
@@ -76,7 +79,7 @@ export function SearchBox({
   }, [trimmedQuery, favoriteTools, recentTools]);
 
   const hasDropdownContent =
-    isOpen && (trimmedQuery.length > 0 || quickTools.length > 0);
+    isOpen && (trimmedQuery.length > 0 || (showQuickAccessDropdown && quickTools.length > 0));
 
   const handleSubmit = (searchValue: string) => {
     const trimmed = searchValue.trim();
@@ -154,6 +157,7 @@ export function SearchBox({
           }
           aria-label="Search TuttoTools tools"
           autoFocus={autoFocus}
+          data-autofocus={autoFocus ? 'true' : undefined}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -163,7 +167,11 @@ export function SearchBox({
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className={`w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 transition-colors focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0D172E] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-400 ${inputHeightClass}`}
+          className={`w-full rounded-xl border border-slate-300/90 bg-white text-slate-900 placeholder:text-slate-500 transition-all focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 focus:outline-none dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:placeholder:text-slate-400 dark:shadow-none dark:focus:border-blue-400 dark:focus:ring-blue-400/15 ${
+            size === 'lg'
+              ? 'shadow-[0_2px_6px_rgba(15,23,42,0.05),0_12px_28px_-14px_rgba(37,99,235,0.28)]'
+              : 'shadow-2xs'
+          } ${inputHeightClass}`}
         />
 
         <div className="absolute top-1/2 right-1.5 sm:right-2 flex -translate-y-1/2 items-center gap-1">

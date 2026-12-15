@@ -236,8 +236,8 @@ describe('Stage 25 — New & Upgraded Tool UI Integration', () => {
 
     const pdfCompTool = getToolBySlug('pdf-compressor')!;
     renderTool(<PdfCompressorTool tool={pdfCompTool} />);
-    fireEvent.click(screen.getByRole('radio', { name: /Balanced Image Compression/i }));
-    expect(screen.getByLabelText(/Embedded Page Image Quality/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Balanced Scan Compression/i }));
+    expect(screen.getByLabelText(/JPEG image quality/i)).toBeInTheDocument();
 
     const qrTool = getToolBySlug('qr-code-generator')!;
     renderTool(<QrCodeGeneratorTool tool={qrTool} />);

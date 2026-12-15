@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom';
 import { CATEGORY_MAP } from '../../categories/categories';
 import { useFavoriteTools } from '../../hooks/useFavoriteTools';
 import { useToast } from '../../hooks/useToast';
-import { getRelatedTools, getStatusLabel, TOTAL_TOOLS_COUNT } from '../../registry/toolRegistry';
+import { getRelatedTools, getStatusLabel } from '../../registry/toolRegistry';
 import type {
   ProcessingError,
   ProcessingProgress,
@@ -144,23 +144,27 @@ export function ToolWorkspace({
             <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
               <span>{category.name}</span>
               <span aria-hidden="true">·</span>
-              <span
-                className={
-                  tool.status === 'available'
-                    ? 'font-semibold text-emerald-700 dark:text-emerald-400'
-                    : 'font-semibold text-amber-700 dark:text-amber-400'
-                }
-              >
-                {getStatusLabel(tool.status)}
-              </span>
-              {tool.status !== 'available' && (
+              {tool.status === 'available' ? (
                 <>
+                  <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                    100% Browser-Local
+                  </span>
+                  {tool.engine?.inputMode === 'multiple-files' && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>Batch-ready</span>
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold text-amber-700 dark:text-amber-400">
+                    {getStatusLabel(tool.status)}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span>Scheduled for Phase {tool.phase}</span>
                 </>
               )}
-              <span aria-hidden="true">·</span>
-              <span>Tool #{tool.number} of {TOTAL_TOOLS_COUNT}</span>
             </div>
           </div>
         </div>

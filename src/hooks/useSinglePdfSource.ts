@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { readFileAsArrayBuffer } from '../services/fileService';
 import {
   inspectPdfSecurity,
+  unlockPdfWithPassword,
   type PdfSecurityInspection,
 } from '../services/pdf/pdfCryptoService';
 import { getPdfPageCount, inspectPdfMetadata, type PdfMetadataInfo } from '../services/pdf/pdfManipulationService';
@@ -27,11 +28,19 @@ export interface SinglePdfSourceResult {
   security: PdfSecurityInspection | null;
   loading: boolean;
   error: string | null;
+  /** Whether the currently loaded PDF was unlocked inline with a password. */
+  unlockedInline: boolean;
+  /** Inline unlock progress state. */
+  isUnlocking: boolean;
+  /** Last inline unlock error message, if any. */
+  unlockError: string | null;
+  /** Unlocks an encrypted PDF inline in memory without modifying the user's original file. */
+  unlockWithPassword: (password: string) => Promise<boolean>;
 }
 
 /**
  * Loads raw bytes, security inspection, and page count (or full metadata) for a single validated PDF file item.
- * Keeps state tied to `file.id` so switching or clearing files never flickers stale bytes.
+ * Includes built-in inline password unlocking for RC4, AES-128, and AES-256 PDFs.
  */
 export function useSinglePdfSource(
   file: ValidatedFileItem | undefined,
@@ -39,6 +48,15 @@ export function useSinglePdfSource(
 ): SinglePdfSourceResult {
   const { includeMetadata = false, overrideBytes = null } = options;
   const [loaded, setLoaded] = useState<LoadedPdfState | null>(null);
+  const [inlineUnlocked, setInlineUnlocked] = useState<{
+    fileId: string;
+    bytes: Uint8Array;
+  } | null>(null);
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+
+  const effectiveOverride =
+    overrideBytes ?? (file && inlineUnlocked?.fileId === file.id ? inlineUnlocked.bytes : null);
 
   useEffect(() => {
     if (!file) return;
@@ -48,8 +66,8 @@ export function useSinglePdfSource(
 
     const load = async () => {
       try {
-        const bytes = overrideBytes
-          ? overrideBytes
+        const bytes = effectiveOverride
+          ? effectiveOverride
           : new Uint8Array(await readFileAsArrayBuffer(file.file));
         if (cancelled) return;
 
@@ -59,7 +77,7 @@ export function useSinglePdfSource(
         if (!security.isValidPdf || security.isZeroPage) {
           setLoaded({
             fileId: currentId,
-            overrideKey: overrideBytes,
+            overrideKey: effectiveOverride,
             bytes: null,
             rawBytes: bytes,
             pageCount: 0,
@@ -73,7 +91,7 @@ export function useSinglePdfSource(
         if (security.isEncrypted) {
           setLoaded({
             fileId: currentId,
-            overrideKey: overrideBytes,
+            overrideKey: effectiveOverride,
             bytes: null,
             rawBytes: bytes,
             pageCount: security.pageCount,
@@ -89,7 +107,7 @@ export function useSinglePdfSource(
           if (!cancelled) {
             setLoaded({
               fileId: currentId,
-              overrideKey: overrideBytes,
+              overrideKey: effectiveOverride,
               bytes,
               rawBytes: bytes,
               pageCount: metadata.pageCount,
@@ -103,7 +121,7 @@ export function useSinglePdfSource(
           if (!cancelled) {
             setLoaded({
               fileId: currentId,
-              overrideKey: overrideBytes,
+              overrideKey: effectiveOverride,
               bytes,
               rawBytes: bytes,
               pageCount,
@@ -117,7 +135,7 @@ export function useSinglePdfSource(
         if (!cancelled) {
           setLoaded({
             fileId: currentId,
-            overrideKey: overrideBytes,
+            overrideKey: effectiveOverride,
             bytes: null,
             rawBytes: null,
             pageCount: 0,
@@ -137,7 +155,34 @@ export function useSinglePdfSource(
     return () => {
       cancelled = true;
     };
-  }, [file, includeMetadata, overrideBytes]);
+  }, [file, includeMetadata, effectiveOverride]);
+
+  const unlockWithPassword = useCallback(
+    async (password: string): Promise<boolean> => {
+      if (!file || !loaded || loaded.fileId !== file.id || !loaded.rawBytes) {
+        return false;
+      }
+      setIsUnlocking(true);
+      setUnlockError(null);
+      try {
+        const res = await unlockPdfWithPassword(loaded.rawBytes, password);
+        if (!res.ok || !res.bytes) {
+          setUnlockError(res.message);
+          return false;
+        }
+        setInlineUnlocked({ fileId: file.id, bytes: res.bytes });
+        return true;
+      } catch (err) {
+        setUnlockError(
+          err instanceof Error ? err.message : 'Unable to unlock this PDF with the supplied password.',
+        );
+        return false;
+      } finally {
+        setIsUnlocking(false);
+      }
+    },
+    [file, loaded],
+  );
 
   if (!file) {
     return {
@@ -148,10 +193,14 @@ export function useSinglePdfSource(
       security: null,
       loading: false,
       error: null,
+      unlockedInline: false,
+      isUnlocking: false,
+      unlockError: null,
+      unlockWithPassword,
     };
   }
 
-  if (!loaded || loaded.fileId !== file.id || loaded.overrideKey !== overrideBytes) {
+  if (!loaded || loaded.fileId !== file.id || loaded.overrideKey !== effectiveOverride) {
     return {
       bytes: null,
       rawBytes: null,
@@ -160,6 +209,10 @@ export function useSinglePdfSource(
       security: null,
       loading: true,
       error: null,
+      unlockedInline: Boolean(inlineUnlocked?.fileId === file.id),
+      isUnlocking,
+      unlockError,
+      unlockWithPassword,
     };
   }
 
@@ -171,6 +224,9 @@ export function useSinglePdfSource(
     security: loaded.security,
     loading: false,
     error: loaded.error,
+    unlockedInline: Boolean(inlineUnlocked?.fileId === file.id),
+    isUnlocking,
+    unlockError,
+    unlockWithPassword,
   };
 }
-

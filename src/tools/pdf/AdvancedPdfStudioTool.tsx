@@ -31,7 +31,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { FileUploader } from '../../components/engine';
+import { FileUploader, ToolWorkspace } from '../../components/engine';
 import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
 import { PdfPageCanvas } from '../../components/pdf/PdfPageCanvas';
 import { PdfThumbnailGrid, type PdfThumbnailItem } from '../../components/pdf/PdfThumbnailGrid';
@@ -51,6 +51,10 @@ import {
   searchPdfDocumentText,
   type PdfTextSearchMatch,
 } from '../../services/pdf/pdfJsService';
+import {
+  findPdfTextMatchBoxes,
+  type PdfNormalizedTextBox,
+} from '../../services/pdf/pdfJsCache';
 import { estimatePdfCompression } from '../../services/pdf/pdfManipulationService';
 import {
   analyzeOcrPdfUnicodeCompatibility,
@@ -276,6 +280,7 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
   // Search & OCR
   const [searchQuery, setSearchQuery] = useState('');
   const [searchMatches, setSearchMatches] = useState<PdfTextSearchMatch[]>([]);
+  const [searchHighlightBoxes, setSearchHighlightBoxes] = useState<PdfNormalizedTextBox[]>([]);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [ocrLanguage, setOcrLanguage] = useState('eng');
@@ -1102,6 +1107,7 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
   const handleSearch = async () => {
     if (!pdfDocument || !searchQuery.trim()) {
       setSearchMatches([]);
+      setSearchHighlightBoxes([]);
       setSearchError(null);
       return;
     }
@@ -1115,6 +1121,18 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
       if (!controller.signal.aborted) {
         setSearchMatches(results);
         if (results[0]) goToPage(results[0].pageNumber);
+        try {
+          const boxes = await findPdfTextMatchBoxes(pdfDocument, searchQuery, {
+            pageNumbers: results.map((m) => m.pageNumber),
+            signal: controller.signal,
+          });
+          if (!controller.signal.aborted) {
+            setSearchHighlightBoxes(boxes);
+          }
+        } catch {
+          // Graceful fallback when running under simplified PDF.js test mocks
+          if (!controller.signal.aborted) setSearchHighlightBoxes([]);
+        }
       }
     } catch (error) {
       if (!controller.signal.aborted) setSearchError(messageFromError(error));
@@ -1508,18 +1526,21 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
     annotations.filter((item) => item.pageNumber === safePage).length + currentPageNotes.length;
 
   return (
-    <div className="toolora-pdf-studio space-y-5 pb-[env(safe-area-inset-bottom)]">
-      <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/70 dark:bg-indigo-950/30">
-        <div className="flex items-start gap-3">
-          <FileText className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700 dark:text-indigo-300" aria-hidden="true" />
-          <div className="min-w-0">
-            <h2 className="font-semibold text-slate-950 dark:text-white">{tool.name}</h2>
-            <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
-              100% browser-local PDF workspace. Reorder, rotate, duplicate, insert pages from another PDF, annotate with highlight/underline/strike-through/freehand/text/images with Undo &amp; Redo, optimize file size, and preview before exporting. Your original file stays untouched until export.
-            </p>
+    <ToolWorkspace
+      tool={tool}
+      workspaceOverride={
+        <div className="toolora-pdf-studio space-y-5 pb-[env(safe-area-inset-bottom)]">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/70 dark:bg-blue-950/30">
+            <div className="flex items-start gap-3">
+              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 className="font-semibold text-slate-950 dark:text-white">All-in-One Local PDF Workspace</h2>
+                <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+                  100% browser-local PDF workspace. Reorder, rotate, duplicate, insert pages from another PDF, annotate with highlight/underline/strike-through/freehand/text/images with Undo &amp; Redo, optimize file size, and preview before exporting. Your original file stays untouched until export.
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
       <FileUploader
         files={lifecycle.files}
@@ -1781,13 +1802,37 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
                 />
               </label>
               {(annotationMode === 'text' || annotationMode === 'note') && (
-                <input
-                  value={annotationText}
-                  onChange={(event) => setAnnotationText(event.target.value)}
-                  aria-label="Annotation text"
-                  placeholder={annotationMode === 'note' ? 'Sticky note comment' : 'Text to place on page'}
-                  className="min-h-10 min-w-40 flex-1 rounded-lg border border-slate-300 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                />
+                <div className="flex min-w-44 flex-1 flex-wrap items-center gap-1.5">
+                  <input
+                    value={annotationText}
+                    onChange={(event) => setAnnotationText(event.target.value)}
+                    aria-label="Annotation text"
+                    placeholder={annotationMode === 'note' ? 'Sticky note comment' : 'Text to place on page'}
+                    className="min-h-10 min-w-36 flex-1 rounded-lg border border-slate-300 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                  />
+                  {annotationMode === 'text' && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      {[
+                        { label: 'APPROVED', color: '#15803d' },
+                        { label: 'CONFIDENTIAL', color: '#dc2626' },
+                        { label: 'DRAFT', color: '#475569' },
+                        { label: 'PAID', color: '#2563eb' },
+                      ].map((stamp) => (
+                        <button
+                          key={stamp.label}
+                          type="button"
+                          onClick={() => {
+                            setAnnotationText(stamp.label);
+                            setAnnotationColor(stamp.color);
+                          }}
+                          className="rounded border border-slate-300 bg-slate-50 px-1.5 py-1 text-[10px] font-bold tracking-wide text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        >
+                          {stamp.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
               {annotationMode === 'note' && (
                 <input
@@ -2122,6 +2167,11 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
                     maxWidthPx={compareBytes ? 680 : 900}
                     maxHeightPx={760}
                     onPageDimensions={setPageDimensions}
+                    highlightRects={searchHighlightBoxes.filter(
+                      (box) =>
+                        box.pageNumber ===
+                        (activePlanItem?.kind === 'source' ? activePlanItem.sourcePageNumber : safePage),
+                    )}
                     overlay={
                       <>
                         <canvas
@@ -2615,6 +2665,8 @@ export default function AdvancedPdfStudioTool({ tool }: { tool: ToolDefinition }
           </div>
         </div>
       )}
-    </div>
+        </div>
+      }
+    />
   );
 }

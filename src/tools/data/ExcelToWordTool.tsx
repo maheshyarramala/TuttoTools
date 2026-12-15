@@ -9,6 +9,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
 import { downloadBlob, formatFileSize } from '../../services/fileService';
 import { DOCX_THEMES, type DocxThemeId } from '../../services/documents/docxService';
@@ -22,8 +23,7 @@ import {
 
 const THEME_LIST = Object.values(DOCX_THEMES);
 
-const ExcelToWordTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
-  void _tool;
+const ExcelToWordTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
 
   const [data, setData] = useState<UnifiedTabularData | null>(null);
   const [selectedSheets, setSelectedSheets] = useState<string[]>([]);
@@ -141,7 +141,10 @@ const ExcelToWordTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
   const previewRows = previewSheet ? previewSheet.matrix.slice(0, 40) : [];
 
   return (
-    <div className="space-y-5">
+    <ToolWorkspace
+      tool={tool}
+      workspaceOverride={
+        <div className="space-y-5">
       {/* Upload Dropzone */}
       <div
         onDragOver={(e) => {
@@ -517,7 +520,9 @@ const ExcelToWordTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
           </div>
         </div>
       )}
-    </div>
+        </div>
+      }
+    />
   );
 };
 

@@ -660,21 +660,142 @@ async function decryptDictEntriesAsync(
   }
 }
 
+function randomBytes(length: number): Uint8Array {
+  const out = new Uint8Array(length);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(out);
+  } else {
+    for (let i = 0; i < length; i += 1) {
+      out[i] = (i * 37 + 91) & 0xff;
+    }
+  }
+  return out;
+}
+
+async function aesCbcEncryptWithPkcs7(
+  keyBytes: Uint8Array,
+  plaintext: Uint8Array,
+): Promise<Uint8Array> {
+  const subtle = getSubtleCrypto();
+  if (!subtle) {
+    throw new Error('Web Crypto API is unavailable for AES encryption.');
+  }
+  const iv = randomBytes(16);
+  const key = await subtle.importKey(
+    'raw',
+    new Uint8Array(keyBytes),
+    { name: 'AES-CBC' },
+    false,
+    ['encrypt'],
+  );
+  const ciphertext = await subtle.encrypt(
+    { name: 'AES-CBC', iv: new Uint8Array(iv) },
+    key,
+    new Uint8Array(plaintext),
+  );
+  return concatBytes(iv, new Uint8Array(ciphertext));
+}
+
+async function encryptPdfObjectAesAsync(
+  obj: unknown,
+  keyBytes: Uint8Array,
+): Promise<unknown> {
+  if (obj instanceof PDFString || obj instanceof PDFHexString) {
+    const encrypted = await aesCbcEncryptWithPkcs7(keyBytes, extractStringBytes(obj));
+    return PDFHexString.of(bytesToHex(encrypted));
+  }
+
+  if (obj instanceof PDFRawStream) {
+    await encryptDictEntriesAesAsync(obj.dict, keyBytes);
+    const encryptedBytes = await aesCbcEncryptWithPkcs7(keyBytes, obj.contents);
+    return PDFRawStream.of(obj.dict, encryptedBytes);
+  }
+
+  if (obj instanceof PDFDict) {
+    await encryptDictEntriesAesAsync(obj, keyBytes);
+    return obj;
+  }
+
+  if (obj instanceof PDFArray) {
+    for (let i = 0; i < obj.size(); i += 1) {
+      const item = obj.get(i);
+      const updated = await encryptPdfObjectAesAsync(item, keyBytes);
+      if (updated !== item && updated !== undefined) {
+        obj.set(i, updated as never);
+      }
+    }
+    return obj;
+  }
+
+  return obj;
+}
+
+async function encryptDictEntriesAesAsync(dict: PDFDict, keyBytes: Uint8Array): Promise<void> {
+  const entries = dict.entries();
+  for (const [key, value] of entries) {
+    const updated = await encryptPdfObjectAesAsync(value, keyBytes);
+    if (updated !== value && updated !== undefined) {
+      dict.set(key, updated as never);
+    }
+  }
+}
+
+export type PdfProtectEncryption = 'aes-256' | 'aes-128' | 'rc4-128';
+
 export interface ProtectPdfOptions {
   userPassword: string;
   ownerPassword?: string;
   allowPrinting?: boolean;
   allowCopying?: boolean;
   allowModifying?: boolean;
+  /** Encryption strength: AES-256 (recommended, ISO 32000-2), AES-128, or RC4-128 (legacy). */
+  encryption?: PdfProtectEncryption;
+}
+
+export interface PasswordStrengthInfo {
+  score: 0 | 1 | 2 | 3 | 4;
+  label: 'Empty' | 'Weak' | 'Fair' | 'Good' | 'Strong';
+}
+
+export function evaluatePasswordStrength(password: string): PasswordStrengthInfo {
+  if (!password) return { score: 0, label: 'Empty' };
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
+  if (/\d/.test(password) && /[^A-Za-z0-9]/.test(password)) score += 1;
+  if (password.length < 6) score = Math.min(score, 1);
+
+  const clamped = Math.max(1, Math.min(4, score)) as 1 | 2 | 3 | 4;
+  const labels: Record<1 | 2 | 3 | 4, PasswordStrengthInfo['label']> = {
+    1: 'Weak',
+    2: 'Fair',
+    3: 'Good',
+    4: 'Strong',
+  };
+  return { score: clamped, label: labels[clamped] };
+}
+
+export function generateStrongPassword(length = 16): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*_-';
+  const bytes = randomBytes(Math.max(10, Math.min(32, length)));
+  let result = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    result += alphabet[bytes[i] % alphabet.length];
+  }
+  return result;
 }
 
 /**
- * Generates a genuinely password-protected PDF (Standard Security Handler V=2, R=3, RC4-128).
+ * Generates a genuinely password-protected PDF supporting:
+ * - AES-256 (ISO 32000-2 Standard Security Handler V=5, R=6)
+ * - AES-128 (ISO 32000-1 Standard Security Handler V=4, R=4)
+ * - RC4-128 (Legacy Standard Security Handler V=2, R=3)
  */
 export async function protectPdfWithPassword(
   sourceBytes: Uint8Array,
   options: ProtectPdfOptions,
-): Promise<{ bytes: Uint8Array; pageCount: number }> {
+): Promise<{ bytes: Uint8Array; pageCount: number; encryption: PdfProtectEncryption }> {
   if (!options.userPassword) {
     throw new Error('Enter a password to protect this PDF.');
   }
@@ -713,57 +834,170 @@ export async function protectPdfWithPassword(
   if (options.allowCopying ?? true) {
     permissions |= (1 << 4) | (1 << 9);
   }
-  // Convert to signed 32-bit int
   permissions = permissions | 0;
 
-  // Generate 16-byte random File ID via Web Crypto
-  const fileId = new Uint8Array(16);
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(fileId);
-  } else {
-    for (let i = 0; i < 16; i += 1) fileId[i] = (i * 17 + 31) & 0xff;
-  }
+  const fileId = randomBytes(16);
+  const subtleAvailable = Boolean(getSubtleCrypto());
+  const requestedMode: PdfProtectEncryption = options.encryption ?? 'rc4-128';
+  const activeMode: PdfProtectEncryption =
+    !subtleAvailable && requestedMode !== 'rc4-128' ? 'rc4-128' : requestedMode;
 
-  const revision = 3;
-  const keyLenBytes = 16;
-  const oValue = computeOwnerValue(
-    options.ownerPassword || options.userPassword,
-    options.userPassword,
-    revision,
-    keyLenBytes,
-  );
-  const fileKey = computeEncryptionKey(
-    options.userPassword,
-    oValue,
-    permissions,
-    fileId,
-    revision,
-    keyLenBytes,
-  );
-  const uValue = computeUserValue(fileKey, fileId, revision);
-
-  // Encrypt every existing indirect object
   const indirectObjects = context.enumerateIndirectObjects();
-  for (const [ref, obj] of indirectObjects) {
-    const objKey = computeObjectKey(fileKey, ref.objectNumber, ref.generationNumber);
-    const updated = transformPdfObjectInPlace(obj, objKey);
-    if (updated !== obj && updated !== undefined) {
-      context.assign(ref, updated as never);
+  let encryptDict: PDFDict;
+
+  if (activeMode === 'aes-256') {
+    const fileKey = randomBytes(32);
+    const zeroIv = new Uint8Array(16);
+    const encoder = new TextEncoder();
+    const userPwdBytes = encoder.encode(options.userPassword).subarray(0, 127);
+    const ownerPwdBytes = encoder
+      .encode(options.ownerPassword || options.userPassword)
+      .subarray(0, 127);
+
+    const uValSalt = randomBytes(8);
+    const uKeySalt = randomBytes(8);
+    const oValSalt = randomBytes(8);
+    const oKeySalt = randomBytes(8);
+
+    const uHash = await computeHashR6(userPwdBytes, uValSalt);
+    const u48 = concatBytes(uHash, uValSalt, uKeySalt);
+    const uKeyHash = await computeHashR6(userPwdBytes, uKeySalt);
+    const ueBytes = await aesCbcEncryptNoPadding(uKeyHash, zeroIv, fileKey);
+
+    const oHash = await computeHashR6(ownerPwdBytes, oValSalt, u48);
+    const o48 = concatBytes(oHash, oValSalt, oKeySalt);
+    const oKeyHash = await computeHashR6(ownerPwdBytes, oKeySalt, u48);
+    const oeBytes = await aesCbcEncryptNoPadding(oKeyHash, zeroIv, fileKey);
+
+    // Build ISO 32000-2 Perms 16-byte encrypted block
+    const permsPlain = new Uint8Array(16);
+    permsPlain.set(int32ToLittleEndian(permissions), 0);
+    permsPlain[4] = 0xff;
+    permsPlain[5] = 0xff;
+    permsPlain[6] = 0xff;
+    permsPlain[7] = 0xff;
+    permsPlain[8] = 0x54; // 'T' (EncryptMetadata = true)
+    permsPlain[9] = 0x61; // 'a'
+    permsPlain[10] = 0x64; // 'd'
+    permsPlain[11] = 0x62; // 'b'
+    permsPlain.set(randomBytes(4), 12);
+    const permsEnc = await aesCbcEncryptNoPadding(fileKey, zeroIv, permsPlain);
+
+    for (const [ref, obj] of indirectObjects) {
+      const updated = await encryptPdfObjectAesAsync(obj, fileKey);
+      if (updated !== obj && updated !== undefined) {
+        context.assign(ref, updated as never);
+      }
     }
+
+    encryptDict = context.obj({
+      Filter: PDFName.of('Standard'),
+      V: PDFNumber.of(5),
+      R: PDFNumber.of(6),
+      Length: PDFNumber.of(256),
+      P: PDFNumber.of(permissions),
+      O: PDFHexString.of(bytesToHex(o48)),
+      U: PDFHexString.of(bytesToHex(u48)),
+      OE: PDFHexString.of(bytesToHex(oeBytes)),
+      UE: PDFHexString.of(bytesToHex(ueBytes)),
+      Perms: PDFHexString.of(bytesToHex(permsEnc)),
+      EncryptMetadata: PDFBool.True,
+      StmF: PDFName.of('StdCF'),
+      StrF: PDFName.of('StdCF'),
+      CF: context.obj({
+        StdCF: context.obj({
+          AuthEvent: PDFName.of('DocOpen'),
+          CFM: PDFName.of('AESV3'),
+          Length: PDFNumber.of(32),
+        }),
+      }),
+    });
+  } else if (activeMode === 'aes-128') {
+    const revision = 4;
+    const keyLenBytes = 16;
+    const oValue = computeOwnerValue(
+      options.ownerPassword || options.userPassword,
+      options.userPassword,
+      revision,
+      keyLenBytes,
+    );
+    const fileKey = computeEncryptionKey(
+      options.userPassword,
+      oValue,
+      permissions,
+      fileId,
+      revision,
+      keyLenBytes,
+      true,
+    );
+    const uValue = computeUserValue(fileKey, fileId, revision);
+
+    for (const [ref, obj] of indirectObjects) {
+      const objKey = computeObjectKey(fileKey, ref.objectNumber, ref.generationNumber, true);
+      const updated = await encryptPdfObjectAesAsync(obj, objKey);
+      if (updated !== obj && updated !== undefined) {
+        context.assign(ref, updated as never);
+      }
+    }
+
+    encryptDict = context.obj({
+      Filter: PDFName.of('Standard'),
+      V: PDFNumber.of(4),
+      R: PDFNumber.of(4),
+      Length: PDFNumber.of(128),
+      P: PDFNumber.of(permissions),
+      O: PDFHexString.of(bytesToHex(oValue)),
+      U: PDFHexString.of(bytesToHex(uValue)),
+      EncryptMetadata: PDFBool.True,
+      StmF: PDFName.of('StdCF'),
+      StrF: PDFName.of('StdCF'),
+      CF: context.obj({
+        StdCF: context.obj({
+          AuthEvent: PDFName.of('DocOpen'),
+          CFM: PDFName.of('AESV2'),
+          Length: PDFNumber.of(16),
+        }),
+      }),
+    });
+  } else {
+    const revision = 3;
+    const keyLenBytes = 16;
+    const oValue = computeOwnerValue(
+      options.ownerPassword || options.userPassword,
+      options.userPassword,
+      revision,
+      keyLenBytes,
+    );
+    const fileKey = computeEncryptionKey(
+      options.userPassword,
+      oValue,
+      permissions,
+      fileId,
+      revision,
+      keyLenBytes,
+    );
+    const uValue = computeUserValue(fileKey, fileId, revision);
+
+    for (const [ref, obj] of indirectObjects) {
+      const objKey = computeObjectKey(fileKey, ref.objectNumber, ref.generationNumber);
+      const updated = transformPdfObjectInPlace(obj, objKey);
+      if (updated !== obj && updated !== undefined) {
+        context.assign(ref, updated as never);
+      }
+    }
+
+    encryptDict = context.obj({
+      Filter: PDFName.of('Standard'),
+      V: PDFNumber.of(2),
+      R: PDFNumber.of(3),
+      Length: PDFNumber.of(128),
+      P: PDFNumber.of(permissions),
+      O: PDFHexString.of(bytesToHex(oValue)),
+      U: PDFHexString.of(bytesToHex(uValue)),
+    });
   }
 
-  // Register /Encrypt dictionary (unencrypted itself per PDF spec)
-  const encryptDict = context.obj({
-    Filter: PDFName.of('Standard'),
-    V: PDFNumber.of(2),
-    R: PDFNumber.of(3),
-    Length: PDFNumber.of(128),
-    P: PDFNumber.of(permissions),
-    O: PDFHexString.of(bytesToHex(oValue)),
-    U: PDFHexString.of(bytesToHex(uValue)),
-  });
   const encryptRef = context.register(encryptDict);
-
   const fileIdHex = PDFHexString.of(bytesToHex(fileId));
   const idArray = context.obj([fileIdHex, fileIdHex]);
 
@@ -771,7 +1005,7 @@ export async function protectPdfWithPassword(
   context.trailerInfo.ID = idArray;
 
   const encryptedBytes = await doc.save({ useObjectStreams: false });
-  return { bytes: encryptedBytes, pageCount };
+  return { bytes: encryptedBytes, pageCount, encryption: activeMode };
 }
 
 export type UnlockErrorCode =

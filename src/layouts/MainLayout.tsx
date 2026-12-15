@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { getCategoryBySlug } from '../categories/categories';
+import { PwaStatus } from '../components/pwa/PwaStatus';
 import { SearchModal } from '../components/search/SearchModal';
 import { ToastContainer } from '../components/ui/ToastContainer';
-import { PwaStatus } from '../components/pwa/PwaStatus';
 import { readDesktopSidebarCollapsed, writeDesktopSidebarCollapsed } from '../utils/storage';
 import { DesktopSidebar } from './DesktopSidebar';
 import { DesktopTopBar } from './DesktopTopBar';
@@ -17,6 +18,20 @@ export function MainLayout() {
     readDesktopSidebarCollapsed(),
   );
   const location = useLocation();
+
+  // Hide mobile bottom nav inside individual tool workspaces to maximize usable screen height
+  const toolSlugCandidate = location.pathname.startsWith('/tools/')
+    ? location.pathname.slice('/tools/'.length)
+    : '';
+  const isIndividualToolRoute =
+    Boolean(toolSlugCandidate) && !getCategoryBySlug(toolSlugCandidate);
+
+  useEffect(() => {
+    document.body.classList.toggle('tuttotools-tool-route', isIndividualToolRoute);
+    return () => {
+      document.body.classList.remove('tuttotools-tool-route');
+    };
+  }, [isIndividualToolRoute]);
 
   const toggleSidebarCollapsed = () => {
     setSidebarCollapsed((prev) => {
@@ -61,10 +76,10 @@ export function MainLayout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-slate-900 lg:flex-row dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="flex min-h-screen flex-col bg-[#F2F5FA] text-slate-900 lg:flex-row dark:bg-[#070E1D] dark:text-slate-100">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-indigo-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-blue-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
       >
         Skip to main content
       </a>
@@ -82,7 +97,7 @@ export function MainLayout() {
 
       {/* Main viewport column */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        {/* Existing Mobile & Tablet Header (< lg) — completely preserved */}
+        {/* Mobile & Tablet Header (< lg) */}
         <div className="lg:hidden">
           <Header onOpenSearch={() => setSearchOpen(true)} />
         </div>
@@ -100,7 +115,9 @@ export function MainLayout() {
           <Outlet />
         </main>
 
-        <MobileBottomNav onOpenSearch={() => setSearchOpen(true)} />
+        {!isIndividualToolRoute && (
+          <MobileBottomNav onOpenSearch={() => setSearchOpen(true)} />
+        )}
         <Footer />
       </div>
 

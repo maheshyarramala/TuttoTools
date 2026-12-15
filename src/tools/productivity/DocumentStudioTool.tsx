@@ -541,7 +541,7 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
             <section className="min-w-0 space-y-2">
               <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-slate-900 dark:text-white">Live document preview</h3><span className="text-[11px] text-slate-500">{pageSize} · {fontSize} pt</span></div>
               <article className="min-h-[560px] overflow-hidden rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-white sm:p-10" style={{ fontFamily, fontSize: `${fontSize}pt`, lineHeight: 1.65 }}>
-                <h1 className="mb-6 border-b border-slate-200 pb-3 text-2xl font-bold">{title || 'Untitled document'}</h1>
+                <h2 className="mb-6 border-b border-slate-200 pb-3 text-2xl font-bold">{title || 'Untitled document'}</h2>
                 {rendered.safeHtml ? <div className="document-studio-preview max-w-none" dangerouslySetInnerHTML={{ __html: rendered.safeHtml }} /> : <div className="flex min-h-[380px] flex-col items-center justify-center text-center text-slate-400"><FileText className="mb-3 h-10 w-10" /><p className="text-sm">Your document preview will appear here.</p></div>}
               </article>
             </section>

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
+import { PdfInlineUnlockBanner } from '../../components/pdf/PdfInlineUnlockBanner';
+import { PdfThumbnailGrid, type PdfThumbnailItem } from '../../components/pdf/PdfThumbnailGrid';
 import { useProcessingLifecycle } from '../../hooks/useProcessingLifecycle';
 import { useSinglePdfSource } from '../../hooks/useSinglePdfSource';
 import { createBlobOutput, generateOutputFilename } from '../../services/fileService';
@@ -14,14 +16,35 @@ import { SINGLE_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import type { ToolOutputItem } from '../../types/engine';
 import type { ToolDefinition } from '../../types/tool';
 
-type ExportImageFormat = 'image/png' | 'image/jpeg';
+type ExportImageFormat = 'image/png' | 'image/jpeg' | 'image/webp';
+
+function formatPagesAsCompactRanges(pages: number[]): string {
+  if (pages.length === 0) return '';
+  const sorted = [...new Set(pages)].sort((a, b) => a - b);
+  const parts: string[] = [];
+  let start = sorted[0];
+  let end = sorted[0];
+  for (let i = 1; i < sorted.length; i += 1) {
+    if (sorted[i] === end + 1) {
+      end = sorted[i];
+    } else {
+      parts.push(start === end ? `${start}` : `${start}-${end}`);
+      start = sorted[i];
+      end = sorted[i];
+    }
+  }
+  parts.push(start === end ? `${start}` : `${start}-${end}`);
+  return parts.join(', ');
+}
 
 export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
   const [pageScope, setPageScope] = useState<'all' | 'custom'>('all');
   const [rangeInput, setRangeInput] = useState('1');
   const [format, setFormat] = useState<ExportImageFormat>('image/png');
-  const [jpegQuality, setJpegQuality] = useState(90);
+  const [quality, setQuality] = useState(90);
   const [renderScale, setRenderScale] = useState(1.5);
+  const [grayscale, setGrayscale] = useState(false);
+  const [transparentBackground, setTransparentBackground] = useState(false);
 
   const lifecycle = useProcessingLifecycle({
     validation: SINGLE_PDF_VALIDATION,
@@ -46,12 +69,37 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
     return { valid: parsed.valid, pages: parsed.pages, error: parsed.error ?? null };
   }, [pageScope, pdfSource.bytes, pdfSource.pageCount, rangeInput]);
 
+  const thumbnailItems = useMemo<PdfThumbnailItem[]>(() => {
+    const selectedSet = new Set(targetPagesInfo.pages);
+    return Array.from({ length: pdfSource.pageCount }, (_, i) => ({
+      id: `img-page-${i + 1}`,
+      sourcePageNumber: i + 1,
+      selected: selectedSet.has(i + 1),
+    }));
+  }, [pdfSource.pageCount, targetPagesInfo.pages]);
+
+  const handleToggleThumbnail = (itemId: string) => {
+    const pageNum = Number.parseInt(itemId.replace('img-page-', ''), 10);
+    if (Number.isNaN(pageNum)) return;
+    const base =
+      pageScope === 'all'
+        ? Array.from({ length: pdfSource.pageCount }, (_, i) => i + 1)
+        : targetPagesInfo.valid
+          ? targetPagesInfo.pages
+          : [];
+    const next = base.includes(pageNum)
+      ? base.filter((p) => p !== pageNum)
+      : [...base, pageNum];
+    setPageScope('custom');
+    setRangeInput(formatPagesAsCompactRanges(next));
+  };
+
   const handleConvert = () => {
     if (!pdfSource.bytes || !activeFile || !targetPagesInfo.valid) return;
     const sourceBytes = pdfSource.bytes;
     const baseName = activeFile.name;
     const pagesToRender = targetPagesInfo.pages;
-    const ext = format === 'image/jpeg' ? '.jpg' : '.png';
+    const ext = format === 'image/jpeg' ? '.jpg' : format === 'image/webp' ? '.webp' : '.png';
 
     void lifecycle.startProcessing(async ({ reportProgress, signal }) => {
       const pdfDoc = await loadPdfJsDocument(sourceBytes);
@@ -71,7 +119,10 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
           const { blob, width, height } = await renderPdfPageToBlob(pdfDoc, pageNumber, {
             scale: renderScale,
             format,
-            quality: jpegQuality / 100,
+            quality: quality / 100,
+            grayscale,
+            transparentBackground: format !== 'image/jpeg' && transparentBackground,
+            signal,
           });
 
           outputs.push(
@@ -83,11 +134,11 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
               metadata: {
                 Page: pageNumber,
                 Dimensions: `${width}×${height}px`,
+                Format: format === 'image/jpeg' ? 'JPEG' : format === 'image/webp' ? 'WebP' : 'PNG',
               },
             }),
           );
 
-          // Yield between pages so large multi-page exports keep the UI responsive
           await yieldToMainThread();
         }
       } finally {
@@ -107,9 +158,14 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
     setPageScope('all');
     setRangeInput('1');
     setFormat('image/png');
-    setJpegQuality(90);
+    setQuality(90);
     setRenderScale(1.5);
+    setGrayscale(false);
+    setTransparentBackground(false);
   };
+
+  const formatShortLabel =
+    format === 'image/png' ? 'PNG' : format === 'image/webp' ? 'WebP' : 'JPEG';
 
   const inputPanel = (
     <div className="space-y-5">
@@ -126,20 +182,58 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
         title="Select a PDF file to convert to images"
       />
 
-      {pdfSource.error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
-        >
-          {pdfSource.error}
-        </div>
-      )}
+      <PdfInlineUnlockBanner source={pdfSource} />
 
-      {pdfSource.pageCount > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-600 tabular-nums dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
-          Loaded <strong className="text-slate-900 dark:text-slate-100">{activeFile?.name}</strong> ·{' '}
-          {pdfSource.pageCount} {pdfSource.pageCount === 1 ? 'page' : 'pages'} ready to render.
-          Pages render sequentially in your browser so you can cancel at any time.
+      {pdfSource.bytes && pdfSource.pageCount > 0 && (
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-bold text-slate-950 dark:text-white">
+                Visual Page Picker ({pdfSource.pageCount} {pdfSource.pageCount === 1 ? 'page' : 'pages'})
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Click any thumbnail to include or exclude pages from image export.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setPageScope('all')}
+                className="font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
+              >
+                All
+              </button>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPageScope('custom');
+                  setRangeInput('1');
+                }}
+                className="font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
+              >
+                First only
+              </button>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPageScope('custom');
+                  setRangeInput('');
+                }}
+                className="font-semibold text-slate-600 hover:underline dark:text-slate-400"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <PdfThumbnailGrid
+            pdfBytes={pdfSource.bytes}
+            items={thumbnailItems}
+            selectable
+            onToggleSelect={handleToggleThumbnail}
+          />
         </div>
       )}
     </div>
@@ -152,7 +246,7 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
           Image Export Settings
         </h2>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Choose image format, resolution scale, and page selection.
+          Choose image format, DPI resolution up to 300 DPI, and page selection.
         </p>
       </div>
 
@@ -160,10 +254,11 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
         <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
           Output format
         </span>
-        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
           {[
-            { id: 'image/png' as const, label: 'PNG (Lossless)' },
-            { id: 'image/jpeg' as const, label: 'JPEG (Smaller)' },
+            { id: 'image/png' as const, label: 'PNG' },
+            { id: 'image/jpeg' as const, label: 'JPEG' },
+            { id: 'image/webp' as const, label: 'WebP' },
           ].map((opt) => (
             <button
               key={opt.id}
@@ -181,22 +276,22 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
         </div>
       </div>
 
-      {format === 'image/jpeg' && (
+      {format !== 'image/png' && (
         <div>
           <label
             htmlFor="pdf-img-quality"
             className="flex justify-between text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300"
           >
-            <span>JPEG quality</span>
-            <span>{jpegQuality}%</span>
+            <span>{formatShortLabel} quality</span>
+            <span>{quality}%</span>
           </label>
           <input
             id="pdf-img-quality"
             type="range"
             min={50}
             max={100}
-            value={jpegQuality}
-            onChange={(e) => setJpegQuality(Number.parseInt(e.target.value, 10))}
+            value={quality}
+            onChange={(e) => setQuality(Number.parseInt(e.target.value, 10))}
             className="mt-2 w-full accent-indigo-600"
           />
         </div>
@@ -218,7 +313,32 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
           <option value={1}>Standard (1× · 72 DPI)</option>
           <option value={1.5}>Sharp (1.5× · 108 DPI)</option>
           <option value={2}>High Resolution (2× · 144 DPI)</option>
+          <option value={3}>Ultra Crisp (3× · 216 DPI)</option>
+          <option value={4.17}>Print Ready (4.17× · 300 DPI)</option>
         </select>
+      </div>
+
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+          <input
+            type="checkbox"
+            checked={grayscale}
+            onChange={(e) => setGrayscale(e.target.checked)}
+            className="h-4 w-4 rounded accent-indigo-600"
+          />
+          Convert output to Grayscale
+        </label>
+        {format !== 'image/jpeg' && (
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={transparentBackground}
+              onChange={(e) => setTransparentBackground(e.target.checked)}
+              className="h-4 w-4 rounded accent-indigo-600"
+            />
+            Transparent background (no white fill)
+          </label>
+        )}
       </div>
 
       <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
@@ -271,9 +391,11 @@ export default function PdfToImageTool({ tool }: { tool: ToolDefinition }) {
 
       {targetPagesInfo.valid && (
         <p className="text-xs text-slate-600 tabular-nums dark:text-slate-400">
-          Will generate <strong className="text-slate-900 dark:text-slate-100">{targetPagesInfo.pages.length}</strong>{' '}
-          {format === 'image/png' ? 'PNG' : 'JPEG'}{' '}
-          {targetPagesInfo.pages.length === 1 ? 'image' : 'images'}.
+          Will generate{' '}
+          <strong className="text-slate-900 dark:text-slate-100">
+            {targetPagesInfo.pages.length}
+          </strong>{' '}
+          {formatShortLabel} {targetPagesInfo.pages.length === 1 ? 'image' : 'images'}.
         </p>
       )}
     </div>

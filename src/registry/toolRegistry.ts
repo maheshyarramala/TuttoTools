@@ -10,37 +10,170 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [...TOOLS_PART_A, ...TOOLS_PART_
 export const TOTAL_TOOLS_COUNT = TOOLS_REGISTRY.length;
 export const TOTAL_CATEGORIES_COUNT = CATEGORIES.length;
 
+// Precomputed O(1) indexes to avoid repeated full-registry scans during navigation & renders
+const TOOL_BY_SLUG = new Map<string, ToolDefinition>();
+const TOOL_BY_ID = new Map<string, ToolDefinition>();
+const TOOLS_BY_CATEGORY: Record<string, ToolDefinition[]> = {};
+const STATUS_COUNTS: Record<ToolStatus, number> = {
+  available: 0,
+  partial: 0,
+  'coming-soon': 0,
+};
+
+interface IndexedToolSearchEntry {
+  tool: ToolDefinition;
+  nameLower: string;
+  slugLower: string;
+  categoryNameLower: string;
+  keywordsJoined: string;
+  shortDescLower: string;
+  descLower: string;
+  searchable: string;
+  tokens: string[];
+}
+
+const SEARCH_SYNONYMS: Record<string, string[]> = {
+  shrink: ['compress', 'reduce', 'optimize'],
+  smaller: ['compress', 'reduce', 'resize'],
+  combine: ['merge', 'join'],
+  join: ['merge', 'combine'],
+  cut: ['trim', 'split', 'crop'],
+  docx: ['word', 'document'],
+  xls: ['excel', 'spreadsheet'],
+  xlsx: ['excel', 'spreadsheet'],
+  pic: ['image', 'photo'],
+  picture: ['image', 'photo'],
+  encrypt: ['protect', 'password', 'lock'],
+  decrypt: ['unlock', 'password'],
+  zip: ['archive', 'compress'],
+  mp4: ['video'],
+  mp3: ['audio'],
+};
+
+const SEARCH_INDEX: IndexedToolSearchEntry[] = [];
+
+for (const tool of TOOLS_REGISTRY) {
+  TOOL_BY_SLUG.set(tool.slug, tool);
+  TOOL_BY_ID.set(tool.id, tool);
+  if (!TOOLS_BY_CATEGORY[tool.category]) {
+    TOOLS_BY_CATEGORY[tool.category] = [];
+  }
+  TOOLS_BY_CATEGORY[tool.category].push(tool);
+  STATUS_COUNTS[tool.status] += 1;
+
+  const categoryDef = CATEGORY_MAP[tool.category];
+  const nameLower = tool.name.toLowerCase();
+  const slugLower = tool.slug.toLowerCase();
+  const categoryNameLower = categoryDef.name.toLowerCase();
+  const keywordsJoined = tool.keywords.join(' ').toLowerCase();
+  const shortDescLower = tool.shortDescription.toLowerCase();
+  const descLower = tool.description.toLowerCase();
+  const searchable = `${nameLower} ${slugLower} ${categoryNameLower} ${keywordsJoined} ${shortDescLower} ${descLower}`;
+  const tokens = Array.from(
+    new Set(
+      `${nameLower} ${slugLower} ${categoryNameLower} ${keywordsJoined}`
+        .split(/[^a-z0-9]+/)
+        .filter((t) => t.length >= 2),
+    ),
+  );
+
+  SEARCH_INDEX.push({
+    tool,
+    nameLower,
+    slugLower,
+    categoryNameLower,
+    keywordsJoined,
+    shortDescLower,
+    descLower,
+    searchable,
+    tokens,
+  });
+}
+
+const POPULAR_TOOLS_CACHE = TOOLS_REGISTRY.filter(
+  (tool) => tool.popular && tool.status === 'available',
+);
+
+function boundedEditDistance(a: string, b: string, maxDist: number): number {
+  const lenA = a.length;
+  const lenB = b.length;
+  if (Math.abs(lenA - lenB) > maxDist) return maxDist + 1;
+  if (a === b) return 0;
+
+  let prev = new Array<number>(lenB + 1);
+  let curr = new Array<number>(lenB + 1);
+  for (let j = 0; j <= lenB; j += 1) prev[j] = j;
+
+  for (let i = 1; i <= lenA; i += 1) {
+    curr[0] = i;
+    let rowMin = curr[0];
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= lenB; j += 1) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      const val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[lenB];
+}
+
+function matchesTermFuzzy(term: string, entry: IndexedToolSearchEntry): number {
+  if (entry.searchable.includes(term)) return 24;
+
+  const synonyms = SEARCH_SYNONYMS[term];
+  if (synonyms && synonyms.some((syn) => entry.searchable.includes(syn))) {
+    return 20;
+  }
+
+  if (term.length < 4) return 0;
+  const maxDist = term.length >= 7 ? 2 : 1;
+  for (const token of entry.tokens) {
+    if (token.startsWith(term)) return 18;
+    if (Math.abs(token.length - term.length) <= maxDist) {
+      const dist = boundedEditDistance(term, token, maxDist);
+      if (dist <= maxDist) {
+        return dist === 1 ? 16 : 11;
+      }
+    }
+  }
+  return 0;
+}
+
 export function getToolBySlug(slug: string): ToolDefinition | undefined {
-  return TOOLS_REGISTRY.find((tool) => tool.slug === slug);
+  return TOOL_BY_SLUG.get(slug);
 }
 
 export function getToolById(id: string): ToolDefinition | undefined {
-  return TOOLS_REGISTRY.find((tool) => tool.id === id);
+  return TOOL_BY_ID.get(id);
 }
 
 export function getToolsByCategory(categoryId: ToolCategoryId): ToolDefinition[] {
-  return TOOLS_REGISTRY.filter((tool) => tool.category === categoryId);
+  return TOOLS_BY_CATEGORY[categoryId] ?? [];
 }
 
 export function getPopularTools(limit = 12): ToolDefinition[] {
-  return TOOLS_REGISTRY.filter((tool) => tool.popular && tool.status === 'available').slice(0, limit);
+  return POPULAR_TOOLS_CACHE.slice(0, limit);
 }
 
 export function getRelatedTools(tool: ToolDefinition, limit = 4): ToolDefinition[] {
-  const sameCategory = TOOLS_REGISTRY.filter(
-    (item) => item.category === tool.category && item.id !== tool.id,
-  );
-  return sameCategory.slice(0, limit);
+  const sameCategory = getToolsByCategory(tool.category);
+  const result: ToolDefinition[] = [];
+  for (const item of sameCategory) {
+    if (item.id !== tool.id) {
+      result.push(item);
+      if (result.length >= limit) break;
+    }
+  }
+  return result;
 }
 
 export function getToolStatusCounts(): Record<ToolStatus, number> {
-  return TOOLS_REGISTRY.reduce(
-    (acc, tool) => {
-      acc[tool.status] += 1;
-      return acc;
-    },
-    { available: 0, partial: 0, 'coming-soon': 0 } as Record<ToolStatus, number>,
-  );
+  return { ...STATUS_COUNTS };
 }
 
 export interface SearchToolsOptions {
@@ -56,49 +189,56 @@ export function searchTools(
   const { category = 'all', status = 'all', limit } = options;
   const query = rawQuery.trim().toLowerCase();
 
-  let pool = TOOLS_REGISTRY;
+  let pool = SEARCH_INDEX;
 
   if (category !== 'all') {
-    pool = pool.filter((tool) => tool.category === category);
+    pool = pool.filter((entry) => entry.tool.category === category);
   }
 
   if (status !== 'all') {
-    pool = pool.filter((tool) => tool.status === status);
+    pool = pool.filter((entry) => entry.tool.status === status);
   }
 
   if (!query) {
-    return typeof limit === 'number' ? pool.slice(0, limit) : pool;
+    const plain = pool.map((entry) => entry.tool);
+    return typeof limit === 'number' ? plain.slice(0, limit) : plain;
   }
 
   const terms = query.split(/\s+/).filter(Boolean);
 
   const scored = pool
-    .map((tool) => {
-      const categoryDef = CATEGORY_MAP[tool.category];
-      const nameLower = tool.name.toLowerCase();
-      const shortDescLower = tool.shortDescription.toLowerCase();
-      const descLower = tool.description.toLowerCase();
-      const categoryNameLower = categoryDef.name.toLowerCase();
-      const keywordsJoined = tool.keywords.join(' ').toLowerCase();
-
+    .map((entry) => {
+      const { tool } = entry;
       let score = 0;
 
-      if (nameLower === query) score += 120;
-      else if (nameLower.startsWith(query)) score += 90;
-      else if (nameLower.includes(query)) score += 65;
+      if (entry.nameLower === query) score += 120;
+      else if (entry.nameLower.startsWith(query)) score += 90;
+      else if (entry.nameLower.includes(query)) score += 65;
 
-      if (tool.slug.includes(query)) score += 45;
-      if (categoryNameLower.includes(query) || tool.category === query) score += 35;
-      if (keywordsJoined.includes(query)) score += 50;
-      if (shortDescLower.includes(query)) score += 25;
-      if (descLower.includes(query)) score += 15;
+      if (entry.slugLower.includes(query)) score += 45;
+      if (entry.categoryNameLower.includes(query) || tool.category === query) score += 35;
+      if (entry.keywordsJoined.includes(query)) score += 50;
+      if (entry.shortDescLower.includes(query)) score += 25;
+      if (entry.descLower.includes(query)) score += 15;
 
-      // Multi-term matching
+      // Multi-term exact, synonym, and typo-tolerant fuzzy matching
       if (terms.length > 1) {
-        const searchable = `${nameLower} ${tool.slug} ${categoryNameLower} ${keywordsJoined} ${shortDescLower} ${descLower}`;
-        const allTermsMatch = terms.every((term) => searchable.includes(term));
-        if (allTermsMatch) {
-          score += 40;
+        let matchedTerms = 0;
+        let termScoreSum = 0;
+        for (const term of terms) {
+          const pts = matchesTermFuzzy(term, entry);
+          if (pts > 0) {
+            matchedTerms += 1;
+            termScoreSum += pts;
+          }
+        }
+        if (matchedTerms === terms.length) {
+          score += 40 + termScoreSum;
+        }
+      } else if (score === 0 && terms.length === 1) {
+        const fuzzyPts = matchesTermFuzzy(terms[0], entry);
+        if (fuzzyPts > 0) {
+          score += fuzzyPts;
         }
       }
 

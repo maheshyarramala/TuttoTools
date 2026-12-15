@@ -51,6 +51,7 @@ export async function createRedactedPdf(
   onProgress?: (progress: ProcessingProgress) => void,
   signal?: AbortSignal,
   mode: PdfRedactionMode = 'full',
+  redactionLabel?: string,
 ): Promise<PdfRedactionResult> {
   const source = await loadPdfJsDocument(sourceBytes);
   const pageCount = source.numPages;
@@ -75,6 +76,7 @@ export async function createRedactedPdf(
 
   let rasterizedPageCount = 0;
   let preservedPageCount = 0;
+  const cleanStamp = redactionLabel?.trim() || '';
 
   try {
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
@@ -121,8 +123,24 @@ export async function createRedactedPdf(
         }
         throwIfAborted(signal);
         for (const rect of pageRects) {
-          context.save(); context.globalAlpha = 1; context.globalCompositeOperation = 'source-over'; context.fillStyle = '#000000';
-          context.fillRect(Math.floor(rect.x * canvas.width), Math.floor(rect.y * canvas.height), Math.ceil(rect.width * canvas.width), Math.ceil(rect.height * canvas.height));
+          context.save();
+          context.globalAlpha = 1;
+          context.globalCompositeOperation = 'source-over';
+          context.fillStyle = '#000000';
+          const rx = Math.floor(rect.x * canvas.width);
+          const ry = Math.floor(rect.y * canvas.height);
+          const rw = Math.ceil(rect.width * canvas.width);
+          const rh = Math.ceil(rect.height * canvas.height);
+          context.fillRect(rx, ry, rw, rh);
+
+          if (cleanStamp && rw > 30 && rh > 12) {
+            const fontPx = Math.max(8, Math.min(rh * 0.62, rw / Math.max(4, cleanStamp.length * 0.72)));
+            context.fillStyle = '#ffffff';
+            context.font = `700 ${fontPx}px sans-serif`;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(cleanStamp, rx + rw / 2, ry + rh / 2, rw - 6);
+          }
           context.restore();
         }
         const image = await output.embedPng(await canvasToPng(canvas));
