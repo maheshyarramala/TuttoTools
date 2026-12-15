@@ -32,6 +32,8 @@ export interface FileUploaderProps {
   isValidating?: boolean;
   title?: string;
   description?: string;
+  /** Hide the built-in selected files list when a tool renders its own custom queue. */
+  hideFileList?: boolean;
 }
 
 export function FileUploader({
@@ -48,6 +50,7 @@ export function FileUploader({
   isValidating = false,
   title,
   description,
+  hideFileList = false,
 }: FileUploaderProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -298,7 +301,7 @@ export function FileUploader({
       )}
 
       {/* Selected Files List */}
-      {files.length > 0 && (
+      {!hideFileList && files.length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/70">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
             <p className="text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300">

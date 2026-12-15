@@ -123,7 +123,7 @@ export function AllToolsPage() {
           </p>
         </div>
         <div className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
-          <span>{TOTAL_TOOLS_COUNT} local tools</span>
+          <span>{TOTAL_TOOLS_COUNT} total tools</span>
           <span className="mx-2" aria-hidden="true">·</span>
           <span>{TOTAL_CATEGORIES_COUNT} categories</span>
           {statusCounts['coming-soon'] > 0 && (

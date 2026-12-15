@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {defineConfig} from 'vite';
-import {createCspSafeImglyPlugin} from './scripts/patchImglyCsp';
+import {createCspSafeImglyPlugin} from './scripts/patchImglyCsp.ts';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 

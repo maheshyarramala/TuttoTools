@@ -193,6 +193,7 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
         validationErrors={lifecycle.validationErrors}
         validationWarnings={lifecycle.validationWarnings}
         multiple
+        hideFileList
         isValidating={lifecycle.status === 'validating'}
         title="Drop two or more PDF files to merge"
         description="Drag files in the queue below to reorder, or specify page ranges per PDF."
@@ -200,13 +201,23 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
 
       {lifecycle.files.length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-sm font-bold text-slate-950 dark:text-white">
               Merge Order ({lifecycle.files.length} {lifecycle.files.length === 1 ? 'file' : 'files'})
             </h2>
-            <span className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              {totalPagesKnown} total pages
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                {totalPagesKnown} total pages
+              </span>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-rose-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-rose-400"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Clear all
+              </button>
+            </div>
           </div>
 
           <ol className="space-y-2.5">
@@ -267,18 +278,18 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
                         disabled={idx === 0}
                         onClick={() => lifecycle.reorderFiles(idx, idx - 1)}
                         aria-label={`Move ${item.name} up`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                       >
-                        <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowUp className="h-4 w-4" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         disabled={idx === lifecycle.files.length - 1}
                         onClick={() => lifecycle.reorderFiles(idx, idx + 1)}
                         aria-label={`Move ${item.name} down`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                       >
-                        <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowDown className="h-4 w-4" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
@@ -287,9 +298,9 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
                           setMergedPreviewBytes(null);
                         }}
                         aria-label={`Remove ${item.name}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
