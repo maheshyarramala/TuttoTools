@@ -516,7 +516,7 @@ const THUMBNAIL_TEMPLATES: DesignTemplate[] = [
       badgeY: 0.17,
       showFrame: true,
     },
-  },,
+  },
   {
     id: 'reaction-pop',
     name: 'Reaction Pop',
