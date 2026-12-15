@@ -89,6 +89,18 @@ const SIZE_PRESETS: Record<string, SizePreset> = {
 const MAX_FILES = 12;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
+const THUMBNAIL_INSPIRATION_SAMPLES = [
+  { id: 'ai-tech', title: 'AI & Technology', image: '/images/thumbnail-samples/ai-tech.webp' },
+  { id: 'bali-travel', title: 'Travel & Adventure', image: '/images/thumbnail-samples/bali-travel.webp' },
+  { id: 'tirupati-devotion', title: 'Devotion & Culture', image: '/images/thumbnail-samples/tirupati-devotion.webp' },
+  { id: 'chicken-biryani', title: 'Food & Cooking', image: '/images/thumbnail-samples/chicken-biryani.webp' },
+  { id: 'phone-comparison', title: 'Product Comparison', image: '/images/thumbnail-samples/phone-comparison.webp' },
+  { id: 'motivation', title: 'Motivation', image: '/images/thumbnail-samples/motivation.webp' },
+  { id: 'bgmi-gaming', title: 'Gaming', image: '/images/thumbnail-samples/bgmi-gaming.webp' },
+  { id: 'study-tips', title: 'Education & Study', image: '/images/thumbnail-samples/study-tips.webp' },
+  { id: 'spiritual-peace', title: 'Spirituality', image: '/images/thumbnail-samples/spiritual-peace.webp' },
+] as const;
+
 interface DesignTemplate {
   id: string;
   name: string;
@@ -1838,6 +1850,45 @@ export default function CreativeStudioTool({ tool }: ToolWorkspaceProps) {
                             ))}
                           </div>
                         </div>
+
+                        {mode === 'thumbnail' && (
+                          <details className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-[#070E1D]/60">
+                            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-left [&::-webkit-details-marker]:hidden">
+                              <span className="min-w-0">
+                                <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100">Visual Inspiration Gallery</span>
+                                <span className="mt-0.5 block text-[11px] font-normal text-slate-500 dark:text-slate-400">9 ready-made examples · tap any image to view full size</span>
+                              </span>
+                              <span className="shrink-0 rounded-full bg-blue-100 px-2 py-1 text-[10px] font-semibold text-blue-700 group-open:hidden dark:bg-blue-950/70 dark:text-sky-300">Explore</span>
+                              <span className="hidden shrink-0 rounded-full bg-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600 group-open:inline dark:bg-slate-800 dark:text-slate-300">Close</span>
+                            </summary>
+                            <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-3 dark:border-slate-800 sm:grid-cols-3">
+                              {THUMBNAIL_INSPIRATION_SAMPLES.map((sample) => (
+                                <a
+                                  key={sample.id}
+                                  href={sample.image}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Open ${sample.title} thumbnail sample in a new tab`}
+                                  className="group/sample overflow-hidden rounded-lg border border-slate-200 bg-white text-left transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900"
+                                >
+                                  <img
+                                    src={sample.image}
+                                    alt={`${sample.title} YouTube thumbnail inspiration`}
+                                    loading="lazy"
+                                    decoding="async"
+                                    width="1280"
+                                    height="720"
+                                    className="aspect-video w-full object-cover transition duration-200 group-hover/sample:scale-[1.03]"
+                                  />
+                                  <span className="block truncate px-2 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{sample.title}</span>
+                                </a>
+                              ))}
+                            </div>
+                            <p className="px-3 pb-3 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                              These are finished visual examples for inspiration, not editable presets. Create your own design with the editor controls above.
+                            </p>
+                          </details>
+                        )}
 
                         <label className="block space-y-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
                           <span>Canvas Size Preset</span>
