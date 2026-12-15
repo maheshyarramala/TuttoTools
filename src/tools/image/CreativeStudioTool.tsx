@@ -89,17 +89,7 @@ const SIZE_PRESETS: Record<string, SizePreset> = {
 const MAX_FILES = 12;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-const THUMBNAIL_INSPIRATION_SAMPLES = [
-  { id: 'ai-tech', title: 'AI & Technology', image: '/images/thumbnail-samples/ai-tech.webp' },
-  { id: 'bali-travel', title: 'Travel & Adventure', image: '/images/thumbnail-samples/bali-travel.webp' },
-  { id: 'tirupati-devotion', title: 'Devotion & Culture', image: '/images/thumbnail-samples/tirupati-devotion.webp' },
-  { id: 'chicken-biryani', title: 'Food & Cooking', image: '/images/thumbnail-samples/chicken-biryani.webp' },
-  { id: 'phone-comparison', title: 'Product Comparison', image: '/images/thumbnail-samples/phone-comparison.webp' },
-  { id: 'motivation', title: 'Motivation', image: '/images/thumbnail-samples/motivation.webp' },
-  { id: 'bgmi-gaming', title: 'Gaming', image: '/images/thumbnail-samples/bgmi-gaming.webp' },
-  { id: 'study-tips', title: 'Education & Study', image: '/images/thumbnail-samples/study-tips.webp' },
-  { id: 'spiritual-peace', title: 'Spirituality', image: '/images/thumbnail-samples/spiritual-peace.webp' },
-] as const;
+
 
 interface DesignTemplate {
   id: string;
@@ -1015,7 +1005,6 @@ export default function CreativeStudioTool({ tool }: ToolWorkspaceProps) {
   const [future, setFuture] = useState<Design[]>([]);
   const [showSafeZone, setShowSafeZone] = useState(mode === 'thumbnail');
   const [showAllTemplates, setShowAllTemplates] = useState(false);
-  const [showAllSamples, setShowAllSamples] = useState(false);
   const [activeTab, setActiveTab] = useState<'templates' | 'text' | 'background' | 'layers'>(
     'templates',
   );
@@ -1828,52 +1817,6 @@ export default function CreativeStudioTool({ tool }: ToolWorkspaceProps) {
                     {/* TAB 1: Templates & Size */}
                     {activeTab === 'templates' && (
                       <>
-                        {mode === 'thumbnail' && (
-                          <section className="space-y-3" aria-labelledby="thumbnail-examples-heading">
-                            <div className="flex items-end justify-between gap-3">
-                              <div>
-                                <h3 id="thumbnail-examples-heading" className="text-sm font-bold text-slate-900 dark:text-white">Thumbnail inspiration</h3>
-                                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">A few visual examples to start with</p>
-                              </div>
-                              <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-sky-300">9 examples</span>
-                            </div>
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                              {THUMBNAIL_INSPIRATION_SAMPLES.slice(0, showAllSamples ? THUMBNAIL_INSPIRATION_SAMPLES.length : 4).map((sample) => (
-                                <a
-                                  key={sample.id}
-                                  href={sample.image}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={`Open ${sample.title} thumbnail example in a new tab`}
-                                  className="group/sample overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900"
-                                >
-                                  <img
-                                    src={sample.image}
-                                    alt={`${sample.title} YouTube thumbnail example`}
-                                    loading="lazy"
-                                    decoding="async"
-                                    width="1280"
-                                    height="720"
-                                    className="aspect-video w-full object-cover transition-transform duration-200 group-hover/sample:scale-[1.03]"
-                                  />
-                                  <span className="block truncate px-2 py-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{sample.title}</span>
-                                </a>
-                              ))}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setShowAllSamples((current) => !current)}
-                              aria-expanded={showAllSamples}
-                              className="min-h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-700 dark:hover:bg-blue-950/40"
-                            >
-                              {showAllSamples ? 'Show fewer examples' : 'View all 9 examples'}
-                            </button>
-                            <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                              Examples are visual references. Upload your own photo and edit the text to create a custom thumbnail.
-                            </p>
-                          </section>
-                        )}
-
                         <section className="space-y-2.5" aria-labelledby="thumbnail-presets-heading">
                           <div className="flex items-end justify-between gap-3">
                             <div>
