@@ -34,6 +34,15 @@ export default defineConfig(() => {
       },
     ],
     optimizeDeps: {
+      entries: ['index.html'],
+      holdUntilCrawlEnd: false,
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react-router-dom',
+        'lucide-react',
+      ],
       exclude: ['@imgly/background-removal'],
     },
     resolve: {
