@@ -306,8 +306,7 @@ const THUMBNAIL_TEMPLATES: DesignTemplate[] = [
       badgeY: 0.17,
       showFrame: false,
     },
-  },,
-
+  },
   {
     id: 'english-creator',
     name: 'English Creator',
