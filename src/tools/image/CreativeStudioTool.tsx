@@ -1014,6 +1014,8 @@ export default function CreativeStudioTool({ tool }: ToolWorkspaceProps) {
   const [past, setPast] = useState<Design[]>([]);
   const [future, setFuture] = useState<Design[]>([]);
   const [showSafeZone, setShowSafeZone] = useState(mode === 'thumbnail');
+  const [showAllTemplates, setShowAllTemplates] = useState(false);
+  const [showAllSamples, setShowAllSamples] = useState(false);
   const [activeTab, setActiveTab] = useState<'templates' | 'text' | 'background' | 'layers'>(
     'templates',
   );
@@ -1826,69 +1828,88 @@ export default function CreativeStudioTool({ tool }: ToolWorkspaceProps) {
                     {/* TAB 1: Templates & Size */}
                     {activeTab === 'templates' && (
                       <>
-                        <div>
-                          <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            One-Click Studio Templates
-                          </p>
-                          <div className="grid grid-cols-2 gap-2">
-                            {THUMBNAIL_TEMPLATES.map((tpl) => (
-                              <button
-                                key={tpl.id}
-                                type="button"
-                                onClick={() => update(tpl.patch)}
-                                className="group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2 text-left transition-colors hover:border-blue-400 hover:bg-blue-50/40 dark:border-slate-700/80 dark:bg-[#070E1D]/70 dark:hover:border-blue-500/70 dark:hover:bg-[#111E3A]"
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className="h-8 w-8 shrink-0 rounded-lg border border-black/10 shadow-xs"
-                                  style={{ background: tpl.swatch }}
-                                />
-                                <span className="truncate text-xs font-semibold text-slate-800 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-sky-300">
-                                  {tpl.name}
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
                         {mode === 'thumbnail' && (
-                          <details className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-[#070E1D]/60">
-                            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-left [&::-webkit-details-marker]:hidden">
-                              <span className="min-w-0">
-                                <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100">Visual Inspiration Gallery</span>
-                                <span className="mt-0.5 block text-[11px] font-normal text-slate-500 dark:text-slate-400">9 ready-made examples · tap any image to view full size</span>
-                              </span>
-                              <span className="shrink-0 rounded-full bg-blue-100 px-2 py-1 text-[10px] font-semibold text-blue-700 group-open:hidden dark:bg-blue-950/70 dark:text-sky-300">Explore</span>
-                              <span className="hidden shrink-0 rounded-full bg-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600 group-open:inline dark:bg-slate-800 dark:text-slate-300">Close</span>
-                            </summary>
-                            <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-3 dark:border-slate-800 sm:grid-cols-3">
-                              {THUMBNAIL_INSPIRATION_SAMPLES.map((sample) => (
+                          <section className="space-y-3" aria-labelledby="thumbnail-examples-heading">
+                            <div className="flex items-end justify-between gap-3">
+                              <div>
+                                <h3 id="thumbnail-examples-heading" className="text-sm font-bold text-slate-900 dark:text-white">Thumbnail inspiration</h3>
+                                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">A few visual examples to start with</p>
+                              </div>
+                              <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-sky-300">9 examples</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                              {THUMBNAIL_INSPIRATION_SAMPLES.slice(0, showAllSamples ? THUMBNAIL_INSPIRATION_SAMPLES.length : 4).map((sample) => (
                                 <a
                                   key={sample.id}
                                   href={sample.image}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  aria-label={`Open ${sample.title} thumbnail sample in a new tab`}
-                                  className="group/sample overflow-hidden rounded-lg border border-slate-200 bg-white text-left transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900"
+                                  aria-label={`Open ${sample.title} thumbnail example in a new tab`}
+                                  className="group/sample overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900"
                                 >
                                   <img
                                     src={sample.image}
-                                    alt={`${sample.title} YouTube thumbnail inspiration`}
+                                    alt={`${sample.title} YouTube thumbnail example`}
                                     loading="lazy"
                                     decoding="async"
                                     width="1280"
                                     height="720"
-                                    className="aspect-video w-full object-cover transition duration-200 group-hover/sample:scale-[1.03]"
+                                    className="aspect-video w-full object-cover transition-transform duration-200 group-hover/sample:scale-[1.03]"
                                   />
-                                  <span className="block truncate px-2 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{sample.title}</span>
+                                  <span className="block truncate px-2 py-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{sample.title}</span>
                                 </a>
                               ))}
                             </div>
-                            <p className="px-3 pb-3 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                              These are finished visual examples for inspiration, not editable presets. Create your own design with the editor controls above.
+                            <button
+                              type="button"
+                              onClick={() => setShowAllSamples((current) => !current)}
+                              aria-expanded={showAllSamples}
+                              className="min-h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-700 dark:hover:bg-blue-950/40"
+                            >
+                              {showAllSamples ? 'Show fewer examples' : 'View all 9 examples'}
+                            </button>
+                            <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                              Examples are visual references. Upload your own photo and edit the text to create a custom thumbnail.
                             </p>
-                          </details>
+                          </section>
                         )}
+
+                        <section className="space-y-2.5" aria-labelledby="thumbnail-presets-heading">
+                          <div className="flex items-end justify-between gap-3">
+                            <div>
+                              <h3 id="thumbnail-presets-heading" className="text-sm font-bold text-slate-900 dark:text-white">Quick design styles</h3>
+                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Choose a style to apply its colours and text layout</p>
+                            </div>
+                            <span className="shrink-0 text-[10px] font-medium text-slate-500 dark:text-slate-400">22 styles</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            {THUMBNAIL_TEMPLATES.slice(0, showAllTemplates ? THUMBNAIL_TEMPLATES.length : 6).map((tpl) => (
+                              <button
+                                key={tpl.id}
+                                type="button"
+                                onClick={() => update(tpl.patch)}
+                                className="group flex min-h-12 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 text-left shadow-sm transition hover:border-blue-400 hover:bg-blue-50/50 hover:shadow-sm dark:border-slate-700 dark:bg-[#070E1D]/70 dark:hover:border-blue-500/70 dark:hover:bg-[#111E3A]"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="h-9 w-9 shrink-0 rounded-lg border border-black/10 shadow-inner"
+                                  style={{ background: tpl.swatch }}
+                                />
+                                <span className="min-w-0 truncate text-xs font-semibold text-slate-800 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-sky-300">
+                                  {tpl.name}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowAllTemplates((current) => !current)}
+                            aria-expanded={showAllTemplates}
+                            className="min-h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-700 dark:hover:bg-blue-950/40"
+                          >
+                            {showAllTemplates ? 'Show fewer styles' : 'Browse all 22 styles'}
+                          </button>
+                        </section>
 
                         <label className="block space-y-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
                           <span>Canvas Size Preset</span>
