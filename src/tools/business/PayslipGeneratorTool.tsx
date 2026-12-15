@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Building2, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import {
   BusinessDisclaimerBanner,
@@ -8,8 +8,11 @@ import {
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import {
   calculatePayslipTotals,
+  loadSavedCompanyProfile,
+  saveCompanyProfileLocally,
   type PayslipComponent,
   type PayslipDocumentData,
+  type SavedCompanyProfile,
 } from '../../services/business/businessDocTypes';
 import { generatePayslipPdf } from '../../services/business/businessPdfService';
 import {
@@ -67,6 +70,9 @@ export default function PayslipGeneratorTool({ tool }: { tool: ToolDefinition })
   const [busyPdf, setBusyPdf] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [savedProfile, setSavedProfile] = useState<SavedCompanyProfile | null>(() =>
+    loadSavedCompanyProfile(),
+  );
 
   const totals = useMemo(
     () => calculatePayslipTotals(doc.earnings, doc.deductions),
@@ -161,9 +167,52 @@ export default function PayslipGeneratorTool({ tool }: { tool: ToolDefinition })
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="space-y-4 xl:col-span-7 print:hidden">
             <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                Employer & Employee Details
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                  Employer &amp; Employee Details
+                </h2>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {savedProfile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDoc((prev) => ({
+                          ...prev,
+                          employerName: savedProfile.sender.name || prev.employerName,
+                          employerAddress: savedProfile.sender.address || prev.employerAddress,
+                          currency: savedProfile.currency || prev.currency,
+                        }));
+                        setStatusMessage('Applied saved company profile.');
+                      }}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                    >
+                      <Building2 className="h-3 w-3" /> Use Saved Company
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const existing = loadSavedCompanyProfile();
+                      const ok = saveCompanyProfileLocally({
+                        sender: {
+                          ...(existing?.sender ?? { name: '', address: '', email: '', phone: '' }),
+                          name: doc.employerName,
+                          address: doc.employerAddress,
+                        },
+                        currency: doc.currency,
+                        logoDataUrl: existing?.logoDataUrl,
+                      });
+                      if (ok) {
+                        setSavedProfile(loadSavedCompanyProfile());
+                        setStatusMessage('Saved employer details to shared Company Profile.');
+                      }
+                    }}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    Save Company Profile
+                  </button>
+                </div>
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="ps-employer" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">

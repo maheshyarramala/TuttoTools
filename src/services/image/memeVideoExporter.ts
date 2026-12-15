@@ -128,7 +128,13 @@ export async function validateAndLoadMemeVideo(file: File): Promise<LoadedMemeVi
 
   const meta = await probeVideoMetadata(file);
   const objectUrl = URL.createObjectURL(file);
-  const posterDataUrl = await captureVideoFirstFrame(objectUrl);
+  let posterDataUrl: string | null;
+  try {
+    posterDataUrl = await captureVideoFirstFrame(objectUrl);
+  } catch (error) {
+    URL.revokeObjectURL(objectUrl);
+    throw error;
+  }
 
   return {
     objectUrl,
@@ -139,6 +145,19 @@ export async function validateAndLoadMemeVideo(file: File): Promise<LoadedMemeVi
     fileName: file.name,
     mimeType: meta.mimeType,
   };
+}
+
+/**
+ * Safely revokes a blob: object URL created by validateAndLoadMemeVideo / validateAndLoadMemeAudio.
+ */
+export function revokeMemeObjectUrl(url: string | null | undefined): void {
+  if (typeof url === 'string' && url.startsWith('blob:')) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // Ignore already-revoked or invalid object URLs
+    }
+  }
 }
 
 /**

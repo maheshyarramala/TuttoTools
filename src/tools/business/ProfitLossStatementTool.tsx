@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Building2, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import {
   BusinessDisclaimerBanner,
@@ -9,10 +9,13 @@ import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import {
   calculateCashFlowSummary,
   calculateProfitLossSummary,
+  loadSavedCompanyProfile,
+  saveCompanyProfileLocally,
   type CashFlowItem,
   type CashFlowStatementData,
   type FinancialLineItem,
   type ProfitLossStatementData,
+  type SavedCompanyProfile,
 } from '../../services/business/businessDocTypes';
 import {
   generateCashFlowPdf,
@@ -118,6 +121,9 @@ export default function ProfitLossStatementTool({ tool }: { tool: ToolDefinition
   const [busyPdf, setBusyPdf] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [savedProfile, setSavedProfile] = useState<SavedCompanyProfile | null>(() =>
+    loadSavedCompanyProfile(),
+  );
 
   const summary = useMemo(() => calculateProfitLossSummary(doc), [doc]);
   const cfSummary = useMemo(() => calculateCashFlowSummary(cashFlow), [cashFlow]);
@@ -286,6 +292,55 @@ export default function ProfitLossStatementTool({ tool }: { tool: ToolDefinition
           >
             Cash Flow Statement
           </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {savedProfile && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDoc((prev) => ({
+                    ...prev,
+                    businessName: savedProfile.sender.name || prev.businessName,
+                    businessAddress: savedProfile.sender.address || prev.businessAddress,
+                    currency: savedProfile.currency || prev.currency,
+                  }));
+                  setCashFlow((prev) => ({
+                    ...prev,
+                    businessName: savedProfile.sender.name || prev.businessName,
+                    currency: savedProfile.currency || prev.currency,
+                  }));
+                  setStatusMessage('Applied saved company profile to financial statements.');
+                }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+              >
+                <Building2 className="h-3.5 w-3.5" /> Use Saved Company
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const existing = loadSavedCompanyProfile();
+                const ok = saveCompanyProfileLocally({
+                  sender: {
+                    ...(existing?.sender ?? { name: '', address: '', email: '', phone: '' }),
+                    name: statementMode === 'pnl' ? doc.businessName : cashFlow.businessName,
+                    address: statementMode === 'pnl' ? doc.businessAddress : existing?.sender.address ?? '',
+                  },
+                  currency: statementMode === 'pnl' ? doc.currency : cashFlow.currency,
+                  logoDataUrl: existing?.logoDataUrl,
+                });
+                if (ok) {
+                  setSavedProfile(loadSavedCompanyProfile());
+                  setStatusMessage('Saved business details to shared Company Profile.');
+                }
+              }}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Save Company Profile
+            </button>
+          </div>
         </div>
 
         <DocumentActionBar

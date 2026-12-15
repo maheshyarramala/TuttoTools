@@ -10,6 +10,7 @@ import {
   createRedactedPdf,
   validateRedactionRectangles,
   type PdfRedactionDpi,
+  type PdfRedactionMode,
   type PdfRedactionRectangle,
 } from '../../services/pdf/pdfRedactionService';
 import { SINGLE_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
@@ -26,6 +27,7 @@ export default function PdfRedactionStudioTool({ tool }: { tool: ToolDefinition 
   const pdfSource = useSinglePdfSource(activeFile);
   const [pageNumber, setPageNumber] = useState(1);
   const [dpi, setDpi] = useState<PdfRedactionDpi>(200);
+  const [redactionMode, setRedactionMode] = useState<PdfRedactionMode>('selective');
   const [rectangles, setRectangles] = useState<PdfRedactionRectangle[]>([]);
   const [redoRectangles, setRedoRectangles] = useState<PdfRedactionRectangle[]>([]);
   const [draft, setDraft] = useState<{ start: Point; end: Point } | null>(null);
@@ -146,7 +148,7 @@ export default function PdfRedactionStudioTool({ tool }: { tool: ToolDefinition 
     const name = activeFile.name;
     const marked = [...rectangles];
     void lifecycle.startProcessing(async ({ reportProgress, signal }) => {
-      const result = await createRedactedPdf(bytes, marked, dpi, reportProgress, signal);
+      const result = await createRedactedPdf(bytes, marked, dpi, reportProgress, signal, redactionMode);
       setPreviewBytes(result.bytes);
       setPreviewPages(result.pageCount);
       return [
@@ -156,10 +158,14 @@ export default function PdfRedactionStudioTool({ tool }: { tool: ToolDefinition 
           mimeType: 'application/pdf',
           kind: 'file',
           metadata: {
-            'Pages flattened': result.pageCount,
+            'Pages flattened': result.rasterizedPageCount,
+            'Untouched vector pages': result.preservedPageCount,
             'Redaction areas applied': result.redactionCount,
             'Render quality': `${result.dpi} DPI (maximum 20 megapixels per page)`,
-            'Output content': 'Raster-only pages; selectable text and interactive objects removed',
+            'Output content':
+              result.preservedPageCount > 0
+                ? 'Redacted pages permanently rasterized; untouched pages preserved as vector'
+                : 'Raster-only pages; selectable text and interactive objects removed',
           },
         }),
       ];
@@ -278,6 +284,21 @@ export default function PdfRedactionStudioTool({ tool }: { tool: ToolDefinition 
       <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
         Export rebuilds every page as a flat raster image after applying opaque black pixels and strips document metadata. Original text objects and hidden PDF objects are not copied.
       </p>
+      <label className="block text-xs font-semibold">
+        Sanitization mode
+        <select
+          aria-label="Redaction sanitization mode"
+          value={redactionMode}
+          onChange={(event) => {
+            setRedactionMode(event.target.value as PdfRedactionMode);
+            setPreviewBytes(null);
+          }}
+          className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+        >
+          <option value="selective">Selective · Flatten redacted pages only (smaller &amp; crisper)</option>
+          <option value="full">Full document · Rasterize every page (max sanitization)</option>
+        </select>
+      </label>
       <label className="block text-xs font-semibold">
         Render quality
         <select

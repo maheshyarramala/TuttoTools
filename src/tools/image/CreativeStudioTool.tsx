@@ -19,7 +19,9 @@ import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { canvasToBlob, createManagedCanvas, releaseCanvas } from '../../services/image/imageCanvas';
 import { loadImageSource } from '../../services/image/imageLoader';
 import { downloadBlob, sanitizeFilename } from '../../services/fileService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import type { ToolWorkspaceProps } from '../../types/tool';
+import YouTubeThumbnailStudio from './thumbnail/YouTubeThumbnailStudio';
 
 type CreativeMode = 'collage' | 'post' | 'thumbnail';
 type ExportMime = 'image/png' | 'image/jpeg' | 'image/webp';
@@ -84,6 +86,9 @@ const SIZE_PRESETS: Record<string, SizePreset> = {
   portrait: { label: 'Instagram portrait', width: 1080, height: 1350 },
   story: { label: 'Story / Reel cover', width: 1080, height: 1920 },
   landscape: { label: 'Facebook / LinkedIn landscape', width: 1200, height: 630 },
+  pinterest: { label: 'Pinterest vertical pin', width: 1000, height: 1500 },
+  xHeader: { label: 'X / Twitter header banner', width: 1500, height: 500 },
+  linkedinBanner: { label: 'LinkedIn cover banner', width: 1584, height: 396 },
 };
 
 const MAX_FILES = 12;
@@ -987,6 +992,13 @@ function drawRoundedRectPath(
 }
 
 export default function CreativeStudioTool({ tool }: ToolWorkspaceProps) {
+  if (tool.slug === 'youtube-thumbnail-maker') {
+    return <YouTubeThumbnailStudio tool={tool} />;
+  }
+  return <CreativeStudioLegacyCanvas tool={tool} />;
+}
+
+function CreativeStudioLegacyCanvas({ tool }: ToolWorkspaceProps) {
   const mode: CreativeMode =
     tool.slug === 'photo-collage-maker'
       ? 'collage'
@@ -1000,7 +1012,19 @@ export default function CreativeStudioTool({ tool }: ToolWorkspaceProps) {
 
   const [files, setFiles] = useState<File[]>([]);
   const [cutoutFile, setCutoutFile] = useState<File | null>(null);
-  const [design, setDesign] = useState<Design>(() => createInitialDesign(mode));
+  const draftStorageKey = `tuttotools:creative-studio-draft:${tool.slug}:v1`;
+  const [design, setDesign] = useState<Design>(() => {
+    const fallback = createInitialDesign(mode);
+    if (typeof window === 'undefined' || !window.localStorage) return fallback;
+    try {
+      const saved = window.localStorage.getItem(`tuttotools:creative-studio-draft:${tool.slug}:v1`);
+      if (!saved) return fallback;
+      const parsed = JSON.parse(saved) as Partial<Design>;
+      return { ...fallback, ...parsed };
+    } catch {
+      return fallback;
+    }
+  });
   const [past, setPast] = useState<Design[]>([]);
   const [future, setFuture] = useState<Design[]>([]);
   const [showSafeZone, setShowSafeZone] = useState(mode === 'thumbnail');
@@ -1012,6 +1036,72 @@ export default function CreativeStudioTool({ tool }: ToolWorkspaceProps) {
   const [error, setError] = useState('');
 
   const size = SIZE_PRESETS[design.preset] ?? SIZE_PRESETS.thumbnail;
+
+  // Auto-save design configuration locally so headlines, presets, and colors persist across reloads
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      window.localStorage.setItem(draftStorageKey, JSON.stringify(design));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [design, draftStorageKey]);
+
+  // Ingest image transferred from another tool via "Continue in..."
+  const handoffCheckedRef = useRef(false);
+  useEffect(() => {
+    if (handoffCheckedRef.current) return;
+    handoffCheckedRef.current = true;
+    const handoff = consumeToolHandoff(tool.slug);
+    if (!handoff || !handoff.file.type.startsWith('image/')) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setFiles((prev) =>
+          mode === 'collage' ? [...prev, handoff.file].slice(0, MAX_FILES) : [handoff.file],
+        );
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, tool.slug]);
+
+  // Support pasting images directly from clipboard (Ctrl+V / Cmd+V)
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const pasted: File[] = [];
+      for (let i = 0; i < items.length; i += 1) {
+        if (items[i].type.startsWith('image/')) {
+          const raw = items[i].getAsFile();
+          if (raw) {
+            pasted.push(
+              raw.name ? raw : new File([raw], `pasted-image-${Date.now()}.png`, { type: raw.type }),
+            );
+          }
+        }
+      }
+      if (pasted.length === 0) return;
+      event.preventDefault();
+      setFiles((prev) =>
+        mode === 'collage' ? [...prev, ...pasted].slice(0, MAX_FILES) : [pasted[0]],
+      );
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [mode]);
 
   const update = (patch: Partial<Design>) => {
     setDesign((current) => {

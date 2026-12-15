@@ -588,14 +588,32 @@ export interface SavedCompanyProfile {
   savedAt: string;
 }
 
-export function saveCompanyProfileLocally(doc: CommercialDocumentData): boolean {
+export interface CompanyProfileInput {
+  sender: BusinessParty;
+  currency: CurrencyCode;
+  logoDataUrl?: string;
+  signatureDataUrl?: string;
+  paymentDetails?: string;
+  upiPayment?: { upiId?: string };
+}
+
+export function saveCompanyProfileLocally(
+  doc: CommercialDocumentData | CompanyProfileInput,
+): boolean {
+  const existing = loadSavedCompanyProfile();
+  const paymentDetails = doc.paymentDetails ?? existing?.paymentDetails ?? '';
+  const upiId =
+    doc.upiPayment !== undefined
+      ? doc.upiPayment.upiId?.trim() || undefined
+      : existing?.upiId;
+
   const fullPayload: SavedCompanyProfile = {
     sender: { ...doc.sender },
     currency: doc.currency,
-    logoDataUrl: doc.logoDataUrl,
-    signatureDataUrl: doc.signatureDataUrl,
-    paymentDetails: doc.paymentDetails,
-    upiId: doc.upiPayment?.upiId?.trim() || undefined,
+    logoDataUrl: doc.logoDataUrl ?? existing?.logoDataUrl,
+    signatureDataUrl: doc.signatureDataUrl ?? existing?.signatureDataUrl,
+    paymentDetails,
+    upiId,
     savedAt: new Date().toISOString(),
   };
 
@@ -608,8 +626,8 @@ export function saveCompanyProfileLocally(doc: CommercialDocumentData): boolean 
       const compactPayload: SavedCompanyProfile = {
         sender: { ...doc.sender },
         currency: doc.currency,
-        paymentDetails: doc.paymentDetails,
-        upiId: doc.upiPayment?.upiId?.trim() || undefined,
+        paymentDetails,
+        upiId,
         savedAt: fullPayload.savedAt,
       };
       window.localStorage.setItem(COMPANY_PROFILE_STORAGE_KEY, JSON.stringify(compactPayload));

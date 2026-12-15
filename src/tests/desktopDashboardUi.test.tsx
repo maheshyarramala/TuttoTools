@@ -123,7 +123,7 @@ describe('Desktop studio dashboard UI, Buy Me a Coffee integration & code fixes'
     );
   });
 
-  it('renders CreativeStudioTool inside ToolWorkspace with studio templates, inspector tabs, and controls', () => {
+  it('renders CreativeStudioTool inside ToolWorkspace with photographic studio templates, inspector tabs, and controls', () => {
     const tool = getToolBySlug('youtube-thumbnail-maker');
     expect(tool).toBeDefined();
     render(
@@ -139,18 +139,19 @@ describe('Desktop studio dashboard UI, Buy Me a Coffee integration & code fixes'
     expect(
       screen.getByRole('heading', { level: 1, name: /YouTube Thumbnail Maker/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Download design/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download Thumbnail \(1280×720\)/i })).toBeInTheDocument();
 
-    // Studio templates & inspector tabs
-    expect(screen.getByRole('button', { name: /Electric Tech/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Viral Red/i })).toBeInTheDocument();
-    expect(screen.getByText(/Headline \(press Enter for 2 lines\)/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /^Text$/i }));
-    expect(screen.getByText(/Headline Size/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /^Style$/i }));
-    expect(screen.getByText(/Backdrop Graphic Overlay/i)).toBeInTheDocument();
+    // Photographic templates & inspector tabs
+    expect(screen.getByRole('button', { name: /AI Future Lab/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sacred Temple Diyas/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Background$/i }));
+    expect(screen.getByText(/Photo Adjustments & Framing/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /^Subject$/i }));
-    expect(screen.getByText(/Upload Subject \/ Cutout PNG/i)).toBeInTheDocument();
+    expect(screen.getByText(/Upload Photo & Auto-Remove Background/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Text & Shapes$/i }));
+    expect(screen.getByText(/Text Content \(press Enter for new line\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Layers$/i }));
+    expect(screen.getByRole('list', { name: /Thumbnail layers/i })).toBeInTheDocument();
   });
 
   it('removes connected outer backdrop while protecting interior white pixels in smart-edge mode', () => {

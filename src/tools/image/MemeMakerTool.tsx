@@ -70,6 +70,7 @@ import {
   exportMemeAnimatedGif,
   exportMemeVideo,
   getBestVideoExportFormat,
+  revokeMemeObjectUrl,
   validateAndLoadMemeAudio,
   validateAndLoadMemeVideo,
 } from '../../services/image/memeVideoExporter';
@@ -993,6 +994,11 @@ const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
       setErrorBanner(null);
       try {
         const loaded = await validateAndLoadMemeAudio(file);
+        const prevAudioUrl = doc.videoSettings?.bgAudioUrl;
+        if (prevAudioUrl && prevAudioUrl !== loaded.objectUrl) {
+          revokeMemeObjectUrl(prevAudioUrl);
+          createdObjectUrlsRef.current.delete(prevAudioUrl);
+        }
         createdObjectUrlsRef.current.add(loaded.objectUrl);
         bgAudioRef.current?.pause();
         bgAudioRef.current = new Audio(loaded.objectUrl);
@@ -1006,14 +1012,19 @@ const MemeMakerTool: React.FC<ToolWorkspaceProps> = ({ tool: _tool }) => {
         setErrorBanner(err instanceof Error ? err.message : 'Unable to load audio file.');
       }
     },
-    [handleUpdateVideoSettings],
+    [doc.videoSettings, handleUpdateVideoSettings],
   );
 
   const handleClearBgAudio = useCallback(() => {
+    const prevAudioUrl = doc.videoSettings?.bgAudioUrl;
+    if (prevAudioUrl) {
+      revokeMemeObjectUrl(prevAudioUrl);
+      createdObjectUrlsRef.current.delete(prevAudioUrl);
+    }
     bgAudioRef.current?.pause();
     bgAudioRef.current = null;
     handleUpdateVideoSettings({ bgAudioUrl: null, bgAudioName: undefined }, true);
-  }, [handleUpdateVideoSettings]);
+  }, [doc.videoSettings, handleUpdateVideoSettings]);
 
   // Paste image directly from clipboard (Ctrl+V / Cmd+V) into collage slots
   useEffect(() => {

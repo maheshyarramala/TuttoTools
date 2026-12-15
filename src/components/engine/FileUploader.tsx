@@ -9,7 +9,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { formatFileSize, inferFriendlyFileType } from '../../services/fileService';
 import { buildAcceptAttribute } from '../../services/fileValidationService';
 import type {
@@ -109,6 +109,59 @@ export function FileUploader({
     }
   };
 
+  // Allow pasting images or files directly from clipboard (Ctrl+V / Cmd+V) when not editing text
+  useEffect(() => {
+    if (disabled) return;
+    const handlePaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTextTarget =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTextTarget) return;
+
+      const clipboard = event.clipboardData;
+      if (!clipboard) return;
+
+      const pastedFiles: File[] = [];
+      if (clipboard.files && clipboard.files.length > 0) {
+        for (let i = 0; i < clipboard.files.length; i += 1) {
+          const raw = clipboard.files[i];
+          if (raw) pastedFiles.push(raw);
+        }
+      } else if (clipboard.items && clipboard.items.length > 0) {
+        for (let i = 0; i < clipboard.items.length; i += 1) {
+          const item = clipboard.items[i];
+          if (item && item.kind === 'file') {
+            const file = item.getAsFile();
+            if (file) {
+              const ext = file.type.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'bin';
+              const named = file.name
+                ? file
+                : new File([file], `pasted-file-${Date.now()}.${ext}`, {
+                    type: file.type || 'application/octet-stream',
+                  });
+              pastedFiles.push(named);
+            }
+          }
+        }
+      }
+
+      if (pastedFiles.length === 0) return;
+      event.preventDefault();
+      const filesToPass = multiple ? pastedFiles : [pastedFiles[0]];
+      setLiveAnnouncement(
+        `Pasted ${filesToPass.length} ${filesToPass.length === 1 ? 'file' : 'files'} from clipboard`,
+      );
+      void onFilesSelected(filesToPass);
+    };
+
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [disabled, multiple, onFilesSelected]);
+
   return (
     <div className="space-y-4">
       {/* Dropzone */}
@@ -184,6 +237,8 @@ export function FileUploader({
                 <span>{maxCountLabel}</span>
               </>
             )}
+            <span aria-hidden="true">·</span>
+            <span>Paste with Ctrl+V</span>
           </p>
         </div>
       </div>

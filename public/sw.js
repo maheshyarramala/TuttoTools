@@ -1,6 +1,7 @@
 const CACHE_PREFIX = 'tuttotools-shell-';
 const LEGACY_CACHE_PREFIXES = ['toolora-shell-'];
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const MAX_RUNTIME_ASSET_ENTRIES = 180;
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -48,6 +49,23 @@ async function cacheShellResiliently(cache) {
       }
     }),
   );
+}
+
+async function trimRuntimeCache(cache) {
+  try {
+    const keys = await cache.keys();
+    if (keys.length <= MAX_RUNTIME_ASSET_ENTRIES) return;
+    const removable = keys.filter((req) => {
+      const path = new URL(req.url).pathname;
+      return !APP_SHELL.includes(path);
+    });
+    const excess = keys.length - MAX_RUNTIME_ASSET_ENTRIES;
+    for (let i = 0; i < Math.min(excess, removable.length); i += 1) {
+      await cache.delete(removable[i]);
+    }
+  } catch {
+    // Ignore cache trimming errors
+  }
 }
 
 self.addEventListener('install', (event) => {
@@ -121,7 +139,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache ONLY versioned static build assets and small static app-shell icons/manifest.
+  // Cache ONLY versioned static build assets, thumbnail studio static assets, and small app-shell icons/manifest.
   // Private user files, tool processing outputs, and arbitrary dynamic responses are never cached.
   const isBuildAsset = url.pathname.startsWith('/assets/');
   const isShellAsset = APP_SHELL.includes(url.pathname) || url.pathname.startsWith('/icons/');
@@ -136,7 +154,10 @@ self.addEventListener('fetch', (event) => {
             const copy = response.clone();
             caches
               .open(CACHE_NAME)
-              .then((cache) => cache.put(request, copy))
+              .then(async (cache) => {
+                await cache.put(request, copy);
+                await trimRuntimeCache(cache);
+              })
               .catch(() => {});
           }
           return response;

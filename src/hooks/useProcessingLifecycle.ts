@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ObjectUrlManager } from '../services/fileService';
 import { validateFiles } from '../services/fileValidationService';
+import { consumeToolHandoff } from '../services/toolHandoffService';
 import type {
   FileValidationError,
   FileValidationRule,
@@ -115,6 +116,28 @@ export function useProcessingLifecycle<TConfig = Record<string, unknown>>(
     },
     [clearOutputsInternal, multiple, validation],
   );
+
+  // Automatically ingest any file transferred from another tool via "Continue in..."
+  const handoffCheckedRef = useRef(false);
+  useEffect(() => {
+    if (handoffCheckedRef.current) return;
+    handoffCheckedRef.current = true;
+    if (typeof window === 'undefined') return;
+    const match = window.location.pathname.match(/^\/tools\/([^/?#]+)/);
+    const slug = match?.[1];
+    if (!slug) return;
+    const handoff = consumeToolHandoff(slug);
+    if (!handoff) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void addFiles([handoff.file]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [addFiles]);
 
   const removeFile = useCallback(
     (fileId: string) => {
