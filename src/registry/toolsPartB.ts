@@ -2762,10 +2762,18 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     slug: 'resume-builder',
     category: 'business',
     shortDescription:
-      'Build clean, ATS-readable resumes with live preview, multiple templates, JSON backup, and direct PDF download.',
+      'Build resumes with 8 visual templates (ATS Classic, Biodata & modern layouts), profile photo upload, custom skill ratings, and PDF download.',
     description:
-      'Create recruiter-ready, ATS-friendly resumes privately in your browser. Customize summary, work experience, projects, education, and skills with live A4 preview, local draft saving, JSON export/import, and selectable-text PDF generation.',
-    keywords: ['resume builder', 'cv maker', 'ats resume', 'resume pdf', 'curriculum vitae'],
+      'Create recruiter-ready resumes and biodata privately in your browser. Choose from 8 visual templates, upload your profile photo with circle/rounded/square framing, rate custom skills, edit experience, education, languages, references, and declarations, and export selectable-text PDFs.',
+    keywords: [
+      'resume builder',
+      'cv maker',
+      'ats resume',
+      'biodata resume',
+      'resume with photo',
+      'resume pdf',
+      'curriculum vitae',
+    ],
     iconName: 'FileCheck',
     status: 'available',
     popular: true,
@@ -2773,25 +2781,25 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     processingMode: 'browser-local',
     component: ResumeBuilderTool,
     seo: {
-      title: 'Free ATS Resume Builder — Live Preview & PDF Download | TuttoTools',
+      title: 'Free Resume Builder with Photo & Templates — PDF Download | TuttoTools',
       description:
-        'Design clean ATS-compatible resumes with live preview, JSON backup, print layout, and selectable-text PDF export free in your browser.',
+        'Design ATS-friendly resumes and classic biodata with 8 visual templates, profile photo upload, custom skill ratings, and selectable-text PDF export free in your browser.',
     },
     instructions: [
-      'Start from the sample engineering resume or click Start Blank, then pick your template style and accent color.',
-      'Fill in your Basics, Experience, Education, Projects, and Skills tabs while watching the live A4 preview update.',
-      'Click Download ATS PDF for a crisp, selectable-text PDF or Export JSON to back up your resume locally.',
+      'Pick one of the 8 templates from the visual gallery, or load the Engineering or Biodata sample to start fast.',
+      'Upload a profile photo (PNG/JPG/WebP), choose a frame shape, and edit Basics, Experience, Education, Skills, and Languages.',
+      'Click Download ATS PDF for a crisp PDF with your photo and selectable text, or Export JSON to back up your draft.',
     ],
     faqs: [
       {
         question: 'Is the exported PDF ATS-friendly?',
         answer:
-          'Yes. The PDF is generated with real selectable text and standard single-column reading order rather than flattened images.',
+          'Yes. The PDF is generated with real selectable text rather than flattened images, and optionally embeds your profile photo.',
       },
     ],
     privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
     limitationsNote:
-      'Drafts are stored locally in your browser localStorage on this device only. Always export a JSON backup when switching devices.',
+      'Drafts and uploaded photos are stored locally in your browser on this device only. Always export a JSON backup when switching devices.',
   },
 
 ];
