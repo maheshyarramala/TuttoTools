@@ -75,7 +75,7 @@ export default function CsvMergerTool({ tool }: { tool: ToolDefinition }) {
   useEffect(() => {
     const handoff = consumeToolHandoff(tool.slug);
     if (handoff) {
-      void handleFilesSelected([handoff.file]);
+      queueMicrotask(() => void handleFilesSelected([handoff.file]));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool.slug]);

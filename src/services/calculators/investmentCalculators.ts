@@ -181,7 +181,7 @@ export function calcAdvancedLoanEmi(params: {
     for (let m = 1; m <= months; m += 1) {
       const interestMinor = m === months ? Math.max(0, remainingInterest) : monthlyInterestFixed;
       remainingInterest = Math.max(0, remainingInterest - interestMinor);
-      let principalPart = m === months ? balanceMinor : Math.min(balanceMinor, Math.max(0, monthlyEmiMinor - interestMinor));
+      const principalPart = m === months ? balanceMinor : Math.min(balanceMinor, Math.max(0, monthlyEmiMinor - interestMinor));
       const paymentMinor = principalPart + interestMinor;
       balanceMinor = Math.max(0, balanceMinor - principalPart);
       schedule.push({
@@ -299,7 +299,7 @@ export function calcAdvancedLoanEmi(params: {
     const annualExtra = annualPartMinor > 0 && m % 12 === 0 ? annualPartMinor : 0;
     const partPaymentThisMonth = extraMonthlyMinor + scheduledLump + annualExtra;
 
-    let regularPrincipal = Math.max(0, currentEmiMinor - interestMinor);
+    const regularPrincipal = Math.max(0, currentEmiMinor - interestMinor);
     let actualExtra = partPaymentThisMonth;
     let principalPart = regularPrincipal + actualExtra;
     let paymentMinor = interestMinor + principalPart;
@@ -697,8 +697,8 @@ export function calcFixedDeposit(params: {
   const n = COMPOUNDING_N[params.compounding];
   const r = appliedRate / 100;
 
-  let maturityMinor = principalMinor;
-  let totalInterestMinor = 0;
+  let maturityMinor: number;
+  let totalInterestMinor: number;
   let periodicPayoutMinor = 0;
   let effectiveAnnualYieldPercent = appliedRate;
   const yearlySchedule: DepositYearlyRow[] = [];

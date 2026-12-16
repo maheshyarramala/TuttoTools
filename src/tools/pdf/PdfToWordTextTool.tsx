@@ -130,7 +130,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   useEffect(() => {
     const handoff = consumeToolHandoff(tool.slug);
     if (handoff) {
-      void handleLoadPdfFile(handoff.file);
+      queueMicrotask(() => void handleLoadPdfFile(handoff.file));
     }
   }, [tool.slug, handleLoadPdfFile]);
 

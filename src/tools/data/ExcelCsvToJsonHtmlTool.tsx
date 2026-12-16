@@ -86,7 +86,7 @@ const ExcelCsvToJsonHtmlTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   useEffect(() => {
     const handoff = consumeToolHandoff(tool.slug);
     if (handoff) {
-      void handleLoadFile(handoff.file);
+      queueMicrotask(() => void handleLoadFile(handoff.file));
     }
   }, [tool.slug, handleLoadFile]);
 

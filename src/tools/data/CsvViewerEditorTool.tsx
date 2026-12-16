@@ -129,7 +129,7 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
   useEffect(() => {
     const handoff = consumeToolHandoff(tool.slug);
     if (handoff) {
-      void handleFile(handoff.file);
+      queueMicrotask(() => void handleFile(handoff.file));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool.slug]);

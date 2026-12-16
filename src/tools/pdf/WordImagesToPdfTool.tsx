@@ -121,7 +121,7 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   useEffect(() => {
     const handoff = consumeToolHandoff(tool.slug);
     if (handoff) {
-      addFilesToQueue([handoff.file]);
+      queueMicrotask(() => addFilesToQueue([handoff.file]));
     }
   }, [tool.slug, addFilesToQueue]);
 
