@@ -119,98 +119,116 @@ export function ToolWorkspace({
   const isProcessing = status === 'processing' || status === 'validating';
 
   return (
-    <div className="toolora-tool-workspace mx-auto w-full max-w-6xl min-w-0 px-3 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+    <div className="toolora-tool-workspace mx-auto w-full max-w-6xl min-w-0 px-3 py-2.5 sm:px-5 sm:py-4 lg:px-6 lg:py-4">
       <Breadcrumbs
+        className="mb-1.5 lg:hidden"
         items={[
           { label: 'Home', to: '/' },
           { label: 'All Tools', to: '/tools' },
-          { label: category.name, to: category.route },
-          { label: tool.name },
+          { label: category.shortName, to: category.route },
         ]}
       />
 
-      {/* Tool Heading & Honest Metadata */}
-      <header className="flex min-w-0 flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:gap-4 sm:pb-7 md:flex-row md:items-start dark:border-slate-800">
-        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+      {/* Compact Utility Tool Header */}
+      <header className="flex min-w-0 flex-col gap-2 border-b border-slate-200 pb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pb-3 dark:border-slate-800">
+        <div className="flex min-w-0 items-center gap-2.5 sm:flex-1 sm:gap-3">
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${category.accentClass}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${category.accentClass}`}
           >
-            <ToolIcon name={tool.iconName} className="h-6 w-6" />
+            <ToolIcon name={tool.iconName} className="h-5 w-5" />
           </div>
-          <div>
-            <h1 className="font-display break-words text-xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-              {tool.name}
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <h1 className="font-display text-balance text-lg font-extrabold leading-tight tracking-tight text-slate-950 sm:text-xl lg:text-2xl dark:text-white">
+                {tool.name}
+              </h1>
+              <div className="hidden items-center gap-1.5 text-[11px] font-medium text-slate-500 tabular-nums sm:inline-flex dark:text-slate-400">
+                <span aria-hidden="true">·</span>
+                <span>{category.shortName}</span>
+                <span aria-hidden="true">·</span>
+                {tool.status === 'available' ? (
+                  <>
+                    <span className="text-emerald-700 dark:text-emerald-400">
+                      {tool.processingMode === 'browser-local' ? 'Browser-local' : 'Hybrid'}
+                    </span>
+                    {tool.engine?.inputMode === 'multiple-files' && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>Batch</span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <span className="font-semibold text-amber-700 dark:text-amber-400">
+                    {getStatusLabel(tool.status)} (Phase {tool.phase})
+                  </span>
+                )}
+              </div>
+            </div>
+            <p className="mt-0.5 hidden truncate text-xs text-slate-600 sm:block dark:text-slate-400">
               {tool.shortDescription || tool.description}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              <span>{category.name}</span>
-              <span aria-hidden="true">·</span>
-              {tool.status === 'available' ? (
-                <>
-                  <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                    {tool.processingMode === 'browser-local' ? 'Browser-local' : 'Hybrid processing'}
-                  </span>
-                  {tool.engine?.inputMode === 'multiple-files' && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>Batch-ready</span>
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  <span className="font-semibold text-amber-700 dark:text-amber-400">
-                    {getStatusLabel(tool.status)}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>Scheduled for Phase {tool.phase}</span>
-                </>
-              )}
-              {headerActions}
-            </div>
           </div>
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:self-start shrink-0">
-          {tool.status === 'available' && (
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:shrink-0 sm:flex-nowrap sm:justify-end">
+          <div className="flex min-w-0 items-center gap-1.5 truncate text-[11px] font-medium text-slate-500 tabular-nums sm:hidden dark:text-slate-400">
+            <span className="truncate">{category.shortName}</span>
+            <span aria-hidden="true">·</span>
+            {tool.status === 'available' ? (
+              <span className="text-emerald-700 dark:text-emerald-400">
+                {tool.processingMode === 'browser-local' ? 'Browser-local' : 'Hybrid'}
+              </span>
+            ) : (
+              <span className="font-semibold text-amber-700 dark:text-amber-400">
+                {getStatusLabel(tool.status)}
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:flex-nowrap sm:gap-2">
+            {headerActions && <div className="shrink-0">{headerActions}</div>}
+            {tool.status === 'available' && (
+              <button
+                type="button"
+                aria-label={savedFavorite ? 'Favorited' : 'Favorite'}
+                title={savedFavorite ? 'Remove from favorites' : 'Save to favorites'}
+                aria-pressed={savedFavorite}
+                onClick={handleToggleFavorite}
+                className={`inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 sm:min-h-9 sm:min-w-0 ${
+                  savedFavorite
+                    ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Star
+                  className="h-3.5 w-3.5 shrink-0"
+                  fill={savedFavorite ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+                <span className="hidden md:inline">{savedFavorite ? 'Favorited' : 'Favorite'}</span>
+              </button>
+            )}
             <button
               type="button"
-              aria-pressed={savedFavorite}
-              onClick={handleToggleFavorite}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                savedFavorite
-                  ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-              }`}
+              aria-label="Copy tool link"
+              title="Copy tool link"
+              onClick={handleCopyLink}
+              className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 sm:min-h-9 sm:min-w-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              <Star
-                className="h-3.5 w-3.5"
-                fill={savedFavorite ? 'currentColor' : 'none'}
-                aria-hidden="true"
-              />
-              {savedFavorite ? 'Favorited' : 'Favorite'}
+              <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline">Copy link</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            Copy tool link
-          </button>
+          </div>
         </div>
       </header>
 
       {/* Main Tool Workspace */}
-      <section aria-label="Tool workspace" className="mt-5 min-w-0 space-y-5 sm:mt-8 sm:space-y-6">
+      <section aria-label="Tool workspace" className="mt-3 min-w-0 space-y-4 sm:mt-4 sm:space-y-5">
         {workspaceOverride ? (
           workspaceOverride
         ) : (
           <>
-            <div className={`grid grid-cols-1 gap-6 ${configPanel ? 'lg:grid-cols-12' : ''}`}>
+            <div className={`grid grid-cols-1 gap-5 ${configPanel ? 'lg:grid-cols-12' : ''}`}>
               <div className={configPanel ? 'min-w-0 lg:col-span-8' : 'min-w-0'}>{children ?? inputPanel}</div>
               {configPanel && (
                 <aside
@@ -224,7 +242,7 @@ export function ToolWorkspace({
 
             {/* Processing Controls */}
             {(onPrimaryAction || (onReset && !hideResetButton)) && (
-              <div className="flex flex-col items-stretch justify-between gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:pt-5 dark:border-slate-800">
+              <div className="flex flex-col items-stretch justify-between gap-3 border-t border-slate-200 pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:pt-4 dark:border-slate-800">
                 <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                   {onPrimaryAction && (
                     <button
@@ -273,7 +291,7 @@ export function ToolWorkspace({
         )}
       </section>
 
-      {/* External processing is important and remains visible before the workspace. */}
+      {/* External processing is important and remains visible before details. */}
       {tool.engine?.externalProcessingDisclosure && (
         <section
           aria-label="External processing disclosure"
@@ -285,16 +303,23 @@ export function ToolWorkspace({
       )}
 
       {showDetailsSections && (
-        <div className="mt-7 space-y-2 border-t border-slate-200 pt-5 dark:border-slate-800">
-          {tool.limitationsNote && (
+        <div className="mt-6 space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+          {(tool.description || tool.limitationsNote) && (
             <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
               <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
                 About this tool · Features &amp; limitations
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
-              <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                {tool.limitationsNote}
-              </p>
+              {tool.description && (
+                <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {tool.description}
+                </p>
+              )}
+              {tool.limitationsNote && (
+                <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {tool.limitationsNote}
+                </p>
+              )}
             </details>
           )}
 

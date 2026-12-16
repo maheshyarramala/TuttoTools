@@ -122,6 +122,11 @@ const MultiCurrencyForexCalculatorTool = lazy(
   () => import('../tools/calculators/MultiCurrencyForexCalculatorTool'),
 );
 
+// Phase 33 — Screen Recorder, ZIP Archive & Resume Builder (#145–#147)
+const ScreenRecorderTool = lazy(() => import('../tools/media/ScreenRecorderTool'));
+const ZipArchiveTool = lazy(() => import('../tools/productivity/ZipArchiveTool'));
+const ResumeBuilderTool = lazy(() => import('../tools/business/ResumeBuilderTool'));
+
 export const TOOLS_PART_B: ToolDefinition[] = [
   // =========================================================================
   // CATEGORY 7: TEXT TOOLS (10) — Phase 7 (Available)
@@ -2659,6 +2664,134 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
     limitationsNote: 'Uses built-in offline approximate reference rates unless you enter a custom exchange rate. Always confirm final settlement rates with your bank or card issuer.',
+  },
+
+  {
+    id: 'screen-recorder',
+    number: 145,
+    name: 'Screen Recorder',
+    slug: 'screen-recorder',
+    category: 'media',
+    shortDescription:
+      'Record your screen, browser tab, microphone and webcam directly in your browser. Preview and download your recordings privately.',
+    description:
+      'Record your screen, browser tab, microphone and webcam directly in your browser. Preview and download your recordings privately.',
+    keywords: [
+      'screen recorder',
+      'record screen',
+      'webcam overlay',
+      'tab recorder',
+      'mic audio',
+      'browser screen capture',
+    ],
+    iconName: 'Monitor',
+    status: 'available',
+    popular: true,
+    phase: 33,
+    processingMode: 'browser-local',
+    component: ScreenRecorderTool,
+    seo: {
+      title: 'Free Online Screen Recorder with Audio & Webcam Overlay | TuttoTools',
+      description:
+        'Record your screen, browser tab, microphone, system audio, and composited webcam overlay privately in your browser without uploads or watermarks.',
+    },
+    instructions: [
+      'Choose your preferred capture target, audio sources (microphone and/or system audio), optional webcam overlay corner/size, and countdown.',
+      'Click Start Recording, grant screen capture permission in your browser dialog, and use Pause, Resume, or Stop anytime.',
+      'Preview your recording, optionally trim the start or end, rename the file, and download privately.',
+    ],
+    faqs: [
+      {
+        question: 'Are my screen recordings uploaded to any server?',
+        answer:
+          'No. All screen, webcam, and audio mixing happens locally inside your browser using native MediaDevices, Canvas, Web Audio, and MediaRecorder APIs. Nothing is ever uploaded.',
+      },
+      {
+        question: 'Is the webcam overlay included inside the downloaded video file?',
+        answer:
+          'Yes. When webcam overlay is enabled, TuttoTools composites your screen and movable webcam bubble onto a local canvas stream so the picture-in-picture overlay is baked into the recorded file.',
+      },
+    ],
+    privacyNote: ACTIVE_MEDIA_PRIVACY_NOTE,
+    limitationsNote:
+      'Requires a desktop browser supporting getDisplayMedia() and MediaRecorder. System audio sharing availability depends on your browser and operating system.',
+  },
+
+  {
+    id: 'zip-archive-extractor',
+    number: 146,
+    name: 'ZIP Archive & Unzip Extractor',
+    slug: 'zip-archive-extractor',
+    category: 'productivity',
+    shortDescription:
+      'Create compressed ZIP archives from multiple files or open and extract .zip contents locally with zero uploads.',
+    description:
+      'Package multiple files into compressed .zip archives or inspect and extract entries from existing .zip files directly in your browser with path-traversal and zip-bomb safety limits.',
+    keywords: ['zip', 'unzip', 'extract zip', 'compress files', 'zip archive', 'archive extractor'],
+    iconName: 'Archive',
+    status: 'available',
+    popular: true,
+    phase: 33,
+    processingMode: 'browser-local',
+    component: ZipArchiveTool,
+    seo: {
+      title: 'ZIP Creator & Unzip Extractor — Free Browser Archive Tool | TuttoTools',
+      description:
+        'Create compressed ZIP archives and inspect or extract files from .zip packages directly in your browser with complete file privacy.',
+    },
+    instructions: [
+      'Choose Create ZIP Archive to add files, set compression level, and download a .zip bundle.',
+      'Switch to Unzip & Inspect ZIP to browse files inside a .zip package and extract individual items or all files locally.',
+    ],
+    faqs: [
+      {
+        question: 'How safe is opening ZIP files here?',
+        answer:
+          'Archives are unpacked strictly in browser memory using JSZip with zip-bomb uncompressed-size safeguards and path-traversal sanitization.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote:
+      'Supports standard unencrypted .zip archives up to 150 MB (250 MB uncompressed limit). Password-encrypted ZIP/RAR/7z files are not supported.',
+  },
+
+  {
+    id: 'resume-builder',
+    number: 147,
+    name: 'ATS Resume Builder',
+    slug: 'resume-builder',
+    category: 'business',
+    shortDescription:
+      'Build clean, ATS-readable resumes with live preview, multiple templates, JSON backup, and direct PDF download.',
+    description:
+      'Create recruiter-ready, ATS-friendly resumes privately in your browser. Customize summary, work experience, projects, education, and skills with live A4 preview, local draft saving, JSON export/import, and selectable-text PDF generation.',
+    keywords: ['resume builder', 'cv maker', 'ats resume', 'resume pdf', 'curriculum vitae'],
+    iconName: 'FileCheck',
+    status: 'available',
+    popular: true,
+    phase: 33,
+    processingMode: 'browser-local',
+    component: ResumeBuilderTool,
+    seo: {
+      title: 'Free ATS Resume Builder — Live Preview & PDF Download | TuttoTools',
+      description:
+        'Design clean ATS-compatible resumes with live preview, JSON backup, print layout, and selectable-text PDF export free in your browser.',
+    },
+    instructions: [
+      'Start from the sample engineering resume or click Start Blank, then pick your template style and accent color.',
+      'Fill in your Basics, Experience, Education, Projects, and Skills tabs while watching the live A4 preview update.',
+      'Click Download ATS PDF for a crisp, selectable-text PDF or Export JSON to back up your resume locally.',
+    ],
+    faqs: [
+      {
+        question: 'Is the exported PDF ATS-friendly?',
+        answer:
+          'Yes. The PDF is generated with real selectable text and standard single-column reading order rather than flattened images.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote:
+      'Drafts are stored locally in your browser localStorage on this device only. Always export a JSON backup when switching devices.',
   },
 
 ];

@@ -375,9 +375,9 @@ export default function ExpenseReportGeneratorTool({ tool }: { tool: ToolDefinit
                     onChange={(e) =>
                       updateEntry(idx, { amount: Math.max(0, Number(e.target.value) || 0) })
                     }
-                    className="col-span-4 min-h-[34px] rounded-md border border-slate-200 bg-white px-2 text-right font-mono text-xs sm:col-span-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="col-span-8 min-h-[34px] rounded-md border border-slate-200 bg-white px-2 text-right font-mono text-xs sm:col-span-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
-                  <div className="col-span-2 flex items-center justify-end gap-1 sm:col-span-1">
+                  <div className="col-span-4 flex items-center justify-end gap-1 sm:col-span-1">
                     <label
                       title="Attach local receipt image (PNG/JPG)"
                       className="cursor-pointer rounded p-1 text-slate-500 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-950/60"

@@ -481,7 +481,7 @@ export default function SocialMediaImageSaverTool({ tool }: ToolWorkspaceProps) 
             <div
               role="tablist"
               aria-label="Image source mode"
-              className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
+              className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
             >
               <button
                 type="button"
@@ -902,7 +902,7 @@ export default function SocialMediaImageSaverTool({ tool }: ToolWorkspaceProps) 
                     />
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-[#070E1D]">
                       <p className="text-[10px] font-semibold text-slate-500 uppercase dark:text-slate-400">
                         Format

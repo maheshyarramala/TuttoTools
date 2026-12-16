@@ -97,7 +97,7 @@ export default function FindReplaceTool({ tool }: { tool: ToolDefinition }) {
     <ToolWorkspace tool={tool} hideResetButton>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="tablist" aria-label="Find and replace mode" className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+          <div role="tablist" aria-label="Find and replace mode" className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
             <button
               type="button"
               role="tab"

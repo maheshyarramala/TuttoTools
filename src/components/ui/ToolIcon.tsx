@@ -1,5 +1,6 @@
 import {
   AlignLeft,
+  Archive,
   ArrowDownAZ,
   ArrowLeftRight,
   ArrowUpDown,
@@ -59,6 +60,7 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  Monitor,
   MousePointerClick,
   Music,
   Palette,
@@ -192,6 +194,8 @@ const ICON_MAP: Record<ToolIconName, LucideIcon> = {
   Globe,
   CheckSquare,
   FolderEdit,
+  Monitor,
+  Archive,
 };
 
 interface ToolIconProps {

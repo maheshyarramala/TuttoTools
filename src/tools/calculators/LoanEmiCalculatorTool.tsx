@@ -296,26 +296,13 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'loan-amortization-monthly.csv');
   };
 
+  const [selectedPreset, setSelectedPreset] = useState('Custom');
+
   return (
     <ToolWorkspace
       tool={tool}
-      headerActions={<CalculatorPdfExportButton title="Loan EMI & Part-Payment Report" fileName="loan-emi-calculation.pdf" disabled={!baselineResult.valid} lines={[
-'Loan amount: '+effectivePrincipal.toFixed(2)+' '+currency,
-'Annual interest rate: '+rate+'%',
-'Interest method: '+interestType,
-'Tenure: '+tenureMonths+' months',
-...(useDownPayment?['Asset price: '+assetPrice+' '+currency,'Down payment: '+computedDownPaymentAmount.toFixed(2)+' '+currency]:[]),
-'Monthly EMI: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).monthlyEmiMinor).toFixed(2)+' '+currency,
-'Total interest: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).totalInterestMinor).toFixed(2)+' '+currency,
-'Total payment: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).totalPaymentMinor).toFixed(2)+' '+currency,
-'Part-payment strategy: '+partPaymentStrategy,
-'Extra monthly payment: '+extraMonthly+' '+currency,
-'Annual part-payment: '+annualPartPayment+' '+currency,
-'Scheduled lump-sum payments: '+allPartPayments.length,
-'Months saved: '+(hasPartPayment?advancedResult.monthsSaved:0),
-'Interest saved: '+fromMinorUnits(hasPartPayment?advancedResult.interestSavedMinor:0).toFixed(2)+' '+currency
-]} monthlySchedule={activeSchedule} currency={currency} />}
       onReset={() => {
+        setSelectedPreset('Custom');
         setCurrency('INR');
         setPrincipal('500000');
         setRate('8.5');
@@ -339,643 +326,705 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
         setAltYears('5');
       }}
     >
-      <div className="space-y-5">
-
-
-        {/* Loan Type Presets + Compare Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">EMI Type:</span>
-            {LOAN_PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => {
-                  setPrincipal(preset.principal);
-                  setAssetPrice(preset.assetPrice);
+      <div className="space-y-4">
+        {/* Unified Compact Control Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900/70">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="emi-type-preset" className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                EMI Type:
+              </label>
+              <select
+                id="emi-type-preset"
+                value={selectedPreset}
+                onChange={(e) => {
+                  const chosen = LOAN_PRESETS.find((p) => p.label === e.target.value);
+                  setSelectedPreset(e.target.value);
+                  if (!chosen) return;
+                  setPrincipal(chosen.principal);
+                  setAssetPrice(chosen.assetPrice);
                   setDownPaymentMode('percent');
-                  setDownPaymentInput(String(preset.downPaymentPercent));
-                  setRate(preset.rate);
-                  setTenureValue(preset.tenureValue);
-                  setTenureUnit(preset.tenureUnit);
-                  setInterestType(preset.interestType);
+                  setDownPaymentInput(String(chosen.downPaymentPercent));
+                  setRate(chosen.rate);
+                  setTenureValue(chosen.tenureValue);
+                  setTenureUnit(chosen.tenureUnit);
+                  setInterestType(chosen.interestType);
                 }}
-                className="min-h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="min-h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setCompareEnabled((prev) => !prev)}
-            className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
-              compareEnabled
-                ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-            }`}
-          >
-            <Scale className="h-3.5 w-3.5" />
-            {compareEnabled ? 'Hide Scenario B' : 'Compare Scenario B'}
-          </button>
-        </div>
-
-        {/* Interest Type & Down Payment Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Interest Method:
-            </span>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
-              <button
-                type="button"
-                aria-pressed={interestType === 'reducing'}
-                onClick={() => setInterestType('reducing')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  interestType === 'reducing'
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                }`}
-              >
-                Reducing Balance
-              </button>
-              <button
-                type="button"
-                aria-pressed={interestType === 'flat'}
-                onClick={() => setInterestType('flat')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  interestType === 'flat'
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                }`}
-              >
-                Flat Rate
-              </button>
-            </div>
-            {interestType === 'flat' && baselineResult.valid && (
-              <span
-                data-testid="emi-effective-apr"
-                className="rounded-md bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
-              >
-                Effective Reducing APR ≈ {baselineResult.effectiveReducingApr}%
-              </span>
-            )}
-          </div>
-
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <input
-              type="checkbox"
-              checked={useDownPayment}
-              onChange={(e) => setUseDownPayment(e.target.checked)}
-              className="h-4 w-4 rounded accent-indigo-600"
-            />
-            <span>Include Asset Price &amp; Down Payment</span>
-          </label>
-        </div>
-
-        {/* Core Inputs */}
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
-          {useDownPayment && (
-            <div className="grid grid-cols-1 gap-4 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3.5 sm:grid-cols-3 dark:border-indigo-900/50 dark:bg-indigo-950/20">
-              <div>
-                <label htmlFor="emi-asset-price" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Total Asset / Property / Vehicle Price
-                </label>
-                <input
-                  id="emi-asset-price"
-                  type="number"
-                  min="0"
-                  step="1000"
-                  value={assetPrice}
-                  onChange={(e) => setAssetPrice(e.target.value)}
-                  className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-              </div>
-              <div>
-                <label htmlFor="emi-down-payment" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Down Payment ({downPaymentMode === 'percent' ? '%' : currency})
-                </label>
-                <div className="mt-1 flex gap-1.5">
-                  <input
-                    id="emi-down-payment"
-                    type="number"
-                    min="0"
-                    step={downPaymentMode === 'percent' ? '1' : '1000'}
-                    value={downPaymentInput}
-                    onChange={(e) => setDownPaymentInput(e.target.value)}
-                    className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  />
-                  <select
-                    aria-label="Down payment unit"
-                    value={downPaymentMode}
-                    onChange={(e) => setDownPaymentMode(e.target.value as 'percent' | 'amount')}
-                    className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  >
-                    <option value="percent">%</option>
-                    <option value="amount">Amt</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex flex-col justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
-                <span className="text-[11px] font-medium text-slate-500">
-                  Net Loan Principal (LTV {baselineResult.ltvPercent}%)
-                </span>
-                <span data-testid="emi-net-principal" className="font-mono text-sm font-bold text-indigo-700 dark:text-indigo-300">
-                  {formatMoneyFromMinor(baselineResult.principalMinor, currency)}
-                </span>
-                <span className="font-mono text-[11px] text-slate-500">
-                  Down payment: {formatMoneyFromMinor(baselineResult.downPaymentMinor, currency)}
-                </span>
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label htmlFor="emi-principal" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {useDownPayment ? 'Loan Principal (Auto)' : 'Loan Principal'}
-              </label>
-              <input
-                id="emi-principal"
-                type="number"
-                min="0"
-                step="100"
-                disabled={useDownPayment}
-                value={useDownPayment ? String(effectivePrincipal) : principal}
-                onChange={(e) => setPrincipal(e.target.value)}
-                className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-800"
-              />
-            </div>
-            <div>
-              <label htmlFor="emi-rate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Annual Interest Rate (%)
-              </label>
-              <input
-                id="emi-rate"
-                type="number"
-                min="0"
-                max="100"
-                step="0.05"
-                value={rate}
-                onChange={(e) => setRate(e.target.value)}
-                className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-            <div>
-              <label htmlFor="emi-tenure" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Loan Duration
-              </label>
-              <div className="mt-1 flex gap-1.5">
-                <input
-                  id="emi-tenure"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={tenureValue}
-                  onChange={(e) => setTenureValue(e.target.value)}
-                  className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-                <select
-                  aria-label="Loan tenure unit"
-                  value={tenureUnit}
-                  onChange={(e) => setTenureUnit(e.target.value as 'years' | 'months')}
-                  className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                >
-                  <option value="years">Years</option>
-                  <option value="months">Months</option>
-                </select>
-              </div>
-            </div>
-            <CurrencySelect id="emi-currency" value={currency} onChange={setCurrency} />
-          </div>
-        </div>
-
-        {/* Part-Payment & Prepayment Simulator (Reducing Balance) */}
-        {interestType === 'reducing' && (
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
-                  Part-Payment &amp; Prepayment Simulator
-                </h2>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold text-slate-500">After part-payment:</span>
-                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
-                  <button
-                    type="button"
-                    onClick={() => setPartPaymentStrategy('reduce-tenure')}
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                      partPaymentStrategy === 'reduce-tenure'
-                        ? 'bg-emerald-600 text-white'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    Reduce Tenure
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPartPaymentStrategy('reduce-emi')}
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                      partPaymentStrategy === 'reduce-emi'
-                        ? 'bg-emerald-600 text-white'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    Reduce EMI
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label htmlFor="emi-extra-monthly" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Extra Monthly Payment
-                </label>
-                <input
-                  id="emi-extra-monthly"
-                  type="number"
-                  min="0"
-                  step="100"
-                  value={extraMonthly}
-                  onChange={(e) => setExtraMonthly(e.target.value)}
-                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-              </div>
-              <div>
-                <label htmlFor="emi-annual-part" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Annual Part-Payment (Every 12th mo)
-                </label>
-                <input
-                  id="emi-annual-part"
-                  type="number"
-                  min="0"
-                  step="1000"
-                  value={annualPartPayment}
-                  onChange={(e) => setAnnualPartPayment(e.target.value)}
-                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-              </div>
-              <div>
-                <label htmlFor="emi-lump-sum" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  One-Time Lump-Sum Prepayment
-                </label>
-                <input
-                  id="emi-lump-sum"
-                  type="number"
-                  min="0"
-                  step="500"
-                  value={lumpSumAmount}
-                  onChange={(e) => setLumpSumAmount(e.target.value)}
-                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-              </div>
-              <div>
-                <label htmlFor="emi-lump-month" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Apply Lump-Sum at Month #
-                </label>
-                <input
-                  id="emi-lump-month"
-                  type="number"
-                  min="1"
-                  max={Math.max(1, tenureMonths)}
-                  step="1"
-                  value={lumpSumMonth}
-                  onChange={(e) => setLumpSumMonth(e.target.value)}
-                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-              </div>
-            </div>
-
-            {/* Additional scheduled part-payment rows */}
-            {extraPartPayments.length > 0 && (
-              <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
-                {extraPartPayments.map((pp, idx) => (
-                  <div key={pp.id} className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold text-slate-500">Part-Payment #{idx + 2}:</span>
-                    <input
-                      type="number"
-                      aria-label={`Part-payment ${idx + 2} amount`}
-                      min="0"
-                      step="1000"
-                      value={pp.amount}
-                      onChange={(e) => handleUpdatePartPayment(pp.id, 'amount', Number(e.target.value) || 0)}
-                      className="w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                    />
-                    <span className="text-slate-500">at month</span>
-                    <input
-                      type="number"
-                      aria-label={`Part-payment ${idx + 2} month`}
-                      min="1"
-                      max={Math.max(1, tenureMonths)}
-                      value={pp.month}
-                      onChange={(e) => handleUpdatePartPayment(pp.id, 'month', Number(e.target.value) || 1)}
-                      className="w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePartPayment(pp.id)}
-                      aria-label={`Remove part-payment ${idx + 2}`}
-                      className="rounded-md p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                <option value="Custom">Custom Loan</option>
+                {LOAN_PRESETS.map((preset) => (
+                  <option key={preset.label} value={preset.label}>
+                    {preset.label} ({preset.rate}%)
+                  </option>
                 ))}
-              </div>
-            )}
-
-            <div>
-              <button
-                type="button"
-                onClick={handleAddPartPayment}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Another Scheduled Part-Payment
-              </button>
+              </select>
             </div>
 
-            {hasPartPayment && advancedResult.valid && (
-              <div className="grid grid-cols-1 gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 sm:grid-cols-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-                <div>
-                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Interest Saved</p>
-                  <p data-testid="emi-prepay-saved" className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
-                    {formatMoneyFromMinor(advancedResult.interestSavedMinor, currency)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                    {partPaymentStrategy === 'reduce-emi' ? 'Revised Monthly EMI' : 'Months Reduced'}
-                  </p>
-                  <p className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
-                    {partPaymentStrategy === 'reduce-emi'
-                      ? formatMoneyFromMinor(advancedResult.finalMonthlyEmiMinor, currency)
-                      : `${advancedResult.monthsSaved} months`}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">New Payoff Duration</p>
-                  <p className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
-                    {advancedResult.newMonths} months ({(advancedResult.newMonths / 12).toFixed(1)} yrs)
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Total Part-Payments</p>
-                  <p className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
-                    {formatMoneyFromMinor(advancedResult.totalPartPaymentsMinor, currency)}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+            <span aria-hidden="true" className="hidden h-4 w-px bg-slate-200 sm:inline-block dark:bg-slate-700" />
 
-        {/* Scenario B Comparison */}
-        {compareEnabled && baselineResult.valid && (
-          <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
-              Scenario B Comparison (Same Net Principal)
-            </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label htmlFor="emi-alt-rate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Scenario B Rate (%)
-                </label>
-                <input
-                  id="emi-alt-rate"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.05"
-                  value={altRate}
-                  onChange={(e) => setAltRate(e.target.value)}
-                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                Method:
+              </span>
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+                <button
+                  type="button"
+                  aria-pressed={interestType === 'reducing'}
+                  onClick={() => setInterestType('reducing')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${
+                    interestType === 'reducing'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  Reducing Balance
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={interestType === 'flat'}
+                  onClick={() => setInterestType('flat')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${
+                    interestType === 'flat'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  Flat Rate
+                </button>
               </div>
-              <div>
-                <label htmlFor="emi-alt-years" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Scenario B Years
-                </label>
-                <input
-                  id="emi-alt-years"
-                  type="number"
-                  min="1"
-                  max="50"
-                  step="1"
-                  value={altYears}
-                  onChange={(e) => setAltYears(e.target.value)}
-                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-              </div>
-              {compareResult?.valid && (
-                <>
-                  <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900">
-                    <p className="text-[11px] text-slate-500">Scenario B Monthly EMI</p>
-                    <p className="font-mono text-sm font-bold text-slate-900 dark:text-white">
-                      {formatMoneyFromMinor(compareResult.monthlyEmiMinor, currency)}
-                    </p>
-                    <p className="font-mono text-[11px] text-indigo-600 dark:text-indigo-300">
-                      Δ {compareResult.monthlyEmiMinor >= baselineResult.monthlyEmiMinor ? '+' : '-'}
-                      {formatMoneyFromMinor(
-                        Math.abs(compareResult.monthlyEmiMinor - baselineResult.monthlyEmiMinor),
-                        currency,
-                      )}
-                      /mo
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900">
-                    <p className="text-[11px] text-slate-500">Scenario B Total Interest</p>
-                    <p className="font-mono text-sm font-bold text-slate-900 dark:text-white">
-                      {formatMoneyFromMinor(compareResult.totalInterestMinor, currency)}
-                    </p>
-                    <p className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
-                      Δ {compareResult.totalInterestMinor >= baselineResult.totalInterestMinor ? '+' : '-'}
-                      {formatMoneyFromMinor(
-                        Math.abs(compareResult.totalInterestMinor - baselineResult.totalInterestMinor),
-                        currency,
-                      )}
-                    </p>
-                  </div>
-                </>
+              {interestType === 'flat' && baselineResult.valid && (
+                <span
+                  data-testid="emi-effective-apr"
+                  className="rounded-md bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
+                >
+                  Effective APR ≈ {baselineResult.effectiveReducingApr}%
+                </span>
               )}
             </div>
           </div>
-        )}
 
-        {!baselineResult.valid ? (
-          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-            {baselineResult.error}
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+              <input
+                type="checkbox"
+                checked={useDownPayment}
+                onChange={(e) => setUseDownPayment(e.target.checked)}
+                className="h-4 w-4 rounded accent-indigo-600"
+              />
+              <span>Include Asset Price &amp; Down Payment</span>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setCompareEnabled((prev) => !prev)}
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap shrink-0 transition ${
+                compareEnabled
+                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+              }`}
+            >
+              <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+              {compareEnabled ? 'Hide Scenario B' : 'Compare Scenario B'}
+            </button>
           </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Monthly EMI</p>
-                <p data-testid="emi-monthly-amount" className="mt-1 font-mono text-2xl font-extrabold text-indigo-950 dark:text-white">
-                  {formatMoneyFromMinor(baselineResult.monthlyEmiMinor, currency)}
-                </p>
-                <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
-                  {baselineResult.baselineMonths} monthly payments ({interestType === 'flat' ? 'Flat rate' : 'Reducing balance'})
-                </p>
-              </div>
-              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
-                <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Total Interest</p>
-                <p data-testid="emi-total-interest" className="mt-1 font-mono text-2xl font-bold text-amber-950 dark:text-amber-100">
-                  {formatMoneyFromMinor(baselineResult.totalInterestMinor, currency)}
-                </p>
-                <p className="text-[11px] text-amber-800/80 dark:text-amber-300">
-                  {interestRatio.toFixed(1)}% of total payable
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-                <p className="text-xs font-semibold text-slate-500">Total Payment</p>
-                <p data-testid="emi-total-payment" className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-white">
-                  {formatMoneyFromMinor(baselineResult.totalPaymentMinor, currency)}
-                </p>
-                <p className="text-[11px] text-slate-500">
-                  Principal: {principalRatio.toFixed(1)}%
-                  {useDownPayment ? ` · + Down Payment ${formatMoneyFromMinor(baselineResult.downPaymentMinor, currency)}` : ''}
-                </p>
-              </div>
-            </div>
+        </div>
 
-            {/* Accessible inline SVG Principal vs Interest visual split */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                Principal vs. Interest Breakdown
-              </p>
-              <svg
-                viewBox="0 0 600 28"
-                className="h-7 w-full overflow-hidden rounded-lg"
-                role="img"
-                aria-label={`Principal ${principalRatio.toFixed(1)}%, Interest ${interestRatio.toFixed(1)}%`}
-              >
-                <rect x="0" y="0" width={principalRatio * 6} height="28" fill="#4f46e5" />
-                <rect x={principalRatio * 6} y="0" width={interestRatio * 6} height="28" fill="#f59e0b" />
-              </svg>
-              <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-indigo-600" />
-                  Principal ({principalRatio.toFixed(1)}%)
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />
-                  Interest ({interestRatio.toFixed(1)}%)
-                </span>
-              </div>
-            </div>
-
-            {/* Amortization Schedule */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                  Amortization Schedule ({scheduleView === 'yearly' ? `${yearlySchedule.length} years` : `${activeSchedule.length} months`})
-                  {hasPartPayment ? ' · With Part-Payments' : ''}
-                </h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
-                    {(['monthly', 'yearly'] as const).map((view) => (
-                      <button
-                        key={view}
-                        type="button"
-                        onClick={() => setScheduleView(view)}
-                        className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${
-                          scheduleView === view
-                            ? 'bg-indigo-600 text-white'
-                            : 'text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        {view}
-                      </button>
-                    ))}
+        {/* 2-Column Cockpit: Left Inputs & Simulators / Right Results & Amortization */}
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          {/* Left Column: Inputs */}
+          <div className="min-w-0 space-y-4 lg:col-span-5">
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+              {useDownPayment && (
+                <div className="grid grid-cols-1 gap-3 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 sm:grid-cols-2 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+                  <div>
+                    <label htmlFor="emi-asset-price" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Asset / Vehicle Price
+                    </label>
+                    <input
+                      id="emi-asset-price"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value={assetPrice}
+                      onChange={(e) => setAssetPrice(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
                   </div>
-                  <button
-                    type="button"
-                    onClick={exportScheduleCsv}
-                    className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Export CSV
-                  </button>
-                  {scheduleView === 'monthly' && activeSchedule.length > 24 && (
+                  <div>
+                    <label htmlFor="emi-down-payment" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Down Payment ({downPaymentMode === 'percent' ? '%' : currency})
+                    </label>
+                    <div className="mt-1 flex gap-1.5">
+                      <input
+                        id="emi-down-payment"
+                        type="number"
+                        min="0"
+                        step={downPaymentMode === 'percent' ? '1' : '1000'}
+                        value={downPaymentInput}
+                        onChange={(e) => setDownPaymentInput(e.target.value)}
+                        className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                      />
+                      <select
+                        aria-label="Down payment unit"
+                        value={downPaymentMode}
+                        onChange={(e) => setDownPaymentMode(e.target.value as 'percent' | 'amount')}
+                        className="min-h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                      >
+                        <option value="percent">%</option>
+                        <option value="amount">Amt</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-indigo-200/70 pt-2 text-xs sm:col-span-2 dark:border-indigo-900/50">
+                    <span className="text-slate-600 dark:text-slate-400">
+                      Net Principal (LTV {baselineResult.ltvPercent}%)
+                    </span>
+                    <span data-testid="emi-net-principal" className="font-mono font-bold tabular-nums text-indigo-700 dark:text-indigo-300">
+                      {formatMoneyFromMinor(baselineResult.principalMinor, currency)}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="emi-principal" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {useDownPayment ? 'Loan Principal (Auto)' : 'Loan Principal'}
+                  </label>
+                  <input
+                    id="emi-principal"
+                    type="number"
+                    min="0"
+                    step="100"
+                    disabled={useDownPayment}
+                    value={useDownPayment ? String(effectivePrincipal) : principal}
+                    onChange={(e) => setPrincipal(e.target.value)}
+                    className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-800"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="emi-rate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Annual Interest Rate (%)
+                  </label>
+                  <input
+                    id="emi-rate"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.05"
+                    value={rate}
+                    onChange={(e) => setRate(e.target.value)}
+                    className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="emi-tenure" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Loan Duration
+                  </label>
+                  <div className="mt-1 flex gap-1.5">
+                    <input
+                      id="emi-tenure"
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={tenureValue}
+                      onChange={(e) => setTenureValue(e.target.value)}
+                      className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                    <select
+                      aria-label="Loan tenure unit"
+                      value={tenureUnit}
+                      onChange={(e) => setTenureUnit(e.target.value as 'years' | 'months')}
+                      className="min-h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    >
+                      <option value="years">Years</option>
+                      <option value="months">Months</option>
+                    </select>
+                  </div>
+                </div>
+                <CurrencySelect id="emi-currency" value={currency} onChange={setCurrency} />
+              </div>
+            </div>
+
+            {/* Part-Payment & Prepayment Simulator (Reducing Balance) */}
+            {interestType === 'reducing' && (
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
+                      Part-Payment Simulator
+                    </h2>
+                  </div>
+
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
                     <button
                       type="button"
-                      onClick={() => setShowFullSchedule((prev) => !prev)}
-                      className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                      onClick={() => setPartPaymentStrategy('reduce-tenure')}
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
+                        partPaymentStrategy === 'reduce-tenure'
+                          ? 'bg-emerald-600 text-white'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
                     >
-                      {showFullSchedule ? 'Show first 24 months' : `Show all ${activeSchedule.length} months`}
+                      Reduce Tenure
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => setPartPaymentStrategy('reduce-emi')}
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
+                        partPaymentStrategy === 'reduce-emi'
+                          ? 'bg-emerald-600 text-white'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Reduce EMI
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="emi-extra-monthly" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      Extra Monthly Payment
+                    </label>
+                    <input
+                      id="emi-extra-monthly"
+                      type="number"
+                      min="0"
+                      step="100"
+                      value={extraMonthly}
+                      onChange={(e) => setExtraMonthly(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="emi-annual-part" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      Annual Part-Payment
+                    </label>
+                    <input
+                      id="emi-annual-part"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value={annualPartPayment}
+                      onChange={(e) => setAnnualPartPayment(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="emi-lump-sum" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      One-Time Lump Sum
+                    </label>
+                    <input
+                      id="emi-lump-sum"
+                      type="number"
+                      min="0"
+                      step="500"
+                      value={lumpSumAmount}
+                      onChange={(e) => setLumpSumAmount(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="emi-lump-month" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      Apply Lump Sum at Month #
+                    </label>
+                    <input
+                      id="emi-lump-month"
+                      type="number"
+                      min="1"
+                      max={Math.max(1, tenureMonths)}
+                      step="1"
+                      value={lumpSumMonth}
+                      onChange={(e) => setLumpSumMonth(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                {extraPartPayments.length > 0 && (
+                  <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                    {extraPartPayments.map((pp, idx) => (
+                      <div key={pp.id} className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-slate-500">#{idx + 2}:</span>
+                        <input
+                          type="number"
+                          aria-label={`Part-payment ${idx + 2} amount`}
+                          min="0"
+                          step="1000"
+                          value={pp.amount}
+                          onChange={(e) => handleUpdatePartPayment(pp.id, 'amount', Number(e.target.value) || 0)}
+                          className="w-28 rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                        <span className="text-slate-500">mo</span>
+                        <input
+                          type="number"
+                          aria-label={`Part-payment ${idx + 2} month`}
+                          min="1"
+                          max={Math.max(1, tenureMonths)}
+                          value={pp.month}
+                          onChange={(e) => handleUpdatePartPayment(pp.id, 'month', Number(e.target.value) || 1)}
+                          className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePartPayment(pp.id)}
+                          aria-label={`Remove part-payment ${idx + 2}`}
+                          className="rounded-md p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleAddPartPayment}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add Scheduled Part-Payment
+                </button>
+              </div>
+            )}
+
+            {/* Scenario B Inputs */}
+            {compareEnabled && baselineResult.valid && (
+              <div className="space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+                  Scenario B Inputs (Same Net Principal)
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="emi-alt-rate" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Scenario B Rate (%)
+                    </label>
+                    <input
+                      id="emi-alt-rate"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.05"
+                      value={altRate}
+                      onChange={(e) => setAltRate(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="emi-alt-years" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Scenario B Years
+                    </label>
+                    <input
+                      id="emi-alt-years"
+                      type="number"
+                      min="1"
+                      max="50"
+                      step="1"
+                      value={altYears}
+                      onChange={(e) => setAltYears(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
                 </div>
               </div>
-              <div className="max-h-80 overflow-auto">
-                {scheduleView === 'yearly' ? (
-                  <table className="w-full border-collapse text-left font-mono text-xs">
-                    <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase text-slate-600 dark:bg-slate-900 dark:text-slate-400">
-                      <tr className="border-b border-slate-200 dark:border-slate-800">
-                        <th className="py-2 pr-2">Year</th>
-                        <th className="py-2 px-2 text-right">Total Paid</th>
-                        <th className="py-2 px-2 text-right">Principal</th>
-                        <th className="py-2 px-2 text-right">Interest</th>
-                        <th className="py-2 pl-2 text-right">Closing Balance</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                      {yearlySchedule.map((row) => (
-                        <tr key={row.year}>
-                          <td className="py-1.5 pr-2 text-slate-500">Year {row.year}</td>
-                          <td className="py-1.5 px-2 text-right">{formatMoneyFromMinor(row.totalPaymentMinor, currency)}</td>
-                          <td className="py-1.5 px-2 text-right text-indigo-700 dark:text-indigo-300">
-                            {formatMoneyFromMinor(row.principalMinor, currency)}
-                          </td>
-                          <td className="py-1.5 px-2 text-right text-amber-700 dark:text-amber-300">
-                            {formatMoneyFromMinor(row.interestMinor, currency)}
-                          </td>
-                          <td className="py-1.5 pl-2 text-right font-semibold">
-                            {formatMoneyFromMinor(row.closingBalanceMinor, currency)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <table className="w-full border-collapse text-left font-mono text-xs">
-                    <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase text-slate-600 dark:bg-slate-900 dark:text-slate-400">
-                      <tr className="border-b border-slate-200 dark:border-slate-800">
-                        <th className="py-2 pr-2">Month</th>
-                        <th className="py-2 px-2 text-right">EMI</th>
-                        <th className="py-2 px-2 text-right">Principal</th>
-                        <th className="py-2 px-2 text-right">Interest</th>
-                        <th className="py-2 pl-2 text-right">Balance</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                      {visibleRows.map((row) => (
-                        <tr key={row.month}>
-                          <td className="py-1.5 pr-2 text-slate-500">{row.month}</td>
-                          <td className="py-1.5 px-2 text-right">{formatMoneyFromMinor(row.emiMinor, currency)}</td>
-                          <td className="py-1.5 px-2 text-right text-indigo-700 dark:text-indigo-300">
-                            {formatMoneyFromMinor(row.principalMinor, currency)}
-                          </td>
-                          <td className="py-1.5 px-2 text-right text-amber-700 dark:text-amber-300">
-                            {formatMoneyFromMinor(row.interestMinor, currency)}
-                          </td>
-                          <td className="py-1.5 pl-2 text-right font-semibold">
-                            {formatMoneyFromMinor(row.closingBalanceMinor, currency)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
+            )}
+          </div>
+
+          {/* Right Column: Live Results, Breakdown & Amortization */}
+          <div className="min-w-0 space-y-4 lg:col-span-7">
+            {!baselineResult.valid ? (
+              <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                {baselineResult.error}
               </div>
-            </div>
-          </>
-        )}
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+                    <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Monthly EMI</p>
+                    <p data-testid="emi-monthly-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-indigo-950 sm:text-2xl dark:text-white">
+                      {formatMoneyFromMinor(baselineResult.monthlyEmiMinor, currency)}
+                    </p>
+                    <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                      {baselineResult.baselineMonths} mos ({interestType === 'flat' ? 'Flat' : 'Reducing'})
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-900/60 dark:bg-amber-950/30">
+                    <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Total Interest</p>
+                    <p data-testid="emi-total-interest" className="mt-1 font-mono text-xl font-bold tabular-nums text-amber-950 sm:text-2xl dark:text-amber-100">
+                      {formatMoneyFromMinor(baselineResult.totalInterestMinor, currency)}
+                    </p>
+                    <p className="text-[11px] text-amber-800/80 dark:text-amber-300">
+                      {interestRatio.toFixed(1)}% of payable
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                    <p className="text-xs font-semibold text-slate-500">Total Payment</p>
+                    <p data-testid="emi-total-payment" className="mt-1 font-mono text-xl font-bold tabular-nums text-slate-900 sm:text-2xl dark:text-white">
+                      {formatMoneyFromMinor(baselineResult.totalPaymentMinor, currency)}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Principal: {principalRatio.toFixed(1)}%
+                      {useDownPayment ? ` · +DP ${formatMoneyFromMinor(baselineResult.downPaymentMinor, currency)}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                {hasPartPayment && advancedResult.valid && (
+                  <div className="grid grid-cols-2 gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 sm:grid-cols-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                    <div>
+                      <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Interest Saved</p>
+                      <p data-testid="emi-prepay-saved" className="font-mono text-base font-extrabold tabular-nums text-emerald-950 dark:text-emerald-100">
+                        {formatMoneyFromMinor(advancedResult.interestSavedMinor, currency)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        {partPaymentStrategy === 'reduce-emi' ? 'Revised EMI' : 'Months Saved'}
+                      </p>
+                      <p className="font-mono text-base font-extrabold tabular-nums text-emerald-950 dark:text-emerald-100">
+                        {partPaymentStrategy === 'reduce-emi'
+                          ? formatMoneyFromMinor(advancedResult.finalMonthlyEmiMinor, currency)
+                          : `${advancedResult.monthsSaved} mos`}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">New Payoff</p>
+                      <p className="font-mono text-base font-extrabold tabular-nums text-emerald-950 dark:text-emerald-100">
+                        {advancedResult.newMonths} mos
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Part-Payments</p>
+                      <p className="font-mono text-base font-extrabold tabular-nums text-emerald-950 dark:text-emerald-100">
+                        {formatMoneyFromMinor(advancedResult.totalPartPaymentsMinor, currency)}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {compareEnabled && compareResult?.valid && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+                      <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Scenario B Monthly EMI</p>
+                      <div className="mt-0.5 flex items-baseline justify-between gap-2">
+                        <p className="font-mono text-base font-bold tabular-nums text-slate-900 dark:text-white">
+                          {formatMoneyFromMinor(compareResult.monthlyEmiMinor, currency)}
+                        </p>
+                        <p className="font-mono text-xs tabular-nums text-indigo-700 dark:text-indigo-300">
+                          Δ {compareResult.monthlyEmiMinor >= baselineResult.monthlyEmiMinor ? '+' : '-'}
+                          {formatMoneyFromMinor(
+                            Math.abs(compareResult.monthlyEmiMinor - baselineResult.monthlyEmiMinor),
+                            currency,
+                          )}
+                          /mo
+                        </p>
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+                      <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Scenario B Total Interest</p>
+                      <div className="mt-0.5 flex items-baseline justify-between gap-2">
+                        <p className="font-mono text-base font-bold tabular-nums text-slate-900 dark:text-white">
+                          {formatMoneyFromMinor(compareResult.totalInterestMinor, currency)}
+                        </p>
+                        <p className="font-mono text-xs tabular-nums text-emerald-700 dark:text-emerald-300">
+                          Δ {compareResult.totalInterestMinor >= baselineResult.totalInterestMinor ? '+' : '-'}
+                          {formatMoneyFromMinor(
+                            Math.abs(compareResult.totalInterestMinor - baselineResult.totalInterestMinor),
+                            currency,
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Accessible inline SVG Principal vs Interest visual split */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                      Principal vs. Interest Breakdown
+                    </p>
+                    <div className="flex flex-wrap gap-3 text-[11px] text-slate-600 tabular-nums dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-indigo-600" />
+                        Principal ({principalRatio.toFixed(1)}%)
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />
+                        Interest ({interestRatio.toFixed(1)}%)
+                      </span>
+                    </div>
+                  </div>
+                  <svg
+                    viewBox="0 0 600 22"
+                    className="h-5 w-full overflow-hidden rounded-md"
+                    role="img"
+                    aria-label={`Principal ${principalRatio.toFixed(1)}%, Interest ${interestRatio.toFixed(1)}%`}
+                  >
+                    <rect x="0" y="0" width={principalRatio * 6} height="22" fill="#4f46e5" />
+                    <rect x={principalRatio * 6} y="0" width={interestRatio * 6} height="22" fill="#f59e0b" />
+                  </svg>
+                </div>
+
+                {/* Amortization Schedule */}
+                <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                      Amortization Schedule ({scheduleView === 'yearly' ? `${yearlySchedule.length} yrs` : `${activeSchedule.length} mos`})
+                      {hasPartPayment ? ' · With Part-Payments' : ''}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
+                        {(['monthly', 'yearly'] as const).map((view) => (
+                          <button
+                            key={view}
+                            type="button"
+                            onClick={() => setScheduleView(view)}
+                            className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${
+                              scheduleView === view
+                                ? 'bg-indigo-600 text-white'
+                                : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {view}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={exportScheduleCsv}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        Export CSV
+                      </button>
+                      {scheduleView === 'monthly' && activeSchedule.length > 24 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowFullSchedule((prev) => !prev)}
+                          className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                        >
+                          {showFullSchedule ? 'First 24 mos' : `All ${activeSchedule.length} mos`}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="max-h-96 overflow-auto">
+                    {scheduleView === 'yearly' ? (
+                      <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
+                        <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+                          <tr className="border-b border-slate-200 dark:border-slate-800">
+                            <th className="py-2 pr-2">Year</th>
+                            <th className="py-2 px-2 text-right">Total Paid</th>
+                            <th className="py-2 px-2 text-right">Principal</th>
+                            <th className="py-2 px-2 text-right">Interest</th>
+                            <th className="py-2 pl-2 text-right">Balance</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                          {yearlySchedule.map((row) => (
+                            <tr key={row.year}>
+                              <td className="py-1.5 pr-2 text-slate-500">Year {row.year}</td>
+                              <td className="py-1.5 px-2 text-right">{formatMoneyFromMinor(row.totalPaymentMinor, currency)}</td>
+                              <td className="py-1.5 px-2 text-right text-indigo-700 dark:text-indigo-300">
+                                {formatMoneyFromMinor(row.principalMinor, currency)}
+                              </td>
+                              <td className="py-1.5 px-2 text-right text-amber-700 dark:text-amber-300">
+                                {formatMoneyFromMinor(row.interestMinor, currency)}
+                              </td>
+                              <td className="py-1.5 pl-2 text-right font-semibold">
+                                {formatMoneyFromMinor(row.closingBalanceMinor, currency)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
+                        <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+                          <tr className="border-b border-slate-200 dark:border-slate-800">
+                            <th className="py-2 pr-2">Mo</th>
+                            <th className="py-2 px-2 text-right">EMI</th>
+                            <th className="py-2 px-2 text-right">Principal</th>
+                            <th className="py-2 px-2 text-right">Interest</th>
+                            <th className="py-2 pl-2 text-right">Balance</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                          {visibleRows.map((row) => (
+                            <tr key={row.month}>
+                              <td className="py-1.5 pr-2 text-slate-500">{row.month}</td>
+                              <td className="py-1.5 px-2 text-right">{formatMoneyFromMinor(row.emiMinor, currency)}</td>
+                              <td className="py-1.5 px-2 text-right text-indigo-700 dark:text-indigo-300">
+                                {formatMoneyFromMinor(row.principalMinor, currency)}
+                              </td>
+                              <td className="py-1.5 px-2 text-right text-amber-700 dark:text-amber-300">
+                                {formatMoneyFromMinor(row.interestMinor, currency)}
+                              </td>
+                              <td className="py-1.5 pl-2 text-right font-semibold">
+                                {formatMoneyFromMinor(row.closingBalanceMinor, currency)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/70">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    Download full EMI &amp; amortization summary
+                  </span>
+                  <CalculatorPdfExportButton
+                    title="Loan EMI & Part-Payment Report"
+                    fileName="loan-emi-calculation.pdf"
+                    disabled={!baselineResult.valid}
+                    lines={[
+                      'Loan amount: ' + effectivePrincipal.toFixed(2) + ' ' + currency,
+                      'Annual interest rate: ' + rate + '%',
+                      'Interest method: ' + interestType,
+                      'Tenure: ' + tenureMonths + ' months',
+                      ...(useDownPayment
+                        ? [
+                            'Asset price: ' + assetPrice + ' ' + currency,
+                            'Down payment: ' + computedDownPaymentAmount.toFixed(2) + ' ' + currency,
+                          ]
+                        : []),
+                      'Monthly EMI: ' +
+                        fromMinorUnits((hasPartPayment ? advancedResult : baselineResult).monthlyEmiMinor).toFixed(2) +
+                        ' ' +
+                        currency,
+                      'Total interest: ' +
+                        fromMinorUnits((hasPartPayment ? advancedResult : baselineResult).totalInterestMinor).toFixed(2) +
+                        ' ' +
+                        currency,
+                      'Total payment: ' +
+                        fromMinorUnits((hasPartPayment ? advancedResult : baselineResult).totalPaymentMinor).toFixed(2) +
+                        ' ' +
+                        currency,
+                      'Part-payment strategy: ' + partPaymentStrategy,
+                      'Extra monthly payment: ' + extraMonthly + ' ' + currency,
+                      'Annual part-payment: ' + annualPartPayment + ' ' + currency,
+                      'Scheduled lump-sum payments: ' + allPartPayments.length,
+                      'Months saved: ' + (hasPartPayment ? advancedResult.monthsSaved : 0),
+                      'Interest saved: ' +
+                        fromMinorUnits(hasPartPayment ? advancedResult.interestSavedMinor : 0).toFixed(2) +
+                        ' ' +
+                        currency,
+                    ]}
+                    monthlySchedule={activeSchedule}
+                    currency={currency}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </ToolWorkspace>
   );

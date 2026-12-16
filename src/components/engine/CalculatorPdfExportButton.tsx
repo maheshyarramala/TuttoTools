@@ -29,10 +29,14 @@ export function CalculatorPdfExportButton({ title, fileName, lines, disabled = f
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={exportPdf} disabled={disabled || busy}
-        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-950/80">
+      <button
+        type="button"
+        onClick={exportPdf}
+        disabled={disabled || busy}
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0 sm:min-h-9 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-950/80"
+      >
         {busy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Download className="h-3.5 w-3.5" aria-hidden="true" />}
-        {busy ? 'Preparing PDF…' : 'Download PDF'}
+        <span>{busy ? 'Preparing PDF…' : 'Download PDF'}</span>
       </button>
       {error && <span role="alert" className="text-xs text-rose-600 dark:text-rose-400">{error}</span>}
     </div>

@@ -395,4 +395,34 @@ describe('Upgraded & New Financial Calculator UIs', () => {
     expect(screen.getByTestId('fx-mid-converted')).toBeInTheDocument();
     expect(screen.getByTestId('fx-markup-loss')).toBeInTheDocument();
   });
+
+  it('places Download PDF below calculation results instead of inside ToolWorkspace header on mobile/desktop', () => {
+    const sipTool = getToolBySlug('sip-mutual-fund-calculator')!;
+    const emiTool = getToolBySlug('loan-emi-calculator')!;
+    const fxTool = getToolBySlug('multi-currency-forex-calculator')!;
+
+    for (const [Component, tool] of [
+      [SipMutualFundCalculatorTool, sipTool],
+      [LoanEmiCalculatorTool, emiTool],
+      [MultiCurrencyForexCalculatorTool, fxTool],
+    ] as const) {
+      const { container, unmount } = render(
+        <ToastProvider>
+          <MemoryRouter>
+            <Component tool={tool} />
+          </MemoryRouter>
+        </ToastProvider>,
+      );
+
+      const header = container.querySelector('header');
+      const workspace = container.querySelector('section[aria-label="Tool workspace"]');
+      const pdfButton = screen.getByRole('button', { name: /Download PDF/i });
+
+      expect(header).not.toBeNull();
+      expect(workspace).not.toBeNull();
+      expect(header!.contains(pdfButton)).toBe(false);
+      expect(workspace!.contains(pdfButton)).toBe(true);
+      unmount();
+    }
+  });
 });

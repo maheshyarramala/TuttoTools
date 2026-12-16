@@ -63,6 +63,12 @@ const SEARCH_SYNONYMS: Record<string, string[]> = {
   cagr: ['stock', 'return', 'compound'],
   forex: ['currency', 'exchange', 'fx'],
   fx: ['currency', 'forex', 'exchange'],
+  screen: ['recorder', 'capture', 'video'],
+  capture: ['screen', 'recorder', 'webcam'],
+  unzip: ['zip', 'extract', 'archive'],
+  extract: ['zip', 'unzip', 'archive'],
+  cv: ['resume', 'builder', 'pdf'],
+  resume: ['cv', 'builder', 'ats'],
 };
 
 const SEARCH_INDEX: IndexedToolSearchEntry[] = [];

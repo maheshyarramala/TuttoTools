@@ -210,7 +210,7 @@ export const CurrencyCalculatorTool: React.FC<ToolWorkspaceProps> = ({ tool }) =
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Quick Reference Table ({fromCode} → {toCode})
             </h3>
-            <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
               <table className="w-full text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300">
                   <tr>

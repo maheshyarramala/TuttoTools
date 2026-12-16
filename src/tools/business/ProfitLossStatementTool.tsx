@@ -259,7 +259,7 @@ export default function ProfitLossStatementTool({ tool }: { tool: ToolDefinition
         <div
           role="tablist"
           aria-label="Financial statement mode"
-          className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900 print:hidden"
+          className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900 print:hidden"
         >
           <button
             role="tab"

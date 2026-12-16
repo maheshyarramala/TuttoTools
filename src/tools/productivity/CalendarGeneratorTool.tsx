@@ -309,7 +309,8 @@ export const CalendarGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) =>
                         Open
                       </button>
                     </div>
-                    <table className="w-full text-[11px] border-collapse">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-[11px] border-collapse">
                       <thead>
                         <tr className="text-slate-500 dark:text-slate-400">
                           {showWeekNumbers && <th className="py-1 text-center font-mono">W</th>}
@@ -350,7 +351,8 @@ export const CalendarGeneratorTool: React.FC<ToolWorkspaceProps> = ({ tool }) =>
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                      </table>
+                    </div>
                   </div>
                 ))}
               </div>

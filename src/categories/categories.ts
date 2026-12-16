@@ -76,7 +76,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'business',
     route: '/tools/business',
     description:
-      'Create invoices, receipts, quotations, GST breakdowns, HSN/SAC references, GSTIN format checks, inventory labels, expense summaries, and profit & loss sheets for everyday business operations.',
+      'Create invoices, receipts, quotations, ATS-friendly resumes, GST breakdowns, HSN/SAC references, GSTIN format checks, inventory labels, expense summaries, and profit & loss sheets for everyday business operations.',
     iconName: 'Briefcase',
     accentClass: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
     plannedPhase: 'Phase 7',
@@ -161,7 +161,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'media',
     route: '/tools/media',
     description:
-      'Convert, compress, trim, merge, transform, inspect, and extract frames from audio and video using browser-local processing.',
+      'Record your screen, webcam, and audio, plus convert, compress, trim, merge, transform, inspect, and extract frames from audio and video using browser-local processing.',
     iconName: 'Film',
     accentClass: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50',
     plannedPhase: 'Phase 9',
@@ -212,7 +212,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'productivity',
     route: '/tools/productivity',
     description:
-      'Convert units, calculate manual currency conversions, run stopwatches and timers, plan days, generate calendars, and track world clocks.',
+      'Create and extract ZIP archives, batch rename files, convert units, run stopwatches and timers, plan days, generate calendars, and track world clocks.',
     iconName: 'Clock',
     accentClass: 'text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800',
     plannedPhase: 'Phase 8',

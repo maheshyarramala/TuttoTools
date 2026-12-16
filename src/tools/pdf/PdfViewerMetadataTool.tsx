@@ -339,7 +339,7 @@ export default function PdfViewerMetadataTool({ tool }: { tool: ToolDefinition }
               </p>
             </div>
 
-            <div role="tablist" aria-label="PDF Inspector View" className="flex items-center gap-1.5">
+            <div role="tablist" aria-label="PDF Inspector View" className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 role="tab"

@@ -38,7 +38,8 @@ describe('Cloudflare Pages deployment assets', () => {
     expect(headers).toContain('Referrer-Policy: strict-origin-when-cross-origin');
     expect(headers).toContain('X-Frame-Options: DENY');
     expect(headers).toContain('camera=(self)');
-    expect(headers).toContain('microphone=()');
+    expect(headers).toContain('microphone=(self)');
+    expect(headers).toContain('display-capture=(self)');
     expect(headers).toContain('geolocation=()');
   });
 

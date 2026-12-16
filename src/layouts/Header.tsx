@@ -68,7 +68,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-md dark:border-slate-800/90 dark:bg-[#070E1D]/95 dark:shadow-none">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-6 sm:px-6 lg:gap-8 lg:px-8">
+        <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-2 px-3 sm:h-14 sm:gap-6 sm:px-6 lg:gap-8 lg:px-8">
           {/* Zone 1: Brand wordmark */}
           <Link
             to="/"

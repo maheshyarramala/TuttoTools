@@ -289,7 +289,7 @@ export default function TextDiffCheckerTool({ tool }: { tool: ToolDefinition }) 
                       </tbody>
                     </table>
                   ) : (
-                    <table className="w-full table-fixed border-collapse">
+                    <table className="w-full min-w-[600px] table-fixed border-collapse">
                       <thead className="sticky top-0 bg-slate-100 text-[11px] font-semibold uppercase text-slate-600 dark:bg-slate-900 dark:text-slate-400">
                         <tr>
                           <th className="w-11 border-b border-r border-slate-200 px-2 py-1.5 text-right dark:border-slate-800">

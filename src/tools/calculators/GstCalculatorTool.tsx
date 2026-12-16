@@ -80,68 +80,102 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
         setMultiItems(INITIAL_MULTI_ITEMS);
       }}
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
+        {/* Unified Top Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/70">
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="tablist" aria-label="GST calculator mode" className="inline-flex flex-wrap gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'single'}
+                onClick={() => setViewMode('single')}
+                className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition ${
+                  viewMode === 'single'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                Single Amount
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'multi'}
+                onClick={() => setViewMode('multi')}
+                className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition ${
+                  viewMode === 'multi'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                Multi-Item Slab Breakdown
+              </button>
+            </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="tablist" aria-label="GST calculator mode" className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'single'}
-              onClick={() => setViewMode('single')}
-              className={`min-h-[32px] rounded-md px-3 text-xs font-semibold transition ${
-                viewMode === 'single'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-              }`}
-            >
-              Single Amount
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'multi'}
-              onClick={() => setViewMode('multi')}
-              className={`min-h-[32px] rounded-md px-3 text-xs font-semibold transition ${
-                viewMode === 'multi'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-              }`}
-            >
-              Multi-Item Slab Breakdown
-            </button>
+            <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setSupplyType('intra-state')}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  supplyType === 'intra-state'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                Intra-state (CGST + SGST)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSupplyType('inter-state')}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  supplyType === 'inter-state'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                Inter-state (IGST)
+              </button>
+            </div>
           </div>
-          {viewMode === 'multi' && (
-            <button
-              type="button"
-              onClick={exportMultiCsv}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export Breakdown CSV
-            </button>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {viewMode === 'multi' && (
+              <button
+                type="button"
+                onClick={exportMultiCsv}
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export Breakdown CSV
+              </button>
+            )}
+            <div className="w-36">
+              <CurrencySelect id={viewMode === 'single' ? 'gst-currency' : 'gst-multi-currency'} value={currency} onChange={setCurrency} />
+            </div>
+          </div>
         </div>
 
         {viewMode === 'single' ? (
-          <>
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                  <label htmlFor="gst-amount" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {mode === 'exclusive' ? 'Base Amount (Excl. GST)' : 'Total Amount (Incl. GST)'}
-                  </label>
-                  <input
-                    id="gst-amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  />
-                </div>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            {/* Left: Single Amount Inputs */}
+            <div className="min-w-0 space-y-3.5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70 lg:col-span-5">
+              <div>
+                <label htmlFor="gst-amount" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {mode === 'exclusive' ? 'Base Amount (Excl. GST)' : 'Total Amount (Incl. GST)'}
+                </label>
+                <input
+                  id="gst-amount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
 
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="gst-rate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     GST Rate (%)
@@ -154,7 +188,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                     step="0.01"
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
-                    className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   />
                 </div>
 
@@ -172,13 +206,11 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                     <option value="inclusive">Remove GST (Inclusive)</option>
                   </select>
                 </div>
-
-                <CurrencySelect id="gst-currency" value={currency} onChange={setCurrency} />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-500">Indian GST Slabs:</span>
+              <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
+                <span className="mb-2 block text-xs font-semibold text-slate-500">Indian GST Slabs</span>
+                <div className="flex flex-wrap items-center gap-1.5">
                   {GST_SLABS.map((slab) => (
                     <button
                       key={slab}
@@ -194,90 +226,69 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                     </button>
                   ))}
                 </div>
+              </div>
+            </div>
 
-                <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
-                  <button
-                    type="button"
-                    onClick={() => setSupplyType('intra-state')}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                      supplyType === 'intra-state'
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    Intra-state (CGST + SGST)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSupplyType('inter-state')}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                      supplyType === 'inter-state'
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    Inter-state (IGST)
-                  </button>
+            {/* Right: Tax KPIs & Formula */}
+            <div className="min-w-0 space-y-3 lg:col-span-7">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+                  <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                    Final Total (Incl. GST)
+                  </p>
+                  <p data-testid="gst-total-amount" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                    {formatMoneyFromMinor(result.totalAmountMinor, currency)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
+                  <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                    Total GST ({result.ratePercent}%)
+                  </p>
+                  <p data-testid="gst-tax-amount" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-amber-950 dark:text-amber-100">
+                    {formatMoneyFromMinor(result.gstAmountMinor, currency)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+                  <p className="text-xs font-semibold text-slate-500">Taxable Base Amount</p>
+                  <p data-testid="gst-base-amount" className="mt-1 font-mono text-xl font-bold tabular-nums text-slate-900 dark:text-white">
+                    {formatMoneyFromMinor(result.baseAmountMinor, currency)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+                  {supplyType === 'intra-state' ? (
+                    <>
+                      <p className="text-xs font-semibold text-slate-500">
+                        CGST ({result.ratePercent / 2}%) + SGST ({result.ratePercent / 2}%)
+                      </p>
+                      <p data-testid="gst-split-amount" className="mt-1 font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                        {formatMoneyFromMinor(result.cgstMinor, currency)} +{' '}
+                        {formatMoneyFromMinor(result.sgstMinor, currency)}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs font-semibold text-slate-500">IGST ({result.ratePercent}%)</p>
+                      <p data-testid="gst-split-amount" className="mt-1 font-mono text-xl font-bold tabular-nums text-slate-900 dark:text-white">
+                        {formatMoneyFromMinor(result.igstMinor, currency)}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
+
+              <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+                Formula: {result.formula}
+              </p>
             </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-                <p className="text-xs font-semibold text-slate-500">Taxable Base Amount</p>
-                <p data-testid="gst-base-amount" className="mt-1 font-mono text-xl font-bold text-slate-900 dark:text-white">
-                  {formatMoneyFromMinor(result.baseAmountMinor, currency)}
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
-                <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-                  Total GST ({result.ratePercent}%)
-                </p>
-                <p data-testid="gst-tax-amount" className="mt-1 font-mono text-xl font-extrabold text-amber-950 dark:text-amber-100">
-                  {formatMoneyFromMinor(result.gstAmountMinor, currency)}
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-                {supplyType === 'intra-state' ? (
-                  <>
-                    <p className="text-xs font-semibold text-slate-500">
-                      CGST ({result.ratePercent / 2}%) + SGST ({result.ratePercent / 2}%)
-                    </p>
-                    <p data-testid="gst-split-amount" className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-white">
-                      {formatMoneyFromMinor(result.cgstMinor, currency)} +{' '}
-                      {formatMoneyFromMinor(result.sgstMinor, currency)}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-xs font-semibold text-slate-500">IGST ({result.ratePercent}%)</p>
-                    <p data-testid="gst-split-amount" className="mt-1 font-mono text-xl font-bold text-slate-900 dark:text-white">
-                      {formatMoneyFromMinor(result.igstMinor, currency)}
-                    </p>
-                  </>
-                )}
-              </div>
-
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-                  Final Total (Incl. GST)
-                </p>
-                <p data-testid="gst-total-amount" className="mt-1 font-mono text-xl font-extrabold text-indigo-950 dark:text-white">
-                  {formatMoneyFromMinor(result.totalAmountMinor, currency)}
-                </p>
-              </div>
-            </div>
-
-            <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
-              Formula: {result.formula}
-            </p>
-          </>
+          </div>
         ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-              <div className="flex flex-wrap items-end gap-3">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            {/* Left: Line Items & Mode */}
+            <div className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70 lg:col-span-6">
+              <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <label htmlFor="gst-multi-mode" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Calculation Mode
@@ -286,121 +297,101 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                     id="gst-multi-mode"
                     value={mode}
                     onChange={(e) => setMode(e.target.value as GstCalculationMode)}
-                    className="mt-1 min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    className="mt-1 min-h-[34px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   >
                     <option value="exclusive">Add GST (Exclusive)</option>
                     <option value="inclusive">Remove GST (Inclusive)</option>
                   </select>
                 </div>
-                <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
-                  <button
-                    type="button"
-                    onClick={() => setSupplyType('intra-state')}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
-                      supplyType === 'intra-state' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    Intra-state
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSupplyType('inter-state')}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
-                      supplyType === 'inter-state' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    Inter-state
-                  </button>
-                </div>
-                <CurrencySelect id="gst-multi-currency" value={currency} onChange={setCurrency} />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMultiItems((prev) => [
+                      ...prev,
+                      {
+                        id: `item-${Date.now()}`,
+                        label: `Line Item ${prev.length + 1}`,
+                        amount: 1000,
+                        ratePercent: 18,
+                      },
+                    ])
+                  }
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Item
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  setMultiItems((prev) => [
-                    ...prev,
-                    {
-                      id: `item-${Date.now()}`,
-                      label: `Line Item ${prev.length + 1}`,
-                      amount: 1000,
-                      ratePercent: 18,
-                    },
-                  ])
-                }
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Item
-              </button>
+              <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                {multiItems.map((item) => (
+                  <div key={item.id} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <input
+                      aria-label="Item description"
+                      type="text"
+                      value={item.label}
+                      onChange={(e) =>
+                        setMultiItems((prev) =>
+                          prev.map((row) => (row.id === item.id ? { ...row, label: e.target.value } : row)),
+                        )
+                      }
+                      className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs sm:col-span-5 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                    <input
+                      aria-label="Item amount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={item.amount}
+                      onChange={(e) =>
+                        setMultiItems((prev) =>
+                          prev.map((row) =>
+                            row.id === item.id ? { ...row, amount: Math.max(0, Number(e.target.value) || 0) } : row,
+                          ),
+                        )
+                      }
+                      className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums sm:col-span-3 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                    <select
+                      aria-label="Item GST slab"
+                      value={item.ratePercent}
+                      onChange={(e) =>
+                        setMultiItems((prev) =>
+                          prev.map((row) =>
+                            row.id === item.id ? { ...row, ratePercent: Number(e.target.value) } : row,
+                          ),
+                        )
+                      }
+                      className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2 font-mono text-xs sm:col-span-3 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    >
+                      {GST_SLABS.map((slab) => (
+                        <option key={slab} value={slab}>
+                          {slab}% GST
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      aria-label="Remove item"
+                      disabled={multiItems.length <= 1}
+                      onClick={() => setMultiItems((prev) => prev.filter((row) => row.id !== item.id))}
+                      className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40 sm:col-span-1 dark:border-slate-700"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-              {multiItems.map((item) => (
-                <div key={item.id} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                  <input
-                    aria-label="Item description"
-                    type="text"
-                    value={item.label}
-                    onChange={(e) =>
-                      setMultiItems((prev) =>
-                        prev.map((row) => (row.id === item.id ? { ...row, label: e.target.value } : row)),
-                      )
-                    }
-                    className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs sm:col-span-5 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  />
-                  <input
-                    aria-label="Item amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={item.amount}
-                    onChange={(e) =>
-                      setMultiItems((prev) =>
-                        prev.map((row) =>
-                          row.id === item.id ? { ...row, amount: Math.max(0, Number(e.target.value) || 0) } : row,
-                        ),
-                      )
-                    }
-                    className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs sm:col-span-3 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  />
-                  <select
-                    aria-label="Item GST slab"
-                    value={item.ratePercent}
-                    onChange={(e) =>
-                      setMultiItems((prev) =>
-                        prev.map((row) =>
-                          row.id === item.id ? { ...row, ratePercent: Number(e.target.value) } : row,
-                        ),
-                      )
-                    }
-                    className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2 font-mono text-xs sm:col-span-3 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  >
-                    {GST_SLABS.map((slab) => (
-                      <option key={slab} value={slab}>
-                        {slab}% GST
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    aria-label="Remove item"
-                    disabled={multiItems.length <= 1}
-                    onClick={() => setMultiItems((prev) => prev.filter((row) => row.id !== item.id))}
-                    className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40 sm:col-span-1 dark:border-slate-700"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+            {/* Right: Summary by GST Slab */}
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70 lg:col-span-6">
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 Summary by GST Slab
               </h2>
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left font-mono text-xs">
+                <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
                   <thead>
                     <tr className="border-b border-slate-200 text-[10px] uppercase text-slate-500 dark:border-slate-800">
                       <th className="py-2 pr-2">GST Slab</th>
