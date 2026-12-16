@@ -127,6 +127,28 @@ const ScreenRecorderTool = lazy(() => import('../tools/media/ScreenRecorderTool'
 const ZipArchiveTool = lazy(() => import('../tools/productivity/ZipArchiveTool'));
 const ResumeBuilderTool = lazy(() => import('../tools/business/ResumeBuilderTool'));
 
+// Phase 34 — Converters, Math, Finance, Health & Date Calculators (#148–#159)
+const BytesConverterTool = lazy(() => import('../tools/productivity/BytesConverterTool'));
+const AspectRatioCalculatorTool = lazy(
+  () => import('../tools/calculators/AspectRatioCalculatorTool'),
+);
+const ScientificCalculatorProTool = lazy(
+  () => import('../tools/calculators/ScientificCalculatorProTool'),
+);
+const TipCalculatorTool = lazy(() => import('../tools/calculators/TipCalculatorTool'));
+const SplitBillCalculatorTool = lazy(() => import('../tools/calculators/SplitBillCalculatorTool'));
+const AreaConverterTool = lazy(() => import('../tools/productivity/AreaConverterTool'));
+const PrimeNumberCheckerTool = lazy(() => import('../tools/calculators/PrimeNumberCheckerTool'));
+const EventCountdownTool = lazy(() => import('../tools/productivity/EventCountdownTool'));
+const AddSubtractDaysCalculatorTool = lazy(
+  () => import('../tools/calculators/AddSubtractDaysCalculatorTool'),
+);
+const BmiCalculatorTool = lazy(() => import('../tools/calculators/BmiCalculatorTool'));
+const RoiCalculatorTool = lazy(() => import('../tools/calculators/RoiCalculatorTool'));
+const FreelanceRateCalculatorTool = lazy(
+  () => import('../tools/calculators/FreelanceRateCalculatorTool'),
+);
+
 export const TOOLS_PART_B: ToolDefinition[] = [
   // =========================================================================
   // CATEGORY 7: TEXT TOOLS (10) — Phase 7 (Available)
@@ -2800,6 +2822,535 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
     limitationsNote:
       'Drafts and uploaded photos are stored locally in your browser on this device only. Always export a JSON backup when switching devices.',
+  },
+
+  // =========================================================================
+  // PHASE 34 — CONVERTERS, MATH, FINANCE, HEALTH & DATE TOOLS (#148–#159)
+  // =========================================================================
+  {
+    id: 'bytes-converter',
+    number: 148,
+    name: 'Bytes Converter',
+    slug: 'bytes-converter',
+    category: 'productivity',
+    shortDescription:
+      'Convert Bits, Bytes, SI units (KB, MB, GB, TB, PB) and binary IEC units (KiB, MiB, GiB, TiB, PiB) with network transfer time estimates.',
+    description:
+      'Convert digital storage sizes and bandwidth units instantly between Bits, Bytes, decimal SI prefixes (KB, MB, GB, TB, PB — base 1000), and binary IEC prefixes (KiB, MiB, GiB, TiB, PiB — base 1024), plus transfer duration estimates from 10 Mbps to 10 Gbps.',
+    keywords: [
+      'bytes converter',
+      'kb to mb',
+      'mb to gb',
+      'gb to gib',
+      'binary prefix',
+      'data size converter',
+      'transfer time calculator',
+    ],
+    iconName: 'Binary',
+    status: 'available',
+    popular: true,
+    phase: 34,
+    processingMode: 'browser-local',
+    component: BytesConverterTool,
+    seo: {
+      title: 'Bytes Converter — KB, MB, GB, KiB, MiB, GiB & Transfer Time | TuttoTools',
+      description:
+        'Convert between Bits, Bytes, decimal KB/MB/GB/TB, and binary KiB/MiB/GiB/TiB with instant download and transfer duration estimates.',
+    },
+    instructions: [
+      'Enter a numeric value and choose its source unit (Bits, Bytes, SI decimal, or IEC binary).',
+      'Compare decimal (base-1000) vs binary (base-1024) values across all units simultaneously.',
+      'Check the transfer time estimator to see how long the payload takes across common connection speeds.',
+    ],
+    faqs: [
+      {
+        question: 'Why does a 1 TB drive show less capacity in Windows or macOS?',
+        answer:
+          'Drive manufacturers market capacity in decimal SI units (1 TB = 1,000^4 bytes), whereas many operating systems display binary tebibytes/gibibytes (1 TiB = 1,024^4 bytes), making 1 TB equal about 931.32 GiB.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Uses IEEE/IEC standard base-1000 (SI) and base-1024 (IEC) definitions.',
+  },
+
+  {
+    id: 'aspect-ratio-calculator',
+    number: 149,
+    name: 'Aspect Ratio Calculator',
+    slug: 'aspect-ratio-calculator',
+    category: 'calculators',
+    shortDescription:
+      'Simplify pixel aspect ratios (16:9, 21:9, 4:5), resize dimensions proportionally, and preview social/cinema presets.',
+    description:
+      'Find the exact simplified ratio, decimal multiplier, total megapixels, and closest standard video/photo ratio from any width and height, or lock an aspect ratio to compute proportional target widths and heights cleanly.',
+    keywords: [
+      'aspect ratio calculator',
+      '16:9 calculator',
+      'screen ratio',
+      'image resize ratio',
+      'video aspect ratio',
+      '4k resolution ratio',
+    ],
+    iconName: 'Maximize2',
+    status: 'available',
+    phase: 34,
+    processingMode: 'browser-local',
+    component: AspectRatioCalculatorTool,
+    seo: {
+      title: 'Aspect Ratio Calculator — Resize Width & Height Proportionally | TuttoTools',
+      description:
+        'Calculate simplified aspect ratios, match 16:9, 4:3, 21:9, and social presets, and scale target widths and heights proportionally.',
+    },
+    instructions: [
+      'Enter source width and height in pixels or select a preset such as 16:9 1080p, 4K UHD, or 9:16 Vertical.',
+      'Enter a desired target width or height to compute the matching proportional dimension automatically.',
+      'Inspect the live ratio preview box, total pixel count, and nearest standard format.',
+    ],
+    faqs: [
+      {
+        question: 'How is the simplified aspect ratio computed?',
+        answer:
+          'Both width and height are divided by their greatest common divisor (GCD) to obtain the exact reduced integer ratio.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Dimensions must be positive integers or decimals for proportional scaling.',
+  },
+
+  {
+    id: 'scientific-calculator-pro',
+    number: 150,
+    name: 'Scientific Calculator Pro',
+    slug: 'scientific-calculator-pro',
+    category: 'calculators',
+    shortDescription:
+      'Full keyboard & keypad scientific calculator with trig, hyperbolic, log, factorials, DEG/RAD/GRAD modes, and memory.',
+    description:
+      'Evaluate scientific and engineering expressions privately in your browser using a safe recursive-descent parser—supporting trigonometry, inverse/hyperbolic functions, logarithms, factorials, powers, modulo, constants (pi, e, phi), DEG/RAD/GRAD angle modes, M+/M-/MR memory, and calculation history.',
+    keywords: [
+      'scientific calculator',
+      'trig calculator',
+      'logarithm calculator',
+      'radians degrees calculator',
+      'factorial calculator',
+      'engineering calculator',
+    ],
+    iconName: 'Calculator',
+    status: 'available',
+    popular: true,
+    phase: 34,
+    processingMode: 'browser-local',
+    component: ScientificCalculatorProTool,
+    seo: {
+      title: 'Scientific Calculator Pro — Trig, Log, DEG/RAD & History | TuttoTools',
+      description:
+        'Free scientific calculator with trigonometric, hyperbolic, logarithmic, factorial, and memory functions plus keyboard shortcuts and tape history.',
+    },
+    instructions: [
+      'Select DEG, RAD, or GRAD angle mode before evaluating trigonometric functions.',
+      'Type expressions directly or tap the keypad buttons for sin, cos, tan, log, ln, sqrt, powers, or factorials.',
+      'Click any past result in the history tape to reuse it, or use ANS and memory keys (MC, MR, M+, M-).',
+    ],
+    faqs: [
+      {
+        question: 'Does Scientific Calculator Pro support implicit multiplication?',
+        answer:
+          'Yes. Expressions such as 2pi, 3(4+5), or 2sin(30) are parsed naturally alongside explicit * operators.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Factorials support non-negative integers up to 170! within IEEE-754 double precision.',
+  },
+
+  {
+    id: 'tip-calculator',
+    number: 151,
+    name: 'Tip Calculator',
+    slug: 'tip-calculator',
+    category: 'calculators',
+    shortDescription:
+      'Calculate restaurant or service tips, pre-tax vs post-tax tipping, custom rounding, and equal per-person shares with PDF summary.',
+    description:
+      'Quickly compute gratuity amounts, total payable bill, and per-person split with presets (10%, 15%, 18%, 20%, 25%), optional sales tax exclusion, nearest-dollar rounding, and downloadable PDF breakdown.',
+    keywords: [
+      'tip calculator',
+      'gratuity calculator',
+      'restaurant tip',
+      'service tip split',
+      'bill tip calculator',
+    ],
+    iconName: 'Percent',
+    status: 'available',
+    phase: 34,
+    processingMode: 'browser-local',
+    component: TipCalculatorTool,
+    seo: {
+      title: 'Tip Calculator — Gratuity, Tax Toggle & Per-Person Split | TuttoTools',
+      description:
+        'Calculate restaurant tips and split totals evenly with pre-tax or post-tax options, custom rounding, and PDF summary export.',
+    },
+    instructions: [
+      'Enter the bill subtotal, optional tax amount, and choose whether to tip before or after tax.',
+      'Pick a tip percentage preset or enter a custom tip percentage.',
+      'Set the number of guests and optionally enable rounding to the nearest whole currency unit.',
+    ],
+    faqs: [
+      {
+        question: 'Should tip be calculated before or after tax?',
+        answer:
+          'Etiquette guides commonly calculate tip on the pre-tax subtotal, though tipping on the final total is also supported with a single toggle.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'For multi-item unequal splits by person, use the dedicated Split Bill Calculator.',
+  },
+
+  {
+    id: 'split-bill-calculator',
+    number: 152,
+    name: 'Split Bill Calculator',
+    slug: 'split-bill-calculator',
+    category: 'calculators',
+    shortDescription:
+      'Split group bills evenly or item-by-item with proportional tax, tip, and exact who-owes-whom settlement transfers.',
+    description:
+      'Divide dinner, travel, or shared household bills fairly—assign specific line items to one or more people, distribute tax and tip proportionally by each person’s share, record who already paid, and calculate minimum settlement transfers.',
+    keywords: [
+      'split bill calculator',
+      'itemized bill split',
+      'group expense split',
+      'dinner bill splitter',
+      'who owes whom',
+    ],
+    iconName: 'Receipt',
+    status: 'available',
+    popular: true,
+    phase: 34,
+    processingMode: 'browser-local',
+    component: SplitBillCalculatorTool,
+    seo: {
+      title: 'Split Bill Calculator — Equal & Itemized Group Settlement | TuttoTools',
+      description:
+        'Split group bills evenly or itemized by participant with proportional tax & tip allocation and minimum settlement transfers.',
+    },
+    instructions: [
+      'Add group participants and choose Equal Split or Itemized Split mode.',
+      'In Itemized mode, enter each receipt item, its cost, and check who shared that item.',
+      'Add shared tax and tip, enter who paid at the counter, and review exact settlement transfers.',
+    ],
+    faqs: [
+      {
+        question: 'How are tax and tip divided in Itemized Split mode?',
+        answer:
+          'Tax and tip are allocated proportionally to each participant’s assigned item subtotal so people who ordered less pay proportionally less tax and tip.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'All participants and receipt items stay exclusively in your current browser session.',
+  },
+
+  {
+    id: 'area-converter',
+    number: 153,
+    name: 'Area Converter',
+    slug: 'area-converter',
+    category: 'productivity',
+    shortDescription:
+      'Convert sq ft, sq meters, acres, hectares, sq yards (gaj), cents, guntha, marla, kanal, and bigha for land and property.',
+    description:
+      'Convert land, architectural, and real-estate area measurements across metric (mm², cm², m², ares, hectares, km²), imperial (sq in, sq ft, sq yd / gaj, acres, sq mi), and regional South Asian land units (Cent, Guntha, Marla, Kanal, Ground, Aankadam, Katha, Bigha).',
+    keywords: [
+      'area converter',
+      'sq ft to sq m',
+      'acre to hectare',
+      'land area converter',
+      'sq yard to sq ft',
+      'cent to sq ft',
+      'guntha marla kanal bigha',
+    ],
+    iconName: 'Square',
+    status: 'available',
+    phase: 34,
+    processingMode: 'browser-local',
+    component: AreaConverterTool,
+    seo: {
+      title: 'Area Converter — Sq Ft, Sq Meter, Acre, Hectare & Land Units | TuttoTools',
+      description:
+        'Convert land and property areas between sq ft, sq meters, acres, hectares, sq yards, cents, guntha, marla, kanal, and bigha.',
+    },
+    instructions: [
+      'Enter an area value and pick the source unit from Metric, Imperial, or Regional Land categories.',
+      'View the converted target unit immediately plus a full cross-reference table across all 20+ units.',
+      'Click Swap to reverse the primary from/to units anytime.',
+    ],
+    faqs: [
+      {
+        question: 'Do regional land units vary by state or region?',
+        answer:
+          'Units like Cent (435.6 sq ft) and Guntha (1,089 sq ft) are standardized, while Bigha and Katha vary locally; this converter uses the widely adopted standard values noted inside the table.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'For legal land deeds, confirm local state definitions for Bigha or Katha.',
+  },
+
+  {
+    id: 'prime-number-checker',
+    number: 154,
+    name: 'Prime Number Checker',
+    slug: 'prime-number-checker',
+    category: 'calculators',
+    shortDescription:
+      'Test any integer up to 18 digits for primality with exact prime factorization, divisor count, adjacent primes, and range sieve.',
+    description:
+      'Verify whether large integers are prime using deterministic BigInt Miller-Rabin primality testing, inspect full prime factorization in canonical exponential form, view total divisors, previous/next prime numbers, and generate all primes within any custom range.',
+    keywords: [
+      'prime number checker',
+      'is prime calculator',
+      'prime factorization',
+      'next prime number',
+      'prime sieve generator',
+    ],
+    iconName: 'Hash',
+    status: 'available',
+    phase: 34,
+    processingMode: 'browser-local',
+    component: PrimeNumberCheckerTool,
+    seo: {
+      title: 'Prime Number Checker, Factorization & Range Sieve | TuttoTools',
+      description:
+        'Check if any integer up to 18 digits is prime, factorize composite numbers, find neighboring primes, and list primes in any range.',
+    },
+    instructions: [
+      'Enter any non-negative integer in the Prime Checker tab to test primality and view its prime factors.',
+      'Explore nearby previous and next primes or try built-in famous primes (Mersenne, Sophie Germain, large composites).',
+      'Switch to Primes in Range to list all prime numbers between two bounds.',
+    ],
+    faqs: [
+      {
+        question: 'How large of a number can the Prime Number Checker handle accurately?',
+        answer:
+          'Primality testing is deterministic and exact using 64-bit BigInt Miller-Rabin bases for all integers up to 18 digits.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Range generator spans up to 100,000 integers per query to keep browser response instantaneous.',
+  },
+
+  {
+    id: 'event-countdown',
+    number: 155,
+    name: 'Event Countdown',
+    slug: 'event-countdown',
+    category: 'productivity',
+    shortDescription:
+      'Live days, hours, minutes, and seconds countdown to any calendar date, launch, exam, birthday, or milestone.',
+    description:
+      'Create a live calendar countdown to any target date and time with custom event titles, quick holiday and milestone presets, progress gauge from creation time, and local persistence in your browser.',
+    keywords: [
+      'countdown',
+      'event countdown',
+      'days until calculator',
+      'launch countdown',
+      'birthday countdown',
+    ],
+    iconName: 'Calendar',
+    status: 'available',
+    phase: 34,
+    processingMode: 'browser-local',
+    component: EventCountdownTool,
+    seo: {
+      title: 'Event Countdown — Live Days, Hours & Minutes to Any Date | TuttoTools',
+      description:
+        'Track a live countdown in days, hours, minutes, and seconds to any upcoming launch, exam, trip, holiday, or birthday in your browser.',
+    },
+    instructions: [
+      'Enter an event name and select your target date and time, or click a quick preset such as Next New Year or +30 Days.',
+      'Watch the live days, hours, minutes, and seconds counter update every second.',
+      'Save multiple local countdown cards in your browser to switch between events quickly.',
+    ],
+    faqs: [
+      {
+        question: 'Does the countdown use my local timezone?',
+        answer:
+          'Yes. Target dates and times are evaluated against your device’s current local clock and timezone.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Saved event countdowns remain locally in browser storage on this device.',
+  },
+
+  {
+    id: 'add-subtract-days-calculator',
+    number: 156,
+    name: 'Add / Subtract Days Calculator',
+    slug: 'add-subtract-days-calculator',
+    category: 'calculators',
+    shortDescription:
+      'Add or subtract calendar days, weeks, months, years, or business days from any start date with quick offset chips and PDF schedule.',
+    description:
+      'Calculate past or future calendar dates by adding or subtracting any combination of days, weeks, months, and years—or jump forward/backward by weekday-only business days—with instant quick-offset buttons (+7d, +30d, +90d, -30d), day-of-week display, milestone grid, and PDF export.',
+    keywords: [
+      'add days to date',
+      'subtract days from date',
+      'days from today',
+      'business days calculator',
+      'date offset calculator',
+    ],
+    iconName: 'CalendarDays',
+    status: 'available',
+    phase: 34,
+    processingMode: 'browser-local',
+    component: AddSubtractDaysCalculatorTool,
+    seo: {
+      title: 'Add / Subtract Days Calculator — Calendar & Business Day Offsets | TuttoTools',
+      description:
+        'Add or subtract days, weeks, months, years, or business days from any date with quick offset buttons and downloadable PDF schedule.',
+    },
+    instructions: [
+      'Pick a starting date (defaults to today) and choose Add (+) or Subtract (-).',
+      'Switch between Calendar Offset (days/weeks/months/years) and Business Days (excludes Saturdays & Sundays).',
+      'Use quick offset chips like +30d or +90d, or export the resulting date milestone schedule to PDF.',
+    ],
+    faqs: [
+      {
+        question: 'How are month-end dates handled when adding months or years?',
+        answer:
+          'Overflow dates clamp safely to the last valid day of the target month (for example, January 31 + 1 month lands on February 28 or 29).',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Business day mode skips Saturdays and Sundays without regional public holidays.',
+  },
+
+  {
+    id: 'bmi-calculator',
+    number: 157,
+    name: 'BMI Calculator',
+    slug: 'bmi-calculator',
+    category: 'calculators',
+    shortDescription:
+      'Calculate Body Mass Index in Metric (kg/cm) or Imperial (lbs/ft-in) with WHO Standard & Asian-Pacific categories and healthy weight range.',
+    description:
+      'Compute Body Mass Index (BMI) cleanly with instant Metric and Imperial conversions, visual category scale bar, WHO Standard and Asian-Pacific classification toggle, healthy weight target range, Ponderal Index, and downloadable PDF summary.',
+    keywords: [
+      'bmi calculator',
+      'body mass index',
+      'healthy weight calculator',
+      'metric imperial bmi',
+      'asian bmi cutoff',
+    ],
+    iconName: 'Sliders',
+    status: 'available',
+    popular: true,
+    phase: 34,
+    processingMode: 'browser-local',
+    component: BmiCalculatorTool,
+    seo: {
+      title: 'BMI Calculator — Metric & Imperial Body Mass Index + Healthy Range | TuttoTools',
+      description:
+        'Calculate Body Mass Index (BMI) in Metric or Imperial units with WHO Standard and Asian-Pacific ranges, healthy target weight, and PDF summary.',
+    },
+    instructions: [
+      'Select Metric (cm & kg) or Imperial (ft/in & lbs) and pick WHO Standard or Asian-Pacific cutoffs.',
+      'Enter height and weight to view your live BMI score, classification badge, and healthy weight range.',
+      'Download a private PDF screening summary if needed for personal tracking.',
+    ],
+    faqs: [
+      {
+        question: 'What is the difference between WHO Standard and Asian-Pacific BMI cutoffs?',
+        answer:
+          'Asian-Pacific guidelines set the overweight threshold at 23.0 and obesity at 25.0 instead of the standard 25.0 and 30.0 cutoffs.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Educational screening metric for adults; does not distinguish muscle mass from body fat.',
+  },
+
+  {
+    id: 'roi-calculator',
+    number: 158,
+    name: 'ROI Calculator',
+    slug: 'roi-calculator',
+    category: 'calculators',
+    shortDescription:
+      'Calculate Return on Investment (ROI), annualized CAGR, inflation-adjusted real return, payback period, and PDF summary.',
+    description:
+      'Evaluate business projects, marketing campaigns, or investments by computing net profit, simple ROI percentage, annualized CAGR, real inflation-adjusted return, capital multiple, and estimated payback years with PDF export.',
+    keywords: [
+      'roi calculator',
+      'return on investment',
+      'cagr roi calculator',
+      'inflation adjusted roi',
+      'payback period calculator',
+    ],
+    iconName: 'TrendingUp',
+    status: 'available',
+    phase: 34,
+    processingMode: 'browser-local',
+    component: RoiCalculatorTool,
+    seo: {
+      title: 'ROI Calculator — Return on Investment, CAGR & Real Return | TuttoTools',
+      description:
+        'Calculate simple ROI, annualized CAGR, inflation-adjusted real return, and estimated payback period with multi-currency support and PDF export.',
+    },
+    instructions: [
+      'Enter Initial Investment, Final Value (or Net Return), extra recurring/exit costs, and holding period.',
+      'Optionally enter expected annual inflation to see real purchasing-power return alongside nominal ROI.',
+      'Compare Net Gain, Simple ROI, Annualized CAGR, Capital Multiple, and export a PDF analysis.',
+    ],
+    faqs: [
+      {
+        question: 'When should I look at CAGR instead of Simple ROI?',
+        answer:
+          'Simple ROI measures total percentage gain regardless of time, while CAGR annualizes the return so you can compare investments held for different durations.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Assumes uniform annualized compounding for CAGR and payback approximations.',
+  },
+
+  {
+    id: 'freelance-rate-calculator',
+    number: 159,
+    name: 'Freelance Rate Calculator',
+    slug: 'freelance-rate-calculator',
+    category: 'calculators',
+    shortDescription:
+      'Compute minimum hourly, day, weekly, and project rates from target take-home income, expenses, taxes, vacation, and billable utilization.',
+    description:
+      'Price freelance and consulting work sustainably by working backwards from desired net take-home salary, annual business overhead, effective tax reserve, paid time off / holidays, and realistic billable utilization percentage—plus an instant project quote estimator and PDF rate card.',
+    keywords: [
+      'freelance rate calculator',
+      'hourly rate calculator',
+      'consulting day rate',
+      'project pricing calculator',
+      'billable hours calculator',
+    ],
+    iconName: 'Wallet',
+    status: 'available',
+    phase: 34,
+    processingMode: 'browser-local',
+    component: FreelanceRateCalculatorTool,
+    seo: {
+      title: 'Freelance Rate Calculator — Hourly, Day & Project Pricing | TuttoTools',
+      description:
+        'Calculate your sustainable freelance hourly rate, day rate, monthly retainer, and project quote based on target income, taxes, expenses, and billable hours.',
+    },
+    instructions: [
+      'Set your target annual net income, annual business expenses, and estimated tax reserve percentage.',
+      'Adjust work weeks per year, hours per week, and your realistic billable utilization percentage (e.g., 65%–75%).',
+      'Review recommended hourly, day, weekly, and monthly rates, estimate a project quote, and export a PDF rate card.',
+    ],
+    faqs: [
+      {
+        question: 'Why does billable utilization matter when setting freelance rates?',
+        answer:
+          'Solo freelancers spend time on proposals, invoicing, admin, and marketing. Dividing required gross revenue only by billable hours ensures non-billable time is covered.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Planning estimator only; consult an accountant for exact regional self-employment tax rules.',
   },
 
 ];

@@ -69,6 +69,21 @@ const SEARCH_SYNONYMS: Record<string, string[]> = {
   extract: ['zip', 'unzip', 'archive'],
   cv: ['resume', 'builder', 'pdf'],
   resume: ['cv', 'builder', 'ats'],
+  bytes: ['kb', 'mb', 'gb', 'kib', 'mib', 'gib', 'storage', 'bandwidth'],
+  kib: ['bytes', 'kb', 'binary', 'converter'],
+  mib: ['bytes', 'mb', 'binary', 'converter'],
+  aspect: ['ratio', '16:9', 'screen', 'resolution'],
+  scientific: ['calculator', 'trig', 'sin', 'cos', 'log'],
+  tip: ['gratuity', 'restaurant', 'split'],
+  split: ['bill', 'tip', 'share', 'divide'],
+  area: ['sqft', 'acre', 'hectare', 'gaj', 'bigha', 'converter'],
+  gaj: ['area', 'yard', 'converter'],
+  acre: ['area', 'hectare', 'land', 'converter'],
+  prime: ['factor', 'divisor', 'sieve', 'number'],
+  countdown: ['timer', 'event', 'days', 'date'],
+  bmi: ['weight', 'height', 'health', 'body'],
+  roi: ['return', 'investment', 'cagr', 'payback'],
+  freelance: ['hourly', 'rate', 'day', 'consulting', 'quote'],
 };
 
 const SEARCH_INDEX: IndexedToolSearchEntry[] = [];

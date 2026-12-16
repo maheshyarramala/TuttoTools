@@ -23,16 +23,16 @@ describe('TuttoTools Registry & Categories', () => {
     expect(routes.size).toBe(13);
   });
 
-  it('registers 141 tools with unique IDs, slugs, and stable ordered numbers', () => {
-    expect(TOTAL_TOOLS_COUNT).toBe(141);
-    expect(TOOLS_REGISTRY).toHaveLength(141);
+  it('registers 153 tools with unique IDs, slugs, and stable ordered numbers', () => {
+    expect(TOTAL_TOOLS_COUNT).toBe(153);
+    expect(TOOLS_REGISTRY).toHaveLength(153);
 
     const ids = new Set(TOOLS_REGISTRY.map((t) => t.id));
     const slugs = new Set(TOOLS_REGISTRY.map((t) => t.slug));
     const numbers = TOOLS_REGISTRY.map((t) => t.number);
-    expect(ids.size).toBe(141);
-    expect(slugs.size).toBe(141);
-    expect(new Set(numbers).size).toBe(141);
+    expect(ids.size).toBe(153);
+    expect(slugs.size).toBe(153);
+    expect(new Set(numbers).size).toBe(153);
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
 
     TOOLS_REGISTRY.forEach((tool, idx) => {
@@ -51,14 +51,14 @@ describe('TuttoTools Registry & Categories', () => {
       developer: 18,
       data: 11,
       business: 12,
-      calculators: 14,
+      calculators: 23,
       text: 10,
       design: 8,
       qr: 6,
       media: 7,
       social: 3,
       security: 5,
-      productivity: 11,
+      productivity: 14,
     };
 
     for (const [categoryId, expected] of Object.entries(expectedCounts)) {
@@ -66,13 +66,13 @@ describe('TuttoTools Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (all 141 tools available across 13 suites)', () => {
+  it('honestly reports tool statuses (all 153 tools available across 13 suites)', () => {
     const counts = getToolStatusCounts();
-    expect(counts.available).toBe(141);
+    expect(counts.available).toBe(153);
     expect(counts['coming-soon']).toBe(0);
 
     const availableTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
-    expect(availableTools).toHaveLength(141);
+    expect(availableTools).toHaveLength(153);
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     const comingSoonTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'coming-soon');
@@ -83,14 +83,14 @@ describe('TuttoTools Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'developer')).toHaveLength(18);
     expect(availableTools.filter((tool) => tool.category === 'data')).toHaveLength(11);
     expect(availableTools.filter((tool) => tool.category === 'business')).toHaveLength(12);
-    expect(availableTools.filter((tool) => tool.category === 'calculators')).toHaveLength(14);
+    expect(availableTools.filter((tool) => tool.category === 'calculators')).toHaveLength(23);
     expect(availableTools.filter((tool) => tool.category === 'text')).toHaveLength(10);
     expect(availableTools.filter((tool) => tool.category === 'design')).toHaveLength(8);
     expect(availableTools.filter((tool) => tool.category === 'qr')).toHaveLength(6);
     expect(availableTools.filter((tool) => tool.category === 'media')).toHaveLength(7);
     expect(availableTools.filter((tool) => tool.category === 'social')).toHaveLength(3);
     expect(availableTools.filter((tool) => tool.category === 'security')).toHaveLength(5);
-    expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(11);
+    expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(14);
     expect(getToolBySlug('video-link-downloader')).toBeUndefined();
     expect(getToolBySlug('social-media-image-saver')?.component).toBeDefined();
     expect(getToolBySlug('gstin-validator')?.number).toBe(122);
@@ -133,6 +133,18 @@ describe('TuttoTools Registry & Categories', () => {
     expect(getToolBySlug('screen-recorder')?.component).toBeDefined();
     expect(getToolBySlug('zip-archive-extractor')?.component).toBeDefined();
     expect(getToolBySlug('resume-builder')?.component).toBeDefined();
+    expect(getToolBySlug('bytes-converter')?.component).toBeDefined();
+    expect(getToolBySlug('aspect-ratio-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('scientific-calculator-pro')?.component).toBeDefined();
+    expect(getToolBySlug('tip-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('split-bill-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('area-converter')?.component).toBeDefined();
+    expect(getToolBySlug('prime-number-checker')?.component).toBeDefined();
+    expect(getToolBySlug('event-countdown')?.component).toBeDefined();
+    expect(getToolBySlug('add-subtract-days-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('bmi-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('roi-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('freelance-rate-calculator')?.component).toBeDefined();
     for (const removedSlug of ['media-link-preview', 'video-thumbnail-extractor', 'video-frame-extractor', 'video-metadata-inspector', 'video-aspect-ratio-converter', 'video-link-downloader']) {
       expect(getToolBySlug(removedSlug)).toBeUndefined();
     }
