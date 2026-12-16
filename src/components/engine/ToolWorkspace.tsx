@@ -1,9 +1,9 @@
 import {
   AlertTriangle,
+  ChevronDown,
   Copy,
   Play,
   RotateCcw,
-  ShieldCheck,
   Star,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -284,8 +284,9 @@ export function ToolWorkspace({
         <div className="mt-7 space-y-2 border-t border-slate-200 pt-5 dark:border-slate-800">
           {tool.limitationsNote && (
             <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
-              <summary className="min-h-9 cursor-pointer list-none text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
                 About this tool · Features &amp; limitations
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {tool.limitationsNote}
@@ -296,6 +297,7 @@ export function ToolWorkspace({
           <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
             <summary className="min-h-9 cursor-pointer list-none text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
               {tool.status === 'available' ? 'How to use this tool' : 'Planned workflow'}
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
             <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               {tool.instructions.map((step, index) => (
@@ -312,6 +314,7 @@ export function ToolWorkspace({
           <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
             <summary className="min-h-9 cursor-pointer list-none text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
               Privacy &amp; processing details
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
             <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               {tool.privacyNote}
@@ -329,6 +332,7 @@ export function ToolWorkspace({
             <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
               <summary className="min-h-9 cursor-pointer list-none text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
                 Frequently asked questions
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {tool.faqs.map((faq) => (
@@ -345,49 +349,7 @@ export function ToolWorkspace({
 
       {showDetailsSections && (
         <>
-          {/* Instructions + Privacy Grid */}
-          <div className="mt-8 grid min-w-0 grid-cols-1 gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-12">
-            <section className="lg:col-span-7">
-              <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                {tool.status === 'available' ? 'How to Use' : 'Planned Workflow'}
-              </h2>
-              <ol className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                {tool.instructions.map((step, index) => (
-                  <li key={step} className="flex items-start gap-3">
-                    <span className="mt-0.5 font-mono text-xs font-semibold text-blue-700 tabular-nums dark:text-blue-400">
-                      0{index + 1}.
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
 
-            <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900/70">
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck
-                  className="h-5 w-5 text-emerald-600 dark:text-emerald-400"
-                  aria-hidden="true"
-                />
-                <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">
-                  Privacy &amp; Local Processing
-                </h2>
-              </div>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                {tool.privacyNote}
-              </p>
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                Read our full{' '}
-                <Link
-                  to="/privacy"
-                  className="font-medium text-blue-700 hover:underline dark:text-blue-400"
-                >
-                  Privacy Policy
-                </Link>{' '}
-                for details on browser-side processing and local storage.
-              </p>
-            </section>
-          </div>
 
 
 
