@@ -1,10 +1,6 @@
 import { Building2, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import {
-  BusinessDisclaimerBanner,
-  CurrencySelect,
-  DocumentActionBar,
-} from '../../components/business/BusinessDocShared';
+import { CurrencySelect, DocumentActionBar } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import {
   calculateCashFlowSummary,
@@ -258,7 +254,6 @@ export default function ProfitLossStatementTool({ tool }: { tool: ToolDefinition
   return (
     <ToolWorkspace tool={tool} hideResetButton>
       <div className="space-y-5">
-        <BusinessDisclaimerBanner text="User-generated management summary created locally in your browser. This statement is NOT an audited financial statement or statutory accounting filing." />
 
         {/* Statement Mode Switcher */}
         <div

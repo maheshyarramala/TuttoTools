@@ -1,10 +1,6 @@
 import { Building2, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import {
-  BusinessDisclaimerBanner,
-  CurrencySelect,
-  DocumentActionBar,
-} from '../../components/business/BusinessDocShared';
+import { CurrencySelect, DocumentActionBar } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import {
   calculatePayslipTotals,
@@ -137,7 +133,6 @@ export default function PayslipGeneratorTool({ tool }: { tool: ToolDefinition })
   return (
     <ToolWorkspace tool={tool} hideResetButton>
       <div className="space-y-5">
-        <BusinessDisclaimerBanner text="User-generated payslip template created locally in your browser. It is NOT a verified statutory payroll record or official tax filing — verify statutory deductions with your payroll advisor." />
 
         <DocumentActionBar
           onExportPdf={() => void handleExportPdf()}

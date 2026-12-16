@@ -1,9 +1,6 @@
 import { Download, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import {
-  BusinessDisclaimerBanner,
-  CurrencySelect,
-} from '../../components/business/BusinessDocShared';
+import { CurrencySelect } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import {
   formatMoneyFromMinor,
@@ -84,7 +81,6 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
       }}
     >
       <div className="space-y-5">
-        <BusinessDisclaimerBanner text="Informational GST estimate calculated locally in your browser. Verify HSN/SAC rate applicability and rounding rules with a qualified tax advisor before filing." />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div role="tablist" aria-label="GST calculator mode" className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
