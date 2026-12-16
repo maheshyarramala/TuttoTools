@@ -314,7 +314,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
 'Scheduled lump-sum payments: '+allPartPayments.length,
 'Months saved: '+(hasPartPayment?advancedResult.monthsSaved:0),
 'Interest saved: '+fromMinorUnits(hasPartPayment?advancedResult.interestSavedMinor:0).toFixed(2)+' '+currency
-]} />}
+]} monthlySchedule={activeSchedule} currency={currency} />}
       onReset={() => {
         setCurrency('INR');
         setPrincipal('500000');
