@@ -143,7 +143,8 @@ describe('Platform-Wide Improvements Verification', () => {
       expect(screen.getByText(/Continue in:/i)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Compress Image/i })).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: /YouTube Thumbnail/i }));
+      await user.click(screen.getByRole('button', { name: /Send to/i }));
+      await user.click(screen.getByRole('menuitem', { name: /YouTube Thumbnail/i }));
       expect(screen.getByText('Thumbnail Destination')).toBeInTheDocument();
 
       const staged = consumeToolHandoff('youtube-thumbnail-maker');
