@@ -10,10 +10,11 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { ToolWorkspace } from '../../components/engine';
+import { SendToToolMenu, ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
 import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
 import { downloadBlob, formatFileSize } from '../../services/fileService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import {
   convertWordAndImagesToPdf,
   detectQueueItemKind,
@@ -116,6 +117,13 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, [addFilesToQueue]);
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (handoff) {
+      addFilesToQueue([handoff.file]);
+    }
+  }, [tool.slug, addFilesToQueue]);
 
   const handleMoveItem = (index: number, delta: -1 | 1) => {
     setQueue((prev) => {
@@ -602,11 +610,34 @@ const WordImagesToPdfTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
       </div>
 
       {previewBytes && previewPages > 0 && (
-        <PdfOutputPreview
-          bytes={previewBytes}
-          pageCount={previewPages}
-          title="Generated PDF Preview"
-        />
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Continue working with this PDF ({previewPages} {previewPages === 1 ? 'page' : 'pages'}):
+            </span>
+            <SendToToolMenu
+              getFilePayload={() => {
+                if (!previewBytes) return null;
+                const copy = new Uint8Array(previewBytes);
+                return {
+                  blob: new Blob([copy], { type: 'application/pdf' }),
+                  fileName: `${documentTitle.trim() || 'converted-document'}.pdf`,
+                  mimeType: 'application/pdf',
+                };
+              }}
+              mimeType="application/pdf"
+              fileName={`${documentTitle.trim() || 'converted-document'}.pdf`}
+              currentSlug={tool.slug}
+              inlineCount={3}
+              compact
+            />
+          </div>
+          <PdfOutputPreview
+            bytes={previewBytes}
+            pageCount={previewPages}
+            title="Generated PDF Preview"
+          />
+        </div>
       )}
         </div>
       }

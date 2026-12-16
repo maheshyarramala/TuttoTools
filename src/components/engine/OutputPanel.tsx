@@ -1,6 +1,5 @@
 import {
   Archive,
-  ArrowRight,
   Check,
   Copy,
   Download,
@@ -9,18 +8,16 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 import { useToast } from '../../hooks/useToast';
 import {
   createZipFromOutputs,
   downloadBlob,
   formatFileSize,
 } from '../../services/fileService';
-import {
-  getHandoffDestinationsForOutput,
-  stageToolHandoff,
-} from '../../services/toolHandoffService';
+import { getHandoffDestinationsForOutput } from '../../services/toolHandoffService';
 import type { ToolOutputItem } from '../../types/engine';
+import { SendToToolMenu } from './SendToToolMenu';
 
 export interface OutputPanelProps {
   outputs: ToolOutputItem[];
@@ -234,8 +231,10 @@ export function OutputPanel({
                 </pre>
               )}
 
-            {/* Cross-Tool Handoff ("Continue in…") */}
-            {inRouter && item.blob && <OutputHandoffRow item={item} />}
+            {/* Cross-Tool Handoff ("Continue in…" + "Send to…") */}
+            {inRouter && (item.blob || typeof item.textContent === 'string') && (
+              <OutputHandoffRow item={item} />
+            )}
           </div>
         ))}
       </div>
@@ -244,49 +243,44 @@ export function OutputPanel({
 }
 
 function OutputHandoffRow({ item }: { item: ToolOutputItem }) {
-  const navigate = useNavigate();
   const location = useLocation();
-  const { showToast } = useToast();
-
+  const fileName = item.fileName ?? item.label;
+  const mimeType = item.mimeType || 'application/octet-stream';
   const currentSlug = location.pathname.startsWith('/tools/')
     ? location.pathname.replace('/tools/', '').split('/')[0]
     : undefined;
 
-  const destinations = getHandoffDestinationsForOutput(
-    item.mimeType,
-    item.fileName ?? item.label,
-    currentSlug,
-  );
+  const destinations = getHandoffDestinationsForOutput(mimeType, fileName, currentSlug);
+  if (destinations.length === 0) return null;
 
-  if (!item.blob || destinations.length === 0) return null;
-
-  const handleTransfer = (slug: string, label: string) => {
-    if (!item.blob) return;
-    stageToolHandoff(slug, item.blob, item.fileName ?? item.label, currentSlug);
-    showToast({
-      title: `Opening ${label}`,
-      description: 'Transferring output file directly in browser memory.',
-      variant: 'info',
-    });
-    navigate(`/tools/${slug}`);
+  const getPayload = () => {
+    if (item.blob) {
+      return { blob: item.blob, fileName, mimeType };
+    }
+    if (typeof item.textContent === 'string') {
+      return {
+        blob: new Blob([item.textContent], { type: mimeType }),
+        fileName,
+        mimeType,
+      };
+    }
+    return null;
   };
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-200/80 pt-3 dark:border-slate-800">
-      <span className="mr-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3 dark:border-slate-800">
+      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
         Continue in:
       </span>
-      {destinations.map((dest) => (
-        <button
-          key={dest.slug}
-          type="button"
-          onClick={() => handleTransfer(dest.slug, dest.label)}
-          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
-        >
-          <span>{dest.label}</span>
-          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-        </button>
-      ))}
+      <SendToToolMenu
+        getFilePayload={getPayload}
+        mimeType={mimeType}
+        fileName={fileName}
+        currentSlug={currentSlug}
+        inlineCount={3}
+        buttonLabel="Send to…"
+        compact
+      />
     </div>
   );
 }

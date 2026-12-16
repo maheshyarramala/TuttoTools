@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import {
   downloadBlob,
   formatFileSize,
@@ -125,6 +126,13 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     },
     [runExtraction],
   );
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (handoff) {
+      void handleLoadPdfFile(handoff.file);
+    }
+  }, [tool.slug, handleLoadPdfFile]);
 
   const handleReExtract = async () => {
     if (!sourceBytes || !sourceFile) return;

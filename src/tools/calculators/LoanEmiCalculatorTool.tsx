@@ -1,4 +1,4 @@
-import { Download, Scale, Sparkles } from 'lucide-react';
+import { Download, Plus, Scale, Sparkles, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   BusinessDisclaimerBanner,
@@ -13,16 +13,99 @@ import {
 import {
   aggregateAmortizationByYear,
   calcLoanEmi,
-  simulateLoanPrepayment,
 } from '../../services/calculators/financialCalculators';
+import {
+  calcAdvancedLoanEmi,
+  type LoanInterestType,
+  type PartPaymentItem,
+  type PartPaymentStrategy,
+} from '../../services/calculators/investmentCalculators';
 import { serializeCsv } from '../../services/data/csvCoreService';
 import { downloadBlob } from '../../services/fileService';
 import type { ToolDefinition } from '../../types/tool';
 
-const LOAN_PRESETS = [
-  { label: 'Home Loan', principal: '5000000', rate: '8.5', tenureValue: '20', tenureUnit: 'years' as const },
-  { label: 'Car Loan', principal: '1000000', rate: '9.2', tenureValue: '5', tenureUnit: 'years' as const },
-  { label: 'Personal Loan', principal: '300000', rate: '12.5', tenureValue: '3', tenureUnit: 'years' as const },
+interface LoanPreset {
+  label: string;
+  assetPrice: string;
+  downPaymentPercent: number;
+  principal: string;
+  rate: string;
+  tenureValue: string;
+  tenureUnit: 'years' | 'months';
+  interestType: LoanInterestType;
+}
+
+const LOAN_PRESETS: LoanPreset[] = [
+  {
+    label: 'Home Loan',
+    assetPrice: '6250000',
+    downPaymentPercent: 20,
+    principal: '5000000',
+    rate: '8.5',
+    tenureValue: '20',
+    tenureUnit: 'years',
+    interestType: 'reducing',
+  },
+  {
+    label: 'Car Loan',
+    assetPrice: '1250000',
+    downPaymentPercent: 20,
+    principal: '1000000',
+    rate: '9.2',
+    tenureValue: '5',
+    tenureUnit: 'years',
+    interestType: 'reducing',
+  },
+  {
+    label: 'Personal Loan',
+    assetPrice: '300000',
+    downPaymentPercent: 0,
+    principal: '300000',
+    rate: '12.5',
+    tenureValue: '3',
+    tenureUnit: 'years',
+    interestType: 'reducing',
+  },
+  {
+    label: 'Education Loan',
+    assetPrice: '1500000',
+    downPaymentPercent: 10,
+    principal: '1350000',
+    rate: '9.5',
+    tenureValue: '10',
+    tenureUnit: 'years',
+    interestType: 'reducing',
+  },
+  {
+    label: 'Two-Wheeler',
+    assetPrice: '150000',
+    downPaymentPercent: 20,
+    principal: '120000',
+    rate: '11.5',
+    tenureValue: '3',
+    tenureUnit: 'years',
+    interestType: 'flat',
+  },
+  {
+    label: 'Gold Loan',
+    assetPrice: '400000',
+    downPaymentPercent: 25,
+    principal: '300000',
+    rate: '9.8',
+    tenureValue: '24',
+    tenureUnit: 'months',
+    interestType: 'reducing',
+  },
+  {
+    label: 'Business Loan',
+    assetPrice: '2000000',
+    downPaymentPercent: 0,
+    principal: '2000000',
+    rate: '13.5',
+    tenureValue: '5',
+    tenureUnit: 'years',
+    interestType: 'reducing',
+  },
 ];
 
 export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }) {
@@ -31,13 +114,25 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
   const [rate, setRate] = useState('8.5');
   const [tenureValue, setTenureValue] = useState('5');
   const [tenureUnit, setTenureUnit] = useState<'years' | 'months'>('years');
+  const [interestType, setInterestType] = useState<LoanInterestType>('reducing');
+
+  // Down Payment Calculator mode
+  const [useDownPayment, setUseDownPayment] = useState(false);
+  const [assetPrice, setAssetPrice] = useState('625000');
+  const [downPaymentMode, setDownPaymentMode] = useState<'percent' | 'amount'>('percent');
+  const [downPaymentInput, setDownPaymentInput] = useState('20');
+
   const [showFullSchedule, setShowFullSchedule] = useState(false);
   const [scheduleView, setScheduleView] = useState<'monthly' | 'yearly'>('monthly');
 
-  // Prepayment simulator
+  // Part-payment / Prepayment simulator
   const [extraMonthly, setExtraMonthly] = useState('0');
+  const [annualPartPayment, setAnnualPartPayment] = useState('0');
   const [lumpSumAmount, setLumpSumAmount] = useState('0');
   const [lumpSumMonth, setLumpSumMonth] = useState('12');
+  const [extraPartPayments, setExtraPartPayments] = useState<PartPaymentItem[]>([]);
+  const [partPaymentStrategy, setPartPaymentStrategy] =
+    useState<PartPaymentStrategy>('reduce-tenure');
 
   // Scenario B comparison
   const [compareEnabled, setCompareEnabled] = useState(false);
@@ -49,55 +144,133 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
     return tenureUnit === 'years' ? Math.round(raw * 12) : Math.round(raw);
   }, [tenureValue, tenureUnit]);
 
-  const result = useMemo(
+  const computedDownPaymentAmount = useMemo(() => {
+    const price = Math.max(0, Number(assetPrice) || 0);
+    const val = Math.max(0, Number(downPaymentInput) || 0);
+    if (downPaymentMode === 'percent') {
+      return Math.min(price, (price * Math.min(100, val)) / 100);
+    }
+    return Math.min(price, val);
+  }, [assetPrice, downPaymentMode, downPaymentInput]);
+
+  const effectivePrincipal = useMemo(() => {
+    if (!useDownPayment) return Number(principal) || 0;
+    const price = Math.max(0, Number(assetPrice) || 0);
+    return Math.max(0, price - computedDownPaymentAmount);
+  }, [useDownPayment, principal, assetPrice, computedDownPaymentAmount]);
+
+  const allPartPayments = useMemo<PartPaymentItem[]>(() => {
+    const list: PartPaymentItem[] = [];
+    const primaryLump = Number(lumpSumAmount) || 0;
+    if (primaryLump > 0) {
+      list.push({
+        id: 'primary-lump',
+        month: Math.max(1, Number(lumpSumMonth) || 1),
+        amount: primaryLump,
+      });
+    }
+    for (const item of extraPartPayments) {
+      if (item.amount > 0 && item.month >= 1) {
+        list.push(item);
+      }
+    }
+    return list;
+  }, [lumpSumAmount, lumpSumMonth, extraPartPayments]);
+
+  const hasPartPayment =
+    interestType === 'reducing' &&
+    ((Number(extraMonthly) || 0) > 0 ||
+      (Number(annualPartPayment) || 0) > 0 ||
+      allPartPayments.length > 0);
+
+  const baselineResult = useMemo(
     () =>
-      calcLoanEmi({
-        principal: Number(principal) || 0,
+      calcAdvancedLoanEmi({
+        principal: effectivePrincipal,
+        assetPrice: useDownPayment ? Number(assetPrice) || 0 : undefined,
+        downPayment: useDownPayment ? computedDownPaymentAmount : undefined,
         annualRatePercent: Number(rate) || 0,
         tenureMonths,
+        interestType,
       }),
-    [principal, rate, tenureMonths],
+    [effectivePrincipal, useDownPayment, assetPrice, computedDownPaymentAmount, rate, tenureMonths, interestType],
   );
 
-  const prepayment = useMemo(
+  const advancedResult = useMemo(
     () =>
-      simulateLoanPrepayment({
-        principal: Number(principal) || 0,
+      calcAdvancedLoanEmi({
+        principal: effectivePrincipal,
+        assetPrice: useDownPayment ? Number(assetPrice) || 0 : undefined,
+        downPayment: useDownPayment ? computedDownPaymentAmount : undefined,
         annualRatePercent: Number(rate) || 0,
         tenureMonths,
+        interestType,
         extraMonthlyPayment: Number(extraMonthly) || 0,
-        lumpSumAmount: Number(lumpSumAmount) || 0,
-        lumpSumMonth: Number(lumpSumMonth) || 1,
+        annualPartPayment: Number(annualPartPayment) || 0,
+        partPayments: allPartPayments,
+        strategy: partPaymentStrategy,
       }),
-    [principal, rate, tenureMonths, extraMonthly, lumpSumAmount, lumpSumMonth],
+    [
+      effectivePrincipal,
+      useDownPayment,
+      assetPrice,
+      computedDownPaymentAmount,
+      rate,
+      tenureMonths,
+      interestType,
+      extraMonthly,
+      annualPartPayment,
+      allPartPayments,
+      partPaymentStrategy,
+    ],
   );
 
-  const hasPrepayment = (Number(extraMonthly) || 0) > 0 || (Number(lumpSumAmount) || 0) > 0;
-  const activeSchedule = hasPrepayment ? prepayment.schedule : result.schedule;
+  const activeSchedule = hasPartPayment ? advancedResult.schedule : baselineResult.schedule;
   const yearlySchedule = useMemo(() => aggregateAmortizationByYear(activeSchedule), [activeSchedule]);
 
   const compareResult = useMemo(
     () =>
       compareEnabled
         ? calcLoanEmi({
-            principal: Number(principal) || 0,
+            principal: effectivePrincipal,
             annualRatePercent: Number(altRate) || 0,
             tenureMonths: Math.max(1, Math.round((Number(altYears) || 1) * 12)),
           })
         : null,
-    [compareEnabled, principal, altRate, altYears],
+    [compareEnabled, effectivePrincipal, altRate, altYears],
   );
 
   const principalRatio =
-    result.valid && result.totalPaymentMinor > 0
-      ? (result.principalMinor / result.totalPaymentMinor) * 100
+    baselineResult.valid && baselineResult.totalPaymentMinor > 0
+      ? (baselineResult.principalMinor / baselineResult.totalPaymentMinor) * 100
       : 100;
   const interestRatio = 100 - principalRatio;
 
   const visibleRows = showFullSchedule ? activeSchedule : activeSchedule.slice(0, 24);
 
+  const handleAddPartPayment = () => {
+    setExtraPartPayments((prev) => [
+      ...prev,
+      {
+        id: `pp-${Date.now()}-${prev.length}`,
+        month: Math.min(Math.max(1, tenureMonths), (prev.length + 2) * 12),
+        amount: 50000,
+      },
+    ]);
+  };
+
+  const handleUpdatePartPayment = (id: string, field: 'month' | 'amount', value: number) => {
+    setExtraPartPayments((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
+    );
+  };
+
+  const handleRemovePartPayment = (id: string) => {
+    setExtraPartPayments((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const exportScheduleCsv = () => {
-    if (!result.valid) return;
+    if (!baselineResult.valid) return;
     if (scheduleView === 'yearly') {
       const csv = serializeCsv(
         ['Year', 'Total Payment', 'Principal Paid', 'Interest Paid', 'Closing Balance'],
@@ -134,33 +307,46 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
         setRate('8.5');
         setTenureValue('5');
         setTenureUnit('years');
+        setInterestType('reducing');
+        setUseDownPayment(false);
+        setAssetPrice('625000');
+        setDownPaymentMode('percent');
+        setDownPaymentInput('20');
         setShowFullSchedule(false);
         setScheduleView('monthly');
         setExtraMonthly('0');
+        setAnnualPartPayment('0');
         setLumpSumAmount('0');
         setLumpSumMonth('12');
+        setExtraPartPayments([]);
+        setPartPaymentStrategy('reduce-tenure');
         setCompareEnabled(false);
         setAltRate('7.75');
         setAltYears('5');
       }}
     >
       <div className="space-y-5">
-        <BusinessDisclaimerBanner text="Informational loan repayment estimate using standard reducing-balance amortization. Actual lender schedules may include processing fees, insurance, or differing day-count conventions." />
+        <BusinessDisclaimerBanner text="Informational loan repayment estimate supporting reducing-balance and flat-rate schedules, down payment, and part-payments. Actual lender schedules may include processing fees, insurance, or differing day-count conventions." />
 
+        {/* Loan Type Presets + Compare Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500">Quick Presets:</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">EMI Type:</span>
             {LOAN_PRESETS.map((preset) => (
               <button
                 key={preset.label}
                 type="button"
                 onClick={() => {
                   setPrincipal(preset.principal);
+                  setAssetPrice(preset.assetPrice);
+                  setDownPaymentMode('percent');
+                  setDownPaymentInput(String(preset.downPaymentPercent));
                   setRate(preset.rate);
                   setTenureValue(preset.tenureValue);
                   setTenureUnit(preset.tenureUnit);
+                  setInterestType(preset.interestType);
                 }}
-                className="min-h-[32px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                className="min-h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 {preset.label}
               </button>
@@ -169,7 +355,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
           <button
             type="button"
             onClick={() => setCompareEnabled((prev) => !prev)}
-            className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
               compareEnabled
                 ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
@@ -180,147 +366,365 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900/70">
-          <div>
-            <label htmlFor="emi-principal" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Loan Principal
-            </label>
-            <input
-              id="emi-principal"
-              type="number"
-              min="0"
-              step="100"
-              value={principal}
-              onChange={(e) => setPrincipal(e.target.value)}
-              className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-          </div>
-          <div>
-            <label htmlFor="emi-rate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Annual Interest Rate (%)
-            </label>
-            <input
-              id="emi-rate"
-              type="number"
-              min="0"
-              max="100"
-              step="0.05"
-              value={rate}
-              onChange={(e) => setRate(e.target.value)}
-              className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-          </div>
-          <div>
-            <label htmlFor="emi-tenure" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Loan Duration
-            </label>
-            <div className="mt-1 flex gap-1.5">
-              <input
-                id="emi-tenure"
-                type="number"
-                min="1"
-                step="1"
-                value={tenureValue}
-                onChange={(e) => setTenureValue(e.target.value)}
-                className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-              <select
-                aria-label="Loan tenure unit"
-                value={tenureUnit}
-                onChange={(e) => setTenureUnit(e.target.value as 'years' | 'months')}
-                className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        {/* Interest Type & Down Payment Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/70">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Interest Method:
+            </span>
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+              <button
+                type="button"
+                aria-pressed={interestType === 'reducing'}
+                onClick={() => setInterestType('reducing')}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  interestType === 'reducing'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
               >
-                <option value="years">Years</option>
-                <option value="months">Months</option>
-              </select>
+                Reducing Balance
+              </button>
+              <button
+                type="button"
+                aria-pressed={interestType === 'flat'}
+                onClick={() => setInterestType('flat')}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  interestType === 'flat'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                Flat Rate
+              </button>
             </div>
+            {interestType === 'flat' && baselineResult.valid && (
+              <span
+                data-testid="emi-effective-apr"
+                className="rounded-md bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
+              >
+                Effective Reducing APR ≈ {baselineResult.effectiveReducingApr}%
+              </span>
+            )}
           </div>
-          <CurrencySelect id="emi-currency" value={currency} onChange={setCurrency} />
+
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={useDownPayment}
+              onChange={(e) => setUseDownPayment(e.target.checked)}
+              className="h-4 w-4 rounded accent-indigo-600"
+            />
+            <span>Include Asset Price &amp; Down Payment</span>
+          </label>
         </div>
 
-        {/* Prepayment Simulator */}
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
-              Prepayment Simulator (Optional)
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label htmlFor="emi-extra-monthly" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Extra Monthly Payment
-              </label>
-              <input
-                id="emi-extra-monthly"
-                type="number"
-                min="0"
-                step="100"
-                value={extraMonthly}
-                onChange={(e) => setExtraMonthly(e.target.value)}
-                className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-            <div>
-              <label htmlFor="emi-lump-sum" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                One-Time Lump-Sum Prepayment
-              </label>
-              <input
-                id="emi-lump-sum"
-                type="number"
-                min="0"
-                step="500"
-                value={lumpSumAmount}
-                onChange={(e) => setLumpSumAmount(e.target.value)}
-                className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-            <div>
-              <label htmlFor="emi-lump-month" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Apply Lump-Sum at Month #
-              </label>
-              <input
-                id="emi-lump-month"
-                type="number"
-                min="1"
-                max={Math.max(1, tenureMonths)}
-                step="1"
-                value={lumpSumMonth}
-                onChange={(e) => setLumpSumMonth(e.target.value)}
-                className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-          </div>
-
-          {hasPrepayment && result.valid && (
-            <div className="grid grid-cols-1 gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 sm:grid-cols-3 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+        {/* Core Inputs */}
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
+          {useDownPayment && (
+            <div className="grid grid-cols-1 gap-4 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3.5 sm:grid-cols-3 dark:border-indigo-900/50 dark:bg-indigo-950/20">
               <div>
-                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Interest Saved</p>
-                <p data-testid="emi-prepay-saved" className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
-                  {formatMoneyFromMinor(prepayment.interestSavedMinor, currency)}
-                </p>
+                <label htmlFor="emi-asset-price" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Total Asset / Property / Vehicle Price
+                </label>
+                <input
+                  id="emi-asset-price"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={assetPrice}
+                  onChange={(e) => setAssetPrice(e.target.value)}
+                  className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Months Reduced</p>
-                <p className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
-                  {prepayment.monthsSaved} months
-                </p>
+                <label htmlFor="emi-down-payment" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Down Payment ({downPaymentMode === 'percent' ? '%' : currency})
+                </label>
+                <div className="mt-1 flex gap-1.5">
+                  <input
+                    id="emi-down-payment"
+                    type="number"
+                    min="0"
+                    step={downPaymentMode === 'percent' ? '1' : '1000'}
+                    value={downPaymentInput}
+                    onChange={(e) => setDownPaymentInput(e.target.value)}
+                    className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                  <select
+                    aria-label="Down payment unit"
+                    value={downPaymentMode}
+                    onChange={(e) => setDownPaymentMode(e.target.value as 'percent' | 'amount')}
+                    className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  >
+                    <option value="percent">%</option>
+                    <option value="amount">Amt</option>
+                  </select>
+                </div>
               </div>
-              <div>
-                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">New Payoff Duration</p>
-                <p className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
-                  {prepayment.newMonths} months ({(prepayment.newMonths / 12).toFixed(1)} yrs)
-                </p>
+              <div className="flex flex-col justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+                <span className="text-[11px] font-medium text-slate-500">
+                  Net Loan Principal (LTV {baselineResult.ltvPercent}%)
+                </span>
+                <span data-testid="emi-net-principal" className="font-mono text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                  {formatMoneyFromMinor(baselineResult.principalMinor, currency)}
+                </span>
+                <span className="font-mono text-[11px] text-slate-500">
+                  Down payment: {formatMoneyFromMinor(baselineResult.downPaymentMinor, currency)}
+                </span>
               </div>
             </div>
           )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label htmlFor="emi-principal" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {useDownPayment ? 'Loan Principal (Auto)' : 'Loan Principal'}
+              </label>
+              <input
+                id="emi-principal"
+                type="number"
+                min="0"
+                step="100"
+                disabled={useDownPayment}
+                value={useDownPayment ? String(effectivePrincipal) : principal}
+                onChange={(e) => setPrincipal(e.target.value)}
+                className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label htmlFor="emi-rate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Annual Interest Rate (%)
+              </label>
+              <input
+                id="emi-rate"
+                type="number"
+                min="0"
+                max="100"
+                step="0.05"
+                value={rate}
+                onChange={(e) => setRate(e.target.value)}
+                className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
+            <div>
+              <label htmlFor="emi-tenure" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Loan Duration
+              </label>
+              <div className="mt-1 flex gap-1.5">
+                <input
+                  id="emi-tenure"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={tenureValue}
+                  onChange={(e) => setTenureValue(e.target.value)}
+                  className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+                <select
+                  aria-label="Loan tenure unit"
+                  value={tenureUnit}
+                  onChange={(e) => setTenureUnit(e.target.value as 'years' | 'months')}
+                  className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                >
+                  <option value="years">Years</option>
+                  <option value="months">Months</option>
+                </select>
+              </div>
+            </div>
+            <CurrencySelect id="emi-currency" value={currency} onChange={setCurrency} />
+          </div>
         </div>
 
+        {/* Part-Payment & Prepayment Simulator (Reducing Balance) */}
+        {interestType === 'reducing' && (
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
+                  Part-Payment &amp; Prepayment Simulator
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-slate-500">After part-payment:</span>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+                  <button
+                    type="button"
+                    onClick={() => setPartPaymentStrategy('reduce-tenure')}
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                      partPaymentStrategy === 'reduce-tenure'
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Reduce Tenure
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPartPaymentStrategy('reduce-emi')}
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                      partPaymentStrategy === 'reduce-emi'
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Reduce EMI
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label htmlFor="emi-extra-monthly" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  Extra Monthly Payment
+                </label>
+                <input
+                  id="emi-extra-monthly"
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={extraMonthly}
+                  onChange={(e) => setExtraMonthly(e.target.value)}
+                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label htmlFor="emi-annual-part" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  Annual Part-Payment (Every 12th mo)
+                </label>
+                <input
+                  id="emi-annual-part"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={annualPartPayment}
+                  onChange={(e) => setAnnualPartPayment(e.target.value)}
+                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label htmlFor="emi-lump-sum" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  One-Time Lump-Sum Prepayment
+                </label>
+                <input
+                  id="emi-lump-sum"
+                  type="number"
+                  min="0"
+                  step="500"
+                  value={lumpSumAmount}
+                  onChange={(e) => setLumpSumAmount(e.target.value)}
+                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label htmlFor="emi-lump-month" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  Apply Lump-Sum at Month #
+                </label>
+                <input
+                  id="emi-lump-month"
+                  type="number"
+                  min="1"
+                  max={Math.max(1, tenureMonths)}
+                  step="1"
+                  value={lumpSumMonth}
+                  onChange={(e) => setLumpSumMonth(e.target.value)}
+                  className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+            </div>
+
+            {/* Additional scheduled part-payment rows */}
+            {extraPartPayments.length > 0 && (
+              <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                {extraPartPayments.map((pp, idx) => (
+                  <div key={pp.id} className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-slate-500">Part-Payment #{idx + 2}:</span>
+                    <input
+                      type="number"
+                      aria-label={`Part-payment ${idx + 2} amount`}
+                      min="0"
+                      step="1000"
+                      value={pp.amount}
+                      onChange={(e) => handleUpdatePartPayment(pp.id, 'amount', Number(e.target.value) || 0)}
+                      className="w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                    <span className="text-slate-500">at month</span>
+                    <input
+                      type="number"
+                      aria-label={`Part-payment ${idx + 2} month`}
+                      min="1"
+                      max={Math.max(1, tenureMonths)}
+                      value={pp.month}
+                      onChange={(e) => handleUpdatePartPayment(pp.id, 'month', Number(e.target.value) || 1)}
+                      className="w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePartPayment(pp.id)}
+                      aria-label={`Remove part-payment ${idx + 2}`}
+                      className="rounded-md p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div>
+              <button
+                type="button"
+                onClick={handleAddPartPayment}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Another Scheduled Part-Payment
+              </button>
+            </div>
+
+            {hasPartPayment && advancedResult.valid && (
+              <div className="grid grid-cols-1 gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 sm:grid-cols-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                <div>
+                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Interest Saved</p>
+                  <p data-testid="emi-prepay-saved" className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
+                    {formatMoneyFromMinor(advancedResult.interestSavedMinor, currency)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    {partPaymentStrategy === 'reduce-emi' ? 'Revised Monthly EMI' : 'Months Reduced'}
+                  </p>
+                  <p className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
+                    {partPaymentStrategy === 'reduce-emi'
+                      ? formatMoneyFromMinor(advancedResult.finalMonthlyEmiMinor, currency)
+                      : `${advancedResult.monthsSaved} months`}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">New Payoff Duration</p>
+                  <p className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
+                    {advancedResult.newMonths} months ({(advancedResult.newMonths / 12).toFixed(1)} yrs)
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Total Part-Payments</p>
+                  <p className="font-mono text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
+                    {formatMoneyFromMinor(advancedResult.totalPartPaymentsMinor, currency)}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Scenario B Comparison */}
-        {compareEnabled && result.valid && (
+        {compareEnabled && baselineResult.valid && (
           <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
-              Scenario B Comparison (Same Principal)
+              Scenario B Comparison (Same Net Principal)
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
@@ -361,8 +765,12 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                       {formatMoneyFromMinor(compareResult.monthlyEmiMinor, currency)}
                     </p>
                     <p className="font-mono text-[11px] text-indigo-600 dark:text-indigo-300">
-                      Δ {compareResult.monthlyEmiMinor >= result.monthlyEmiMinor ? '+' : '-'}
-                      {formatMoneyFromMinor(Math.abs(compareResult.monthlyEmiMinor - result.monthlyEmiMinor), currency)}/mo
+                      Δ {compareResult.monthlyEmiMinor >= baselineResult.monthlyEmiMinor ? '+' : '-'}
+                      {formatMoneyFromMinor(
+                        Math.abs(compareResult.monthlyEmiMinor - baselineResult.monthlyEmiMinor),
+                        currency,
+                      )}
+                      /mo
                     </p>
                   </div>
                   <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900">
@@ -371,8 +779,11 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                       {formatMoneyFromMinor(compareResult.totalInterestMinor, currency)}
                     </p>
                     <p className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
-                      Δ {compareResult.totalInterestMinor >= result.totalInterestMinor ? '+' : '-'}
-                      {formatMoneyFromMinor(Math.abs(compareResult.totalInterestMinor - result.totalInterestMinor), currency)}
+                      Δ {compareResult.totalInterestMinor >= baselineResult.totalInterestMinor ? '+' : '-'}
+                      {formatMoneyFromMinor(
+                        Math.abs(compareResult.totalInterestMinor - baselineResult.totalInterestMinor),
+                        currency,
+                      )}
                     </p>
                   </div>
                 </>
@@ -381,9 +792,9 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
           </div>
         )}
 
-        {!result.valid ? (
+        {!baselineResult.valid ? (
           <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-            {result.error}
+            {baselineResult.error}
           </div>
         ) : (
           <>
@@ -391,16 +802,16 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
               <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
                 <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Monthly EMI</p>
                 <p data-testid="emi-monthly-amount" className="mt-1 font-mono text-2xl font-extrabold text-indigo-950 dark:text-white">
-                  {formatMoneyFromMinor(result.monthlyEmiMinor, currency)}
+                  {formatMoneyFromMinor(baselineResult.monthlyEmiMinor, currency)}
                 </p>
                 <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
-                  {result.months} monthly payments
+                  {baselineResult.baselineMonths} monthly payments ({interestType === 'flat' ? 'Flat rate' : 'Reducing balance'})
                 </p>
               </div>
               <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
                 <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Total Interest</p>
                 <p data-testid="emi-total-interest" className="mt-1 font-mono text-2xl font-bold text-amber-950 dark:text-amber-100">
-                  {formatMoneyFromMinor(result.totalInterestMinor, currency)}
+                  {formatMoneyFromMinor(baselineResult.totalInterestMinor, currency)}
                 </p>
                 <p className="text-[11px] text-amber-800/80 dark:text-amber-300">
                   {interestRatio.toFixed(1)}% of total payable
@@ -409,10 +820,11 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
               <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
                 <p className="text-xs font-semibold text-slate-500">Total Payment</p>
                 <p data-testid="emi-total-payment" className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-white">
-                  {formatMoneyFromMinor(result.totalPaymentMinor, currency)}
+                  {formatMoneyFromMinor(baselineResult.totalPaymentMinor, currency)}
                 </p>
                 <p className="text-[11px] text-slate-500">
                   Principal: {principalRatio.toFixed(1)}%
+                  {useDownPayment ? ` · + Down Payment ${formatMoneyFromMinor(baselineResult.downPaymentMinor, currency)}` : ''}
                 </p>
               </div>
             </div>
@@ -448,7 +860,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                   Amortization Schedule ({scheduleView === 'yearly' ? `${yearlySchedule.length} years` : `${activeSchedule.length} months`})
-                  {hasPrepayment ? ' · With Prepayment' : ''}
+                  {hasPartPayment ? ' · With Part-Payments' : ''}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">

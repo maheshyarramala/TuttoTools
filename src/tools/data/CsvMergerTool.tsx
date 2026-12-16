@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowDown, ArrowUp, Download, Sparkles, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CopyTextButton,
   CsvExportSafetyToggles,
@@ -9,7 +9,9 @@ import {
 } from '../../components/data/DataControlsBar';
 import { DataTablePreview } from '../../components/data/DataTablePreview';
 import { FileUploader } from '../../components/engine/FileUploader';
+import { SendToToolMenu } from '../../components/engine/SendToToolMenu';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import {
   createCsvBlob,
   CSV_FILE_VALIDATION_RULES,
@@ -69,6 +71,14 @@ export default function CsvMergerTool({ tool }: { tool: ToolDefinition }) {
     setFiles((prev) => [...prev, ...result.accepted]);
     setDatasets((prev) => [...prev, ...newDatasets]);
   };
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (handoff) {
+      void handleFilesSelected([handoff.file]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool.slug]);
 
   const handleLoadExamplePair = () => {
     setValidationErrors([]);
@@ -335,16 +345,29 @@ export default function CsvMergerTool({ tool }: { tool: ToolDefinition }) {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <CopyTextButton text={mergeResult.csvText} label="Copy Merged CSV" />
                   <button
                     type="button"
                     onClick={handleDownloadMerged}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Download Merged CSV
                   </button>
+                  <SendToToolMenu
+                    getFilePayload={() => {
+                      if (!mergeResult?.ok || !mergeResult.csvText) return null;
+                      return {
+                        blob: createCsvBlob(mergeResult.csvText),
+                        fileName: 'merged-data.csv',
+                        mimeType: 'text/csv',
+                      };
+                    }}
+                    mimeType="text/csv"
+                    fileName="merged-data.csv"
+                    currentSlug={tool.slug}
+                  />
                 </div>
               </div>
 

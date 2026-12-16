@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckSquare,
   Download,
@@ -12,6 +12,7 @@ import {
 import { ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
 import { downloadBlob, formatFileSize } from '../../services/fileService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import { DOCX_THEMES, type DocxThemeId } from '../../services/documents/docxService';
 import {
   SAMPLE_SPREADSHEET_CSV,
@@ -77,6 +78,13 @@ const ExcelToWordTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     },
     [valueMode, applyLoadedData],
   );
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (handoff) {
+      void handleLoadFile(handoff.file);
+    }
+  }, [tool.slug, handleLoadFile]);
 
   const handleLoadSample = useCallback(() => {
     setError(null);

@@ -93,14 +93,14 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'calculators',
     route: '/tools/calculators',
     description:
-      'Accurate financial, tax, and date calculators for EMI, loans, percentages, discounts, profit margins, interest, and age.',
+      'Accurate financial, investment, and everyday calculators for EMI & down payments, part-payments, SIP & mutual funds, FD/RD/PPF, stock market CAGR, multi-currency forex, GST, interest, and dates.',
     iconName: 'Calculator',
     accentClass: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/50',
     plannedPhase: 'Phase 7',
     seo: {
-      title: 'Free Online Financial & Everyday Calculators | TuttoTools',
+      title: 'Free Online Financial, Investment & Everyday Calculators | TuttoTools',
       description:
-        'Calculate EMI, loans, percentages, discounts, margins, GST, compound interest, age, and date differences with precision.',
+        'Calculate loan EMI with down payment & part-payments, SIP & mutual funds, FD/RD/PPF interest, stock average & CAGR, multi-currency forex fees, GST, margins, and dates.',
     },
   },
   {

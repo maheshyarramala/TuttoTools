@@ -108,6 +108,20 @@ const FileChecksumCalculatorTool = lazy(() => import('../tools/security/FileChec
 const SecureRandomGeneratorTool = lazy(() => import('../tools/security/SecureRandomGeneratorTool'));
 const TextEncodingDecodingTool = lazy(() => import('../tools/security/TextEncodingDecodingTool'));
 
+// Phase 32 — Expanded Investment, Interest, Stock & Forex Calculators (#141–#144)
+const SipMutualFundCalculatorTool = lazy(
+  () => import('../tools/calculators/SipMutualFundCalculatorTool'),
+);
+const FdRdPpfCalculatorTool = lazy(
+  () => import('../tools/calculators/FdRdPpfCalculatorTool'),
+);
+const StockMarketCalculatorTool = lazy(
+  () => import('../tools/calculators/StockMarketCalculatorTool'),
+);
+const MultiCurrencyForexCalculatorTool = lazy(
+  () => import('../tools/calculators/MultiCurrencyForexCalculatorTool'),
+);
+
 export const TOOLS_PART_B: ToolDefinition[] = [
   // =========================================================================
   // CATEGORY 7: TEXT TOOLS (10) — Phase 7 (Available)
@@ -2495,6 +2509,156 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: 'URL validation and image conversion run 100% locally in your browser using Canvas encoding. Remote public image fetches connect directly from your browser with credentials omitted and zero TuttoTools servers involved.',
     limitationsNote: 'Supports verified public raster images up to 25 MB when CORS-accessible, official YouTube public thumbnails, and 100% local device image uploads. Remote SVG downloads, HTML pages, and private/login-gated accounts are blocked.',
+  },
+
+  {
+    id: 'sip-mutual-fund-calculator',
+    number: 141,
+    name: 'SIP & Mutual Fund Calculator',
+    slug: 'sip-mutual-fund-calculator',
+    category: 'calculators',
+    shortDescription: 'Calculate SIP, Step-Up SIP, Lumpsum, and SWP mutual fund returns with expense ratio drag and inflation-adjusted value.',
+    description: 'Plan mutual fund wealth creation and retirement withdrawals locally in your browser. Model monthly SIPs with annual step-ups, one-time lumpsum compounding, and Systematic Withdrawal Plans (SWP) with real inflation-adjusted purchasing power and CSV schedule export.',
+    keywords: ['sip calculator', 'mutual fund calculator', 'step up sip', 'lumpsum calculator', 'swp calculator', 'wealth calculator'],
+    iconName: 'TrendingUp',
+    status: 'available',
+    popular: true,
+    phase: 32,
+    processingMode: 'browser-local',
+    component: SipMutualFundCalculatorTool,
+    seo: {
+      title: 'SIP, Step-Up SIP, Lumpsum & SWP Mutual Fund Calculator | TuttoTools',
+      description: 'Calculate mutual fund SIP, annual step-up SIP, lumpsum returns, and SWP withdrawal sustainability with inflation adjustment and CSV export.',
+    },
+    instructions: [
+      'Choose SIP & Step-Up SIP, Lumpsum, or SWP (Systematic Withdrawal Plan) mode.',
+      'Enter your monthly investment or corpus, expected annual return rate, investment horizon, expense ratio, and optional inflation rate.',
+      'Inspect the invested vs. compounded wealth breakdown and year-by-year schedule, or export the projection to CSV.',
+    ],
+    faqs: [
+      {
+        question: 'What is a Step-Up SIP?',
+        answer: 'A Step-Up SIP increases your monthly investment by a fixed percentage every year (for example, 10% annually as your income grows), significantly accelerating long-term compounding.',
+      },
+      {
+        question: 'How does expense ratio affect returns?',
+        answer: 'The annual expense ratio is deducted from the gross annual return each year so you can see the net maturity value and exact fee drag over long horizons.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Projections assume constant annual compounding for planning purposes and do not account for market volatility, exit loads, or capital gains taxes.',
+  },
+
+  {
+    id: 'fd-rd-ppf-calculator',
+    number: 142,
+    name: 'FD, RD & PPF Interest Calculator',
+    slug: 'fd-rd-ppf-calculator',
+    category: 'calculators',
+    shortDescription: 'Calculate Fixed Deposit (cumulative & payout), Recurring Deposit, and 15-year PPF maturity with senior citizen rates.',
+    description: 'Compute Fixed Deposit (FD) maturity with quarterly, monthly, half-yearly, or annual compounding and periodic payout options, quarterly-compounded Recurring Deposit (RD) growth, and Public Provident Fund (PPF) 15–30 year tax-free maturity schedules.',
+    keywords: ['fd calculator', 'fixed deposit calculator', 'rd calculator', 'recurring deposit', 'ppf calculator', 'bank interest calculator'],
+    iconName: 'Landmark',
+    status: 'available',
+    phase: 32,
+    processingMode: 'browser-local',
+    component: FdRdPpfCalculatorTool,
+    seo: {
+      title: 'FD, RD & PPF Interest Calculator — Bank & Savings Maturity | TuttoTools',
+      description: 'Calculate Fixed Deposit (FD), Recurring Deposit (RD), and PPF interest and maturity schedules with senior citizen bonus rates and CSV export.',
+    },
+    instructions: [
+      'Switch between Fixed Deposit (FD), Recurring Deposit (RD), and PPF tabs.',
+      'Enter your deposit amount, annual interest rate, tenure, compounding/payout preference, and optional +0.50% senior citizen rate boost.',
+      'Review maturity value, total interest earned, effective annual yield, and the year-by-year schedule.',
+    ],
+    faqs: [
+      {
+        question: 'How is Recurring Deposit (RD) interest compounded?',
+        answer: 'Standard bank RDs compound quarterly on every monthly installment for its remaining duration, matching common retail bank RD formulas.',
+      },
+      {
+        question: 'Can I model PPF extensions beyond 15 years?',
+        answer: 'Yes. Select 15, 20, 25, or 30 years to project standard 5-year PPF block extensions.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Provides standard compounding estimates; actual bank payouts may vary slightly due to TDS deductions or exact day-count conventions.',
+  },
+
+  {
+    id: 'stock-market-calculator',
+    number: 143,
+    name: 'Stock Market & CAGR Calculator',
+    slug: 'stock-market-calculator',
+    category: 'calculators',
+    shortDescription: 'Calculate stock average buy price, trade profit/loss after brokerage & taxes, CAGR doubling time, and position sizing.',
+    description: 'An all-in-one browser-local equity investor toolkit featuring unlimited buy-tranche stock averaging, net trade profit/loss with brokerage and tax deductions, annualized CAGR with Rule-of-72 doubling time, and stop-loss position sizing with risk-to-reward ratio.',
+    keywords: ['stock average calculator', 'share market calculator', 'stock profit loss', 'brokerage calculator', 'cagr calculator', 'position size calculator'],
+    iconName: 'TrendingUp',
+    status: 'available',
+    popular: true,
+    phase: 32,
+    processingMode: 'browser-local',
+    component: StockMarketCalculatorTool,
+    seo: {
+      title: 'Stock Average, Profit/Loss, CAGR & Position Size Calculator | TuttoTools',
+      description: 'Calculate weighted stock average price across multiple buys, net equity profit after brokerage and taxes, CAGR, and stop-loss position sizing.',
+    },
+    instructions: [
+      'Select Stock Average Price, Profit / Loss & Brokerage, CAGR & Doubling, or Position Sizing & R:R.',
+      'Add buy tranches or enter entry, exit, brokerage, and stop-loss values.',
+      'Review weighted average cost, breakeven sell price, net ROI, annualized CAGR, or recommended share quantity instantly.',
+    ],
+    faqs: [
+      {
+        question: 'Does this calculator fetch live stock prices?',
+        answer: 'No. TuttoTools runs 100% locally in your browser without external market feeds or brokerage logins—enter your exact fill or target prices directly.',
+      },
+      {
+        question: 'How is position size calculated?',
+        answer: 'Recommended share quantity equals your maximum risk capital divided by the per-share distance between entry price and stop-loss, capped by total available account capital.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Educational math utility only—not investment advice. Always verify brokerage fees, STT, stamp duty, and exchange charges against your broker schedule.',
+  },
+
+  {
+    id: 'multi-currency-forex-calculator',
+    number: 144,
+    name: 'Multi-Currency & Forex Calculator',
+    slug: 'multi-currency-forex-calculator',
+    category: 'calculators',
+    shortDescription: 'Convert across 18 major currencies with editable offline reference rates, bank forex markup fees, and multi-currency comparison.',
+    description: 'Compare mid-market currency conversions against real bank and credit-card forex markup fees (0%–5%) and flat wire charges across 18 major world currencies—with custom rate overrides and a simultaneous multi-currency comparison board.',
+    keywords: ['currency converter', 'forex calculator', 'exchange rate calculator', 'bank forex markup', 'usd to inr', 'multi currency converter'],
+    iconName: 'ArrowLeftRight',
+    status: 'available',
+    phase: 32,
+    processingMode: 'browser-local',
+    component: MultiCurrencyForexCalculatorTool,
+    seo: {
+      title: 'Multi-Currency Converter & Bank Forex Markup Calculator | TuttoTools',
+      description: 'Convert 18 world currencies offline with editable reference rates, bank card forex markup fee comparison, and multi-currency conversion table.',
+    },
+    instructions: [
+      'Enter the amount and choose source and target currencies (or click Swap to reverse the pair).',
+      'Optionally type your bank or live market rate in Custom Rate, and set your card or wire forex markup percentage.',
+      'Compare mid-market value, net received after markup, hidden spread cost, and the multi-currency quick board.',
+    ],
+    faqs: [
+      {
+        question: 'Are the built-in exchange rates live?',
+        answer: 'No—to stay 100% private and offline-capable without third-party API tracking, built-in rates are approximate reference baselines. Enter any custom exchange rate for exact bank quotes.',
+      },
+      {
+        question: 'Why calculate bank forex markup?',
+        answer: 'Most credit cards and banks add 1.5% to 3.5% over the mid-market exchange rate plus transfer fees. This tool shows the exact hidden spread cost before you transact.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Uses built-in offline approximate reference rates unless you enter a custom exchange rate. Always confirm final settlement rates with your bank or card issuer.',
   },
 
 ];

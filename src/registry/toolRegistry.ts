@@ -48,6 +48,21 @@ const SEARCH_SYNONYMS: Record<string, string[]> = {
   zip: ['archive', 'compress'],
   mp4: ['video'],
   mp3: ['audio'],
+  mortgage: ['loan', 'emi', 'home'],
+  downpayment: ['loan', 'emi'],
+  prepayment: ['loan', 'emi'],
+  partpayment: ['loan', 'emi'],
+  sip: ['mutual', 'fund', 'investment'],
+  swp: ['mutual', 'fund', 'withdrawal'],
+  lumpsum: ['mutual', 'fund', 'sip'],
+  fd: ['fixed', 'deposit', 'interest'],
+  rd: ['recurring', 'deposit', 'interest'],
+  ppf: ['provident', 'deposit', 'interest'],
+  stock: ['share', 'equity', 'cagr'],
+  shares: ['stock', 'equity'],
+  cagr: ['stock', 'return', 'compound'],
+  forex: ['currency', 'exchange', 'fx'],
+  fx: ['currency', 'forex', 'exchange'],
 };
 
 const SEARCH_INDEX: IndexedToolSearchEntry[] = [];

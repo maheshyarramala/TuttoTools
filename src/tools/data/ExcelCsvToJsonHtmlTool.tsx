@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Code2,
@@ -11,9 +11,10 @@ import {
   Table2,
   Upload,
 } from 'lucide-react';
-import { ToolWorkspace } from '../../components/engine';
+import { SendToToolMenu, ToolWorkspace } from '../../components/engine';
 import type { ToolWorkspaceProps } from '../../types/tool';
 import { downloadBlob, sanitizeFilename } from '../../services/fileService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import {
   SAMPLE_SPREADSHEET_CSV,
   convertSheetToHtmlTable,
@@ -81,6 +82,13 @@ const ExcelCsvToJsonHtmlTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
       setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (handoff) {
+      void handleLoadFile(handoff.file);
+    }
+  }, [tool.slug, handleLoadFile]);
 
   const handlePasteCsvChange = (text: string) => {
     setRawCsvInput(text);
@@ -246,7 +254,7 @@ const ExcelCsvToJsonHtmlTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void handleCopy()}
@@ -267,6 +275,27 @@ const ExcelCsvToJsonHtmlTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
             <Download className="h-3.5 w-3.5" />
             <span>Download {outputMode === 'json' ? '.json' : '.html'}</span>
           </button>
+          {outputMode === 'json' && (
+            <SendToToolMenu
+              getFilePayload={() => {
+                const stem = sanitizeFilename(
+                  data.fileName.replace(/\.(xlsx|xls|csv|tsv)$/i, ''),
+                  'spreadsheet',
+                );
+                return {
+                  blob: new Blob([jsonOutput.jsonText], {
+                    type: 'application/json;charset=utf-8',
+                  }),
+                  fileName: `${stem}.json`,
+                  mimeType: 'application/json',
+                };
+              }}
+              mimeType="application/json"
+              fileName="output.json"
+              currentSlug={tool.slug}
+              compact
+            />
+          )}
         </div>
       </div>
 

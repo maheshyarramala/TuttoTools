@@ -6,5 +6,7 @@ export { OutputPanel } from './OutputPanel';
 export type { OutputPanelProps } from './OutputPanel';
 export { ProcessingStatusBar } from './ProcessingStatusBar';
 export type { ProcessingStatusBarProps } from './ProcessingStatusBar';
+export { SendToToolMenu } from './SendToToolMenu';
+export type { SendToToolMenuProps } from './SendToToolMenu';
 export { ToolWorkspace } from './ToolWorkspace';
 export type { ToolWorkspaceProps } from './ToolWorkspace';

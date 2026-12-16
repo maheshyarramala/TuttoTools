@@ -23,16 +23,16 @@ describe('TuttoTools Registry & Categories', () => {
     expect(routes.size).toBe(13);
   });
 
-  it('registers 134 tools with unique IDs, slugs, and stable ordered numbers', () => {
-    expect(TOTAL_TOOLS_COUNT).toBe(134);
-    expect(TOOLS_REGISTRY).toHaveLength(134);
+  it('registers 138 tools with unique IDs, slugs, and stable ordered numbers', () => {
+    expect(TOTAL_TOOLS_COUNT).toBe(138);
+    expect(TOOLS_REGISTRY).toHaveLength(138);
 
     const ids = new Set(TOOLS_REGISTRY.map((t) => t.id));
     const slugs = new Set(TOOLS_REGISTRY.map((t) => t.slug));
     const numbers = TOOLS_REGISTRY.map((t) => t.number);
-    expect(ids.size).toBe(134);
-    expect(slugs.size).toBe(134);
-    expect(new Set(numbers).size).toBe(134);
+    expect(ids.size).toBe(138);
+    expect(slugs.size).toBe(138);
+    expect(new Set(numbers).size).toBe(138);
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
 
     TOOLS_REGISTRY.forEach((tool, idx) => {
@@ -51,7 +51,7 @@ describe('TuttoTools Registry & Categories', () => {
       developer: 18,
       data: 11,
       business: 11,
-      calculators: 10,
+      calculators: 14,
       text: 10,
       design: 8,
       qr: 6,
@@ -66,13 +66,13 @@ describe('TuttoTools Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (all 134 tools available across 13 suites)', () => {
+  it('honestly reports tool statuses (all 138 tools available across 13 suites)', () => {
     const counts = getToolStatusCounts();
-    expect(counts.available).toBe(134);
+    expect(counts.available).toBe(138);
     expect(counts['coming-soon']).toBe(0);
 
     const availableTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
-    expect(availableTools).toHaveLength(134);
+    expect(availableTools).toHaveLength(138);
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     const comingSoonTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'coming-soon');
@@ -83,7 +83,7 @@ describe('TuttoTools Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'developer')).toHaveLength(18);
     expect(availableTools.filter((tool) => tool.category === 'data')).toHaveLength(11);
     expect(availableTools.filter((tool) => tool.category === 'business')).toHaveLength(11);
-    expect(availableTools.filter((tool) => tool.category === 'calculators')).toHaveLength(10);
+    expect(availableTools.filter((tool) => tool.category === 'calculators')).toHaveLength(14);
     expect(availableTools.filter((tool) => tool.category === 'text')).toHaveLength(10);
     expect(availableTools.filter((tool) => tool.category === 'design')).toHaveLength(8);
     expect(availableTools.filter((tool) => tool.category === 'qr')).toHaveLength(6);
@@ -126,6 +126,10 @@ describe('TuttoTools Registry & Categories', () => {
     expect(getToolBySlug('passport-photo-maker')?.component).toBeDefined();
     expect(getToolBySlug('upi-qr-generator')?.component).toBeDefined();
     expect(getToolBySlug('batch-file-renamer')?.component).toBeDefined();
+    expect(getToolBySlug('sip-mutual-fund-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('fd-rd-ppf-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('stock-market-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('multi-currency-forex-calculator')?.component).toBeDefined();
     for (const removedSlug of ['media-link-preview', 'video-thumbnail-extractor', 'video-frame-extractor', 'video-metadata-inspector', 'video-aspect-ratio-converter', 'video-link-downloader']) {
       expect(getToolBySlug(removedSlug)).toBeUndefined();
     }

@@ -6,7 +6,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   CopyTextButton,
   CsvExportSafetyToggles,
@@ -15,7 +15,9 @@ import {
   DelimiterSelect,
 } from '../../components/data/DataControlsBar';
 import { DataTablePreview } from '../../components/data/DataTablePreview';
+import { SendToToolMenu } from '../../components/engine/SendToToolMenu';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import {
   countFormulaTriggerCells,
   CSV_MAX_FILE_SIZE_BYTES,
@@ -123,6 +125,14 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
     setPasteText(decodedText);
     loadFromCsvText(decodedText, read.fileName);
   };
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (handoff) {
+      void handleFile(handoff.file);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool.slug]);
 
   const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -491,6 +501,24 @@ export default function CsvViewerEditorTool({ tool }: { tool: ToolDefinition }) 
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Download CSV
                   </button>
+                  <SendToToolMenu
+                    getFilePayload={() => {
+                      if (!exportCsvText) return null;
+                      const outName = generateOutputFilename(
+                        sourceName,
+                        isModified ? 'cleaned' : 'export',
+                        '.csv',
+                      );
+                      return {
+                        blob: createCsvBlob(exportCsvText),
+                        fileName: outName,
+                        mimeType: 'text/csv',
+                      };
+                    }}
+                    mimeType="text/csv"
+                    fileName={sourceName}
+                    currentSlug={tool.slug}
+                  />
                 </div>
               </div>
 
