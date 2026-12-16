@@ -1,10 +1,7 @@
 import { Download, Plus, Scale, Sparkles, Trash2 } from 'lucide-react';
 import { CalculatorPdfExportButton } from '../../components/engine/CalculatorPdfExportButton';
 import { useMemo, useState } from 'react';
-import {
-  BusinessDisclaimerBanner,
-  CurrencySelect,
-} from '../../components/business/BusinessDocShared';
+import { CurrencySelect } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import {
   formatMoneyFromMinor,
@@ -345,7 +342,6 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
 'Interest saved: '+fromMinorUnits(hasPartPayment?advancedResult.interestSavedMinor:0).toFixed(2)+' '+currency
 ]} />
         </div>
-        <BusinessDisclaimerBanner text="Informational loan repayment estimate supporting reducing-balance and flat-rate schedules, down payment, and part-payments. Actual lender schedules may include processing fees, insurance, or differing day-count conventions." />
 
         {/* Loan Type Presets + Compare Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-2">

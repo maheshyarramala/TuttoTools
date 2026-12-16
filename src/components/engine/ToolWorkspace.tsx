@@ -139,7 +139,7 @@ export function ToolWorkspace({
               {tool.name}
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-              {tool.description}
+              {tool.shortDescription || tool.description}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
               <span>{category.name}</span>
@@ -147,7 +147,7 @@ export function ToolWorkspace({
               {tool.status === 'available' ? (
                 <>
                   <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                    100% Browser-Local
+                    {tool.processingMode === 'browser-local' ? 'Browser-local' : 'Hybrid processing'}
                   </span>
                   {tool.engine?.inputMode === 'multiple-files' && (
                     <>
@@ -269,46 +269,78 @@ export function ToolWorkspace({
         )}
       </section>
 
-      {/* External Processing Disclosure (if any tool ever requires it) */}
+      {/* External processing is important and remains visible before the workspace. */}
       {tool.engine?.externalProcessingDisclosure && (
         <section
           aria-label="External processing disclosure"
-          className="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-blue-200 bg-blue-50/70 p-4 sm:mt-6 sm:gap-3.5 sm:p-5 dark:border-blue-900/60 dark:bg-blue-950/30"
+          className="mt-4 flex min-w-0 items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2.5 text-xs leading-relaxed text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200"
         >
-          <AlertTriangle
-            className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-400"
-            aria-hidden="true"
-          />
-          <div>
-            <h2 className="text-sm font-semibold text-blue-950 dark:text-blue-200">
-              External Processing Disclosure
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-blue-900/90 dark:text-blue-300/90">
-              {tool.engine.externalProcessingDisclosure}
-            </p>
-          </div>
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p><strong>External processing:</strong> {tool.engine.externalProcessingDisclosure}</p>
         </section>
       )}
 
-      {/* Transparent Limitations Notice */}
-      {tool.limitationsNote && (
-        <section
-          aria-label="Important scope and limitations"
-          className="mt-5 flex min-w-0 items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 sm:mt-6 sm:gap-3.5 sm:p-5 dark:border-amber-900/60 dark:bg-amber-950/30"
-        >
-          <AlertTriangle
-            className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400"
-            aria-hidden="true"
-          />
-          <div>
-            <h2 className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-              Scope &amp; Transparency Notice
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-amber-900/90 dark:text-amber-300/90">
-              {tool.limitationsNote}
+      {showDetailsSections && (
+        <div className="mt-7 space-y-2 border-t border-slate-200 pt-5 dark:border-slate-800">
+          {tool.limitationsNote && (
+            <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+              <summary className="min-h-9 cursor-pointer list-none text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
+                About this tool · Features &amp; limitations
+              </summary>
+              <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {tool.limitationsNote}
+              </p>
+            </details>
+          )}
+
+          <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+            <summary className="min-h-9 cursor-pointer list-none text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
+              {tool.status === 'available' ? 'How to use this tool' : 'Planned workflow'}
+            </summary>
+            <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              {tool.instructions.map((step, index) => (
+                <li key={step} className="flex items-start gap-3">
+                  <span className="mt-0.5 font-mono text-xs font-semibold text-blue-700 tabular-nums dark:text-blue-400">
+                    {String(index + 1).padStart(2, '0')}.
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
+
+          <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+            <summary className="min-h-9 cursor-pointer list-none text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
+              Privacy &amp; processing details
+            </summary>
+            <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              {tool.privacyNote}
             </p>
-          </div>
-        </section>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              Read our{' '}
+              <Link to="/privacy" className="font-medium text-blue-700 hover:underline dark:text-blue-400">
+                Privacy Policy
+              </Link>{' '}
+              for more details.
+            </p>
+          </details>
+
+          {tool.faqs.length > 0 && (
+            <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+              <summary className="min-h-9 cursor-pointer list-none text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
+                Frequently asked questions
+              </summary>
+              <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {tool.faqs.map((faq) => (
+                  <div key={faq.question}>
+                    <dt className="text-sm font-semibold text-slate-900 dark:text-slate-100">{faq.question}</dt>
+                    <dd className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{faq.answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
+        </div>
       )}
 
       {showDetailsSections && (
@@ -357,26 +389,7 @@ export function ToolWorkspace({
             </section>
           </div>
 
-          {/* Tool FAQs */}
-          {tool.faqs.length > 0 && (
-            <section className="mt-9 border-t border-slate-200 pt-7 sm:mt-12 sm:pt-10 dark:border-slate-800">
-              <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                Frequently Asked Questions about {tool.name}
-              </h2>
-              <dl className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
-                {tool.faqs.map((faq) => (
-                  <div key={faq.question}>
-                    <dt className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {faq.question}
-                    </dt>
-                    <dd className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                      {faq.answer}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
+
 
           {/* Related Tools */}
           {relatedTools.length > 0 && (
