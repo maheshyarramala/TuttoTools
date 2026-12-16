@@ -177,10 +177,10 @@ export function FileUploader({
         onDrop={handleDrop}
         className={`relative rounded-xl border-2 border-dashed p-6 text-center transition-colors sm:p-8 ${
           disabled
-            ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60 dark:border-slate-800 dark:bg-slate-900/40'
+            ? 'cursor-not-allowed border-zinc-200 bg-zinc-100/70 opacity-60 dark:border-slate-800 dark:bg-slate-900/40'
             : isDragging
-              ? 'border-indigo-600 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-950/40'
-              : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-indigo-500/70 dark:hover:bg-slate-900'
+              ? 'border-blue-600 bg-blue-50/70 dark:border-blue-400 dark:bg-blue-950/40'
+              : 'border-zinc-300 bg-[#FAFAF8] hover:border-blue-400 hover:bg-white dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-blue-500/70 dark:hover:bg-slate-900'
         }`}
       >
         <input
@@ -196,17 +196,17 @@ export function FileUploader({
         />
 
         <div className="mx-auto flex max-w-md flex-col items-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-400">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100/80 text-blue-700 dark:bg-blue-950/70 dark:text-blue-400">
             <Upload className="h-6 w-6" aria-hidden="true" />
           </div>
 
-          <p className="font-display mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <p className="font-display mt-4 text-base font-semibold text-zinc-900 dark:text-slate-100">
             {isDragging
               ? 'Drop files to add them'
               : title ?? (multiple ? 'Drag and drop files here' : 'Drag and drop a file here')}
           </p>
 
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-zinc-600 dark:text-slate-400">
             {description ??
               'Files are processed locally in your browser and never leave your device.'}
           </p>
@@ -216,7 +216,7 @@ export function FileUploader({
               type="button"
               disabled={disabled || isValidating}
               onClick={openFilePicker}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               {isValidating
                 ? 'Validating...'
@@ -355,7 +355,7 @@ export function FileUploader({
                   }}
                   className={`flex items-center justify-between gap-2 px-3 py-3 transition-colors sm:gap-3 sm:px-4 ${
                     dragOverIndex === index && dragIndex !== index
-                      ? 'bg-indigo-50/70 dark:bg-indigo-950/30'
+                      ? 'bg-blue-50/70 dark:bg-blue-950/30'
                       : ''
                   }`}
                 >

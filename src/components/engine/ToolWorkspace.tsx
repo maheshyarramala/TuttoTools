@@ -130,7 +130,7 @@ export function ToolWorkspace({
       />
 
       {/* Compact Utility Tool Header */}
-      <header className="flex min-w-0 flex-col gap-2 border-b border-slate-200 pb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pb-3 dark:border-slate-800">
+      <header className="flex min-w-0 flex-col gap-2 border-b border-zinc-200 pb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pb-3 dark:border-slate-800">
         <div className="flex min-w-0 items-center gap-2.5 sm:flex-1 sm:gap-3">
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${category.accentClass}`}
@@ -139,10 +139,10 @@ export function ToolWorkspace({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h1 className="font-display text-balance text-lg font-extrabold leading-tight tracking-tight text-slate-950 sm:text-xl lg:text-2xl dark:text-white">
+              <h1 className="font-display text-balance text-lg font-extrabold leading-tight tracking-tight text-zinc-950 sm:text-xl lg:text-2xl dark:text-white">
                 {tool.name}
               </h1>
-              <div className="hidden items-center gap-1.5 text-[11px] font-medium text-slate-500 tabular-nums sm:inline-flex dark:text-slate-400">
+              <div className="hidden items-center gap-1.5 text-[11px] font-medium text-zinc-500 tabular-nums sm:inline-flex dark:text-slate-400">
                 <span aria-hidden="true">·</span>
                 <span>{category.shortName}</span>
                 <span aria-hidden="true">·</span>
@@ -165,7 +165,7 @@ export function ToolWorkspace({
                 )}
               </div>
             </div>
-            <p className="mt-0.5 hidden truncate text-xs text-slate-600 sm:block dark:text-slate-400">
+            <p className="mt-0.5 hidden truncate text-xs text-zinc-600 sm:block dark:text-slate-400">
               {tool.shortDescription || tool.description}
             </p>
           </div>
@@ -233,7 +233,7 @@ export function ToolWorkspace({
               {configPanel && (
                 <aside
                   aria-label="Tool options"
-                  className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900/70"
+                  className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(24,24,27,0.04)] sm:p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-none"
                 >
                   {configPanel}
                 </aside>
@@ -303,9 +303,9 @@ export function ToolWorkspace({
       )}
 
       {showDetailsSections && (
-        <div className="mt-6 space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <div className="mt-6 space-y-2 border-t border-zinc-200 pt-4 dark:border-slate-800">
           {(tool.description || tool.limitationsNote) && (
-            <details className="group rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+            <details className="group rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
               <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-slate-100">
                 About this tool · Features &amp; limitations
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />

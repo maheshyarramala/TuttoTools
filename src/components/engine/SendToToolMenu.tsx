@@ -97,7 +97,7 @@ function SendToToolMenuInner({
           key={dest.slug}
           type="button"
           onClick={() => handleTransfer(dest)}
-          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
+          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
         >
           <span>{dest.label}</span>
           <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -110,7 +110,7 @@ function SendToToolMenuInner({
           aria-haspopup="menu"
           aria-expanded={isOpen}
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100 whitespace-nowrap shrink-0 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-950/80 ${
+          className={`inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-100 whitespace-nowrap shrink-0 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950/80 ${
             compact ? 'min-h-8 px-2.5 py-1 text-[11px]' : 'min-h-11 px-3 py-1.5 text-xs'
           }`}
         >
@@ -126,9 +126,9 @@ function SendToToolMenuInner({
           <div
             role="menu"
             aria-label="Send output to another tool"
-            className="absolute right-0 z-40 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+            className="absolute right-0 z-40 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
           >
-            <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-slate-500">
               Continue in Another Tool
             </div>
             {destinations.map((dest) => (
@@ -137,19 +137,19 @@ function SendToToolMenuInner({
                 type="button"
                 role="menuitem"
                 onClick={() => handleTransfer(dest)}
-                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-indigo-50 dark:hover:bg-indigo-950/60"
+                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-blue-50 dark:hover:bg-blue-950/60"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="block truncate text-xs font-semibold text-zinc-900 dark:text-slate-100">
                     {dest.label}
                   </span>
                   {dest.description && (
-                    <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="block truncate text-[11px] text-zinc-500 dark:text-slate-400">
                       {dest.description}
                     </span>
                   )}
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-indigo-500" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
               </button>
             ))}
           </div>

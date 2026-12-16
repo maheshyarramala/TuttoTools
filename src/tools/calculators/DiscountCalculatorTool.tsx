@@ -83,7 +83,7 @@ export default function DiscountCalculatorTool({ tool }: { tool: ToolDefinition 
                 type="button"
                 disabled={discounts.length >= 5}
                 onClick={() => setDiscounts((prev) => [...prev, 10])}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-40 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-40 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Stacked Discount
@@ -127,12 +127,12 @@ export default function DiscountCalculatorTool({ tool }: { tool: ToolDefinition 
         {/* Right: KPIs & Steps */}
         <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-              <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Final Payable Price</p>
-              <p data-testid="discount-final-price" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+              <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Final Payable Price</p>
+              <p data-testid="discount-final-price" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                 {formatMoneyFromMinor(result.finalMinor, currency)}
               </p>
-              <p className="mt-0.5 text-xs text-indigo-700/80 dark:text-indigo-300 tabular-nums">
+              <p className="mt-0.5 text-xs text-blue-700/80 dark:text-blue-300 tabular-nums">
                 Original: {formatMoneyFromMinor(result.originalMinor, currency)}
               </p>
             </div>

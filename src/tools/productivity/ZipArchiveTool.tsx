@@ -204,7 +204,7 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
         <div
           role="tablist"
           aria-label="ZIP Archive Mode"
-          className="inline-flex w-full max-w-md rounded-xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900"
+          className="inline-flex w-full max-w-md rounded-xl border border-zinc-200 bg-[#EFECE6] p-1 dark:border-slate-800 dark:bg-slate-900"
         >
           <button
             type="button"
@@ -217,8 +217,8 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
             }}
             className={`min-h-11 flex-1 rounded-lg px-3 text-xs font-semibold transition-colors ${
               activeTab === 'create'
-                ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-800 dark:text-indigo-300'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                ? 'bg-white text-blue-700 shadow-sm dark:bg-slate-800 dark:text-blue-300'
+                : 'text-zinc-600 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             Create ZIP Archive
@@ -234,8 +234,8 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
             }}
             className={`min-h-11 flex-1 rounded-lg px-3 text-xs font-semibold transition-colors ${
               activeTab === 'extract'
-                ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-800 dark:text-indigo-300'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                ? 'bg-white text-blue-700 shadow-sm dark:bg-slate-800 dark:text-blue-300'
+                : 'text-zinc-600 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             Unzip &amp; Inspect ZIP
@@ -249,7 +249,7 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
         {activeTab === 'create' && (
           <div className="grid gap-5 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center dark:border-slate-700 dark:bg-slate-900/50">
+              <div className="rounded-xl border border-dashed border-zinc-300 bg-[#FAFAF8] p-6 text-center dark:border-slate-700 dark:bg-slate-900/50">
                 <input
                   ref={createInputRef}
                   type="file"
@@ -260,17 +260,17 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
                     e.target.value = '';
                   }}
                 />
-                <Archive className="mx-auto h-8 w-8 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-                <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Archive className="mx-auto h-8 w-8 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <p className="mt-2 text-sm font-semibold text-zinc-900 dark:text-white">
                   Select files to package into a private ZIP archive
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-zinc-500 dark:text-slate-400">
                   Up to {ZIP_LIMITS.MAX_CREATE_FILES} files or 200 MB total · 100% browser-local
                 </p>
                 <button
                   type="button"
                   onClick={() => createInputRef.current?.click()}
-                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   Add Files to Archive
@@ -365,8 +365,8 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
                         aria-pressed={compression === opt.id}
                         className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${
                           compression === opt.id
-                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-200'
-                            : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                            ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-950/60 dark:text-blue-200'
+                            : 'border-zinc-200 bg-white text-zinc-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                         }`}
                       >
                         {opt.label}
@@ -379,7 +379,7 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
                   type="button"
                   disabled={queuedFiles.length === 0 || busyCreate}
                   onClick={() => void handleBuildZip()}
-                  className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   <FolderPlus className="h-4 w-4" aria-hidden="true" />
                   {busyCreate ? 'Compressing ZIP...' : 'Create & Download ZIP'}
@@ -392,7 +392,7 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
         {/* EXTRACT / INSPECT ZIP PANEL */}
         {activeTab === 'extract' && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center dark:border-slate-700 dark:bg-slate-900/50">
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-[#FAFAF8] p-6 text-center dark:border-slate-700 dark:bg-slate-900/50">
               <input
                 ref={extractInputRef}
                 type="file"
@@ -403,20 +403,20 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
                   e.target.value = '';
                 }}
               />
-              <FolderOpen className="mx-auto h-8 w-8 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-              <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
+              <FolderOpen className="mx-auto h-8 w-8 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <p className="mt-2 text-sm font-semibold text-zinc-900 dark:text-white">
                 {inspectedZip
                   ? `Inspecting: ${inspectedZip.fileName}`
                   : 'Open a .zip archive to browse and extract files'}
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-zinc-500 dark:text-slate-400">
                 Includes path-traversal &amp; zip-bomb protection up to 250 MB uncompressed
               </p>
               <button
                 type="button"
                 disabled={busyInspect}
                 onClick={() => extractInputRef.current?.click()}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 <Upload className="h-4 w-4" aria-hidden="true" />
                 {busyInspect ? 'Reading ZIP...' : inspectedZip ? 'Open Another ZIP' : 'Choose .zip File'}
@@ -455,7 +455,7 @@ export default function ZipArchiveTool({ tool }: ToolWorkspaceProps) {
                       type="button"
                       disabled={busyExtractAll || inspectedZip.fileCount === 0}
                       onClick={() => void handleExtractAll()}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-indigo-600 dark:hover:bg-indigo-700"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-zinc-900 px-3.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-700"
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />
                       {busyExtractAll ? 'Extracting...' : 'Extract All Files'}

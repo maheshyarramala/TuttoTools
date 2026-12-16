@@ -155,7 +155,7 @@ export default function StockMarketCalculatorTool({ tool }: { tool: ToolDefiniti
                 onClick={() => setMode(tab.id)}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
                   mode === tab.id
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-blue-600 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
@@ -180,7 +180,7 @@ export default function StockMarketCalculatorTool({ tool }: { tool: ToolDefiniti
                 <button
                   type="button"
                   onClick={handleAddTranche}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Buy Tranche
@@ -262,12 +262,12 @@ export default function StockMarketCalculatorTool({ tool }: { tool: ToolDefiniti
             <div className="min-w-0 lg:col-span-6">
               {avgResult.valid && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                    <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Weighted Average Price</p>
-                    <p data-testid="stock-avg-price" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Weighted Average Price</p>
+                    <p data-testid="stock-avg-price" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                       {avgResult.averagePrice.toFixed(2)}
                     </p>
-                    <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                    <p className="text-[11px] text-blue-700/80 dark:text-blue-300">
                       Across {avgResult.totalShares} total shares
                     </p>
                   </div>
@@ -431,12 +431,12 @@ export default function StockMarketCalculatorTool({ tool }: { tool: ToolDefiniti
                       Brokerage {formatMoneyFromMinor(pnlResult.brokerageMinor, currency)} + Taxes {formatMoneyFromMinor(pnlResult.taxesChargesMinor, currency)}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                    <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Breakeven Sell Price</p>
-                    <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-indigo-950 dark:text-white">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Breakeven Sell Price</p>
+                    <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-blue-950 dark:text-white">
                       {pnlResult.breakevenSellPrice.toFixed(2)}
                     </p>
-                    <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">Per share to cover all charges</p>
+                    <p className="text-[11px] text-blue-700/80 dark:text-blue-300">Per share to cover all charges</p>
                   </div>
                 </div>
               )}
@@ -496,12 +496,12 @@ export default function StockMarketCalculatorTool({ tool }: { tool: ToolDefiniti
             <div className="min-w-0 lg:col-span-7">
               {cagrResult.valid ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                    <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Annualized CAGR</p>
-                    <p data-testid="stock-cagr-percent" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Annualized CAGR</p>
+                    <p data-testid="stock-cagr-percent" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                       {cagrResult.cagrPercent}%
                     </p>
-                    <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">Compound Annual Growth Rate</p>
+                    <p className="text-[11px] text-blue-700/80 dark:text-blue-300">Compound Annual Growth Rate</p>
                   </div>
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
                     <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Absolute Gain</p>
@@ -610,12 +610,12 @@ export default function StockMarketCalculatorTool({ tool }: { tool: ToolDefiniti
             <div className="min-w-0 lg:col-span-7">
               {positionResult.valid ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                    <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Recommended Shares</p>
-                    <p data-testid="pos-recommended-shares" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Recommended Shares</p>
+                    <p data-testid="pos-recommended-shares" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                       {positionResult.recommendedShares}
                     </p>
-                    <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                    <p className="text-[11px] text-blue-700/80 dark:text-blue-300">
                       Position size: {formatMoneyFromMinor(positionResult.positionValueMinor, currency)} ({positionResult.capitalAllocatedPercent}% of capital)
                     </p>
                   </div>

@@ -110,9 +110,9 @@ export default function SimpleInterestCalculatorTool({ tool }: { tool: ToolDefin
                 {formatMoneyFromMinor(result.interestMinor, currency)}
               </p>
             </div>
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-              <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Total Amount</p>
-              <p data-testid="si-total-amount" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+              <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Total Amount</p>
+              <p data-testid="si-total-amount" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                 {formatMoneyFromMinor(result.totalAmountMinor, currency)}
               </p>
             </div>

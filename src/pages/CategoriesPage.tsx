@@ -29,11 +29,11 @@ export function CategoriesPage() {
 
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Categories' }]} />
 
-      <div className="border-b border-slate-200 pb-8 dark:border-slate-800">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
+      <div className="border-b border-zinc-200 pb-8 dark:border-slate-800">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
           All {TOTAL_CATEGORIES_COUNT} Tool Categories
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-slate-400">
           TuttoTools organizes {TOTAL_TOOLS_COUNT} browser-based utilities into {TOTAL_CATEGORIES_COUNT}{' '}
           focused suites. Select any category to view its complete tool lineup.
         </p>
@@ -47,7 +47,7 @@ export function CategoriesPage() {
           return (
             <section
               key={category.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D172E]/80"
+              className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:border-slate-800 dark:bg-[#0D172E]/80 dark:shadow-none"
             >
               <div>
                 <div className="flex items-start justify-between gap-4">

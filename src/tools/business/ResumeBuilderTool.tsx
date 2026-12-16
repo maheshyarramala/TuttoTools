@@ -31,6 +31,7 @@ import {
   type ResumeTemplateId,
 } from '../../services/business/resumeBuilderService';
 import { downloadBlob, readFileAsText, sanitizeFilename } from '../../services/fileService';
+import { detectInAppBrowser } from '../../services/inAppBrowserService';
 import type { ToolWorkspaceProps } from '../../types/tool';
 
 type EditorTab = 'basics' | 'experience' | 'education' | 'projects' | 'skills' | 'extras';
@@ -399,12 +400,16 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
         'resume.pdf',
       );
       downloadBlob(blob, fileName);
-      setStatusMsg(`Downloaded ${fileName} (ATS-readable PDF).`);
-      showToast({
-        title: 'Resume PDF downloaded',
-        description: `${fileName} saved with selectable ATS text.`,
-        variant: 'success',
-      });
+      if (detectInAppBrowser().isInApp) {
+        setStatusMsg(`Prepared ${fileName}. Use the save or open-in-browser prompt to keep your PDF.`);
+      } else {
+        setStatusMsg(`Downloaded ${fileName} (ATS-readable PDF).`);
+        showToast({
+          title: 'Resume PDF downloaded',
+          description: `${fileName} saved with selectable ATS text.`,
+          variant: 'success',
+        });
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to generate Resume PDF.');
     } finally {
@@ -416,7 +421,11 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
     const fileName = sanitizeFilename(`${resume.fullName || 'resume'}-backup.json`, 'resume.json');
     const blob = new Blob([JSON.stringify(resume, null, 2)], { type: 'application/json' });
     downloadBlob(blob, fileName);
-    setStatusMsg(`Saved JSON resume backup (${fileName}).`);
+    setStatusMsg(
+      detectInAppBrowser().isInApp
+        ? `Prepared ${fileName}. Use the save or open-in-browser prompt.`
+        : `Saved JSON resume backup (${fileName}).`,
+    );
   };
 
   const handleImportJson = async (files: FileList | null) => {
@@ -447,7 +456,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
     >
       <div className="space-y-5">
         {/* Top Action Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/70 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white p-3 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-none print:hidden">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -458,9 +467,9 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                 }));
                 setStatusMsg('Loaded sample engineering resume.');
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-zinc-700 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              <Sparkles className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
               Load Sample
             </button>
             <button
@@ -472,7 +481,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                 }));
                 setStatusMsg('Loaded Classic Biodata resume example.');
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-zinc-700 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               Biodata Example
             </button>
@@ -482,7 +491,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                 setResume(createEmptyResume());
                 setStatusMsg('Started blank resume.');
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-zinc-700 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Start Blank
@@ -500,7 +509,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
             <button
               type="button"
               onClick={() => importInputRef.current?.click()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-zinc-700 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
               Import JSON
@@ -508,7 +517,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
             <button
               type="button"
               onClick={handleExportJson}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-zinc-700 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               Export JSON
             </button>
@@ -518,7 +527,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-zinc-700 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
               Print
@@ -527,7 +536,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
               type="button"
               disabled={busyPdf}
               onClick={() => void handleDownloadPdf()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold whitespace-nowrap text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-xs font-semibold whitespace-nowrap text-white hover:bg-blue-700 disabled:opacity-50"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               {busyPdf ? 'Building PDF...' : 'Download ATS PDF'}
@@ -541,14 +550,14 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
         {/* Template Gallery */}
         <section
           aria-label="Resume Templates"
-          className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70 print:hidden"
+          className="rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-none print:hidden"
         >
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
                 Choose Resume Template
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-zinc-500 dark:text-slate-400">
                 {activeTemplateMeta.name} · {activeTemplateMeta.description}
               </p>
             </div>
@@ -565,8 +574,8 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                   onClick={() => handleSelectTemplate(tpl.id)}
                   className={`flex min-h-11 flex-col items-start gap-1.5 rounded-lg border p-2 text-left transition-colors ${
                     selected
-                      ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/25 dark:border-indigo-400 dark:bg-indigo-950/40'
-                      : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/50 dark:hover:border-slate-700'
+                      ? 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20 dark:border-blue-400 dark:bg-blue-950/40'
+                      : 'border-zinc-200 bg-[#FAF9F6] hover:border-zinc-300 dark:border-slate-800 dark:bg-slate-950/50 dark:hover:border-slate-700'
                   }`}
                 >
                   <TemplateMiniSchematic id={tpl.id} />
@@ -588,10 +597,10 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
           {/* Left Column: Photo, Accent & Structured Editor */}
           <div className="min-w-0 space-y-4 lg:col-span-6 print:hidden">
             {/* Profile Photo + Accent & Photo Shape Strip */}
-            <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+            <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-none">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 dark:border-slate-700 dark:bg-slate-800">
                     {resume.photoDataUrl ? (
                       <img
                         src={resume.photoDataUrl}
@@ -599,11 +608,11 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <User className="h-6 w-6 text-slate-400" aria-hidden="true" />
+                      <User className="h-6 w-6 text-zinc-400" aria-hidden="true" />
                     )}
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <p className="text-xs font-semibold text-zinc-800 dark:text-slate-200">
                       Profile Photo
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
@@ -622,9 +631,9 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                         type="button"
                         disabled={busyPhoto}
                         onClick={() => photoInputRef.current?.click()}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-zinc-700 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                       >
-                        <Camera className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                        <Camera className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
                         {busyPhoto
                           ? 'Processing...'
                           : resume.photoDataUrl
@@ -667,8 +676,8 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                         onClick={() => setResume((prev) => ({ ...prev, photoShape: shape.id }))}
                         className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium whitespace-nowrap ${
                           (resume.photoShape ?? 'circle') === shape.id
-                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                            : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-400'
+                            ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                            : 'border-zinc-200 text-zinc-600 dark:border-slate-700 dark:text-slate-400'
                         }`}
                       >
                         {shape.label}
@@ -679,8 +688,8 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
               </div>
 
               {/* Accent Swatches */}
-              <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-slate-800">
+                <span className="block text-xs font-semibold text-zinc-700 dark:text-slate-300">
                   Accent Color
                 </span>
                 <div className="mt-1.5 flex flex-wrap gap-2">
@@ -693,8 +702,8 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                       onClick={() => setResume((prev) => ({ ...prev, accent: accentId }))}
                       className={`flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-lg border ${
                         resume.accent === accentId
-                          ? 'border-indigo-600 ring-2 ring-indigo-500/30'
-                          : 'border-slate-200 dark:border-slate-700'
+                          ? 'border-blue-600 ring-2 ring-blue-500/25'
+                          : 'border-zinc-200 dark:border-slate-700'
                       }`}
                     >
                       <span
@@ -707,7 +716,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
             </section>
 
             {/* Section Tabs */}
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/70 p-1.5 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-zinc-200 bg-[#EFECE6] p-1.5 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
               {(
                 [
                   { id: 'basics', label: 'Basics' },
@@ -724,8 +733,8 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                   onClick={() => setActiveTab(tab.id)}
                   className={`min-h-11 w-full min-w-0 truncate rounded-lg px-2.5 text-center text-xs font-semibold whitespace-nowrap transition-colors ${
                     activeTab === tab.id
-                      ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-indigo-300 dark:ring-slate-700'
-                      : 'text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-200'
+                      ? 'bg-white text-blue-700 shadow-xs ring-1 ring-zinc-200/80 dark:bg-slate-800 dark:text-blue-300 dark:ring-slate-700'
+                      : 'text-zinc-600 hover:bg-white/60 hover:text-zinc-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-200'
                   }`}
                 >
                   {tab.label}
@@ -734,7 +743,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
             </div>
 
             {/* Active Tab Form */}
-            <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/70">
+            <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(24,24,27,0.04)] sm:p-5 dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-none">
               {activeTab === 'basics' && (
                 <div className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -1045,7 +1054,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                         ],
                       }))
                     }
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     Add Experience
@@ -1155,7 +1164,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                         ],
                       }))
                     }
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     Add Education
@@ -1248,7 +1257,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                         ],
                       }))
                     }
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     Add Project
@@ -1275,7 +1284,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                     <button
                       type="button"
                       onClick={addSkill}
-                      className="min-h-11 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700"
+                      className="min-h-11 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700"
                     >
                       Add
                     </button>
@@ -1283,7 +1292,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
 
                   {/* Quick-Add Suggestions */}
                   <div>
-                    <p className="mb-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    <p className="mb-1.5 text-[11px] font-medium text-zinc-500 dark:text-slate-400">
                       Quick add common skills:
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -1296,7 +1305,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                             key={suggestion}
                             type="button"
                             onClick={() => addSkillTokens(suggestion)}
-                            className="min-h-9 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                            className="min-h-9 rounded-lg border border-zinc-200 bg-[#FAF9F6] px-2.5 text-[11px] font-medium text-zinc-700 hover:border-blue-300 hover:bg-blue-50/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                           >
                             + {suggestion}
                           </button>
@@ -1331,8 +1340,8 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                                 }
                                 className={`h-7 w-7 rounded text-[11px] font-semibold tabular-nums ${
                                   lvl <= sk.level
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-zinc-200 text-zinc-600 dark:bg-slate-800 dark:text-slate-400'
                                 }`}
                               >
                                 {lvl}
@@ -1400,7 +1409,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                                 ),
                               }))
                             }
-                            className="w-24 accent-indigo-600"
+                            className="w-24 accent-blue-600"
                           />
                           <span className="w-10 text-right text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300">
                             {lang.proficiency}%
@@ -1432,7 +1441,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                           ],
                         }))
                       }
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       Add Language
@@ -1584,7 +1593,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                           ],
                         }))
                       }
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       Add Reference
@@ -1611,7 +1620,7 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
                             },
                           }))
                         }
-                        className="h-4 w-4 rounded accent-indigo-600"
+                        className="h-4 w-4 rounded accent-blue-600"
                       />
                       Include Declaration & Signature Footer
                     </label>

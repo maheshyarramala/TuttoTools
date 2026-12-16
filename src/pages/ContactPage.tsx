@@ -116,7 +116,7 @@ export function ContactPage() {
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'contact-name-error' : undefined}
               placeholder="Alex Morgan"
-              className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="mt-1.5 h-11 w-full rounded-lg border border-zinc-300 bg-[#FAFAF9] px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
             {errors.name && (
               <p id="contact-name-error" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
@@ -140,7 +140,7 @@ export function ContactPage() {
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? 'contact-email-error' : undefined}
               placeholder="you@example.com"
-              className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="mt-1.5 h-11 w-full rounded-lg border border-zinc-300 bg-[#FAFAF9] px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
             {errors.email && (
               <p id="contact-email-error" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
@@ -160,7 +160,7 @@ export function ContactPage() {
               id="contact-topic"
               value={topic}
               onChange={(event) => setTopic(event.target.value)}
-              className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="mt-1.5 h-11 w-full rounded-lg border border-zinc-300 bg-[#FAFAF9] px-3.5 text-sm text-zinc-900 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="Tool Request">Tool Request</option>
               <option value="Bug Report">Bug Report</option>

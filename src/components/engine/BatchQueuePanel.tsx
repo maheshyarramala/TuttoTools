@@ -103,7 +103,7 @@ export function BatchQueuePanel({
                 <button
                   type="button"
                   onClick={onRun}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-indigo-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-800 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
                 >
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
                   {actionLabel}
@@ -177,7 +177,7 @@ export function BatchQueuePanel({
           className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
         >
           <div
-            className="h-full bg-indigo-600 transition-all duration-200"
+            className="h-full bg-blue-600 transition-all duration-200"
             style={{ width: `${summary.overallPercent}%` }}
           />
         </div>
@@ -204,7 +204,7 @@ export function BatchQueuePanel({
                 {item.status === 'completed' ? (
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 ) : item.status === 'processing' ? (
-                  <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                  <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 ) : item.status === 'failed' ? (
                   <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
                 ) : (
@@ -237,7 +237,7 @@ export function BatchQueuePanel({
                 )}
                 {item.status === 'processing' && (
                   <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[11px] font-semibold text-indigo-700 tabular-nums dark:text-indigo-300">
+                    <span className="font-mono text-[11px] font-semibold text-blue-700 tabular-nums dark:text-blue-300">
                       {item.progressPercent}%
                     </span>
                     {onCancelItem && (

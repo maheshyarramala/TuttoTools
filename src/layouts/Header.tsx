@@ -67,7 +67,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-md dark:border-slate-800/90 dark:bg-[#070E1D]/95 dark:shadow-none">
+      <header className="sticky top-0 z-40 border-b border-zinc-200/90 bg-white/95 shadow-[0_1px_2px_rgba(24,24,27,0.03)] backdrop-blur-md dark:border-slate-800/90 dark:bg-[#070E1D]/95 dark:shadow-none">
         <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-2 px-3 sm:h-14 sm:gap-6 sm:px-6 lg:gap-8 lg:px-8">
           {/* Zone 1: Brand wordmark */}
           <Link
@@ -112,7 +112,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
               type="button"
               onClick={onOpenSearch}
               aria-label="Search tools"
-              className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-lg border border-slate-200/95 bg-white text-sm text-slate-700 shadow-2xs transition-colors hover:border-blue-300 hover:bg-blue-50/50 hover:text-slate-900 whitespace-nowrap shrink-0 sm:h-11 sm:w-auto sm:px-3 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:shadow-none dark:hover:border-blue-500/60 dark:hover:text-white"
+              className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-lg border border-zinc-200/95 bg-white text-sm text-zinc-700 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 whitespace-nowrap shrink-0 sm:h-11 sm:w-auto sm:px-3 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:shadow-none dark:hover:border-blue-500/60 dark:hover:text-white"
             >
               <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Search</span>
@@ -123,7 +123,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
               onClick={cycleTheme}
               aria-label={`Switch theme (current: ${themeLabel})`}
               title={`Theme: ${themeLabel}. Click to switch.`}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200/95 bg-white text-slate-700 shadow-2xs transition-colors hover:border-blue-300 hover:bg-slate-50 hover:text-slate-900 shrink-0 sm:h-11 sm:w-11 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:shadow-none dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-white"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200/95 bg-white text-zinc-700 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 shrink-0 sm:h-11 sm:w-11 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:shadow-none dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-white"
             >
               <ThemeIcon className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -134,7 +134,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileMenuOpen ? 'Toggle navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200/95 bg-white text-slate-700 shadow-2xs transition-colors hover:border-blue-300 hover:bg-slate-50 hover:text-slate-900 shrink-0 md:hidden dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:shadow-none dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200/95 bg-white text-zinc-700 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 shrink-0 md:hidden dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:shadow-none dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -309,7 +309,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
             </div>
 
             {/* Pinned Support Footer */}
-            <div className="shrink-0 border-t border-slate-200/90 bg-[#F4F7FC] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800/90 dark:bg-[#0A1326]">
+            <div className="shrink-0 border-t border-zinc-200/90 bg-[#F3F2EE] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800/90 dark:bg-[#0A1326]">
               <a
                 href={BUY_ME_A_COFFEE_URL}
                 target="_blank"

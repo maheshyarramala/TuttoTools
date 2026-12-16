@@ -76,7 +76,7 @@ export function MainLayout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F2F5FA] text-slate-900 lg:flex-row dark:bg-[#070E1D] dark:text-slate-100">
+    <div className="flex min-h-screen flex-col bg-[#F7F7F5] text-zinc-900 lg:flex-row dark:bg-[#070E1D] dark:text-slate-100">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-blue-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"

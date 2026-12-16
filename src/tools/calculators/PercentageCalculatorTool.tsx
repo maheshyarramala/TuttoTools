@@ -80,7 +80,7 @@ export default function PercentageCalculatorTool({ tool }: { tool: ToolDefinitio
               onClick={() => setTab(key)}
               className={`min-h-[36px] rounded-lg border px-2.5 text-xs font-semibold transition ${
                 tab === key
-                  ? 'border-indigo-500 bg-indigo-600 text-white'
+                  ? 'border-blue-500 bg-blue-600 text-white'
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
               }`}
             >
@@ -101,7 +101,7 @@ export default function PercentageCalculatorTool({ tool }: { tool: ToolDefinitio
                 step="any"
                 value={a}
                 onChange={(e) => setA(e.target.value)}
-                className="mt-1.5 min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="mt-1.5 min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
             <div>
@@ -114,20 +114,20 @@ export default function PercentageCalculatorTool({ tool }: { tool: ToolDefinitio
                 step="any"
                 value={b}
                 onChange={(e) => setB(e.target.value)}
-                className="mt-1.5 min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="mt-1.5 min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
           </div>
 
           <div className="min-w-0 lg:col-span-6">
             {result.valid ? (
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
                   Result
                 </p>
                 <p
                   data-testid="percentage-result-value"
-                  className="mt-1 font-mono text-3xl font-extrabold tabular-nums text-indigo-950 dark:text-white"
+                  className="mt-1 font-mono text-3xl font-extrabold tabular-nums text-blue-950 dark:text-white"
                 >
                   {tab === 'percent-change' && result.value > 0 ? '+' : ''}
                   {result.value.toLocaleString(undefined, { maximumFractionDigits: 4 })}

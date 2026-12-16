@@ -101,7 +101,7 @@ export function DesktopTopBar({
     <div
       role="region"
       aria-label="Desktop workspace toolbar"
-      className="sticky top-0 z-30 hidden h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200/90 bg-white/85 px-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-md lg:flex dark:border-slate-800/90 dark:bg-[#070E1D]/95 dark:shadow-none"
+      className="sticky top-0 z-30 hidden h-14 shrink-0 items-center justify-between gap-4 border-b border-zinc-200/90 bg-white/95 px-6 shadow-[0_1px_2px_rgba(24,24,27,0.03)] backdrop-blur-md lg:flex dark:border-slate-800/90 dark:bg-[#070E1D]/95 dark:shadow-none"
     >
       {/* Left: Contextual breadcrumbs + quiet quick-search trigger */}
       <div className="flex min-w-0 items-center gap-3">
@@ -110,28 +110,28 @@ export function DesktopTopBar({
             <>
               <Link
                 to={parentCategory.route}
-                className="shrink-0 text-slate-500 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
+                className="shrink-0 text-zinc-500 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
               >
                 {parentCategory.name}
               </Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-600" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-slate-600" aria-hidden="true" />
             </>
           )}
-          <span className="truncate font-semibold text-slate-800 dark:text-slate-100">{pageLabel}</span>
+          <span className="truncate font-semibold text-zinc-900 dark:text-slate-100">{pageLabel}</span>
         </div>
 
-        <span aria-hidden="true" className="h-4 w-px shrink-0 bg-slate-200 dark:bg-slate-800" />
+        <span aria-hidden="true" className="h-4 w-px shrink-0 bg-zinc-200 dark:bg-slate-800" />
 
         <button
           type="button"
           onClick={onOpenSearch}
           aria-label="Quick search (Ctrl+K)"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap shrink-0 dark:text-slate-400 dark:hover:bg-[#0C162B] dark:hover:text-slate-100"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 whitespace-nowrap shrink-0 dark:text-slate-400 dark:hover:bg-[#0C162B] dark:hover:text-slate-100"
         >
-          <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-300">
+          <kbd className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-300">
             {getShortcutModifierLabel()}
           </kbd>
-          <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-300">
+          <kbd className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-300">
             K
           </kbd>
           <span className="ml-0.5 font-medium">Search</span>
@@ -143,7 +143,7 @@ export function DesktopTopBar({
         <Link
           to="/privacy"
           title="Files are processed locally inside your browser"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-blue-700 whitespace-nowrap shrink-0 dark:text-slate-300 dark:hover:bg-[#0C162B] dark:hover:text-sky-300"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-blue-700 whitespace-nowrap shrink-0 dark:text-slate-300 dark:hover:bg-[#0C162B] dark:hover:text-sky-300"
         >
           <Laptop className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400" aria-hidden="true" />
           <span>Local</span>
@@ -154,7 +154,7 @@ export function DesktopTopBar({
           onClick={cycleTheme}
           aria-label={`Color appearance: ${themeLabel}`}
           title={`Appearance: ${themeLabel}. Click to cycle.`}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:border-blue-300 hover:bg-slate-50 hover:text-slate-950 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-white"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-white"
         >
           <ThemeIcon className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -170,7 +170,7 @@ export function DesktopTopBar({
             className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
               prefsOpen
                 ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-500/60 dark:bg-blue-950/60 dark:text-sky-300'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-slate-50 hover:text-slate-950 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-white'
+                : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A] dark:hover:text-white'
             }`}
           >
             <Settings className="h-4 w-4" aria-hidden="true" />

@@ -167,9 +167,9 @@ export function SearchBox({
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className={`w-full rounded-xl border border-slate-300/90 bg-white text-slate-900 placeholder:text-slate-500 transition-all focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 focus:outline-none dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:placeholder:text-slate-400 dark:shadow-none dark:focus:border-blue-400 dark:focus:ring-blue-400/15 ${
+          className={`w-full rounded-xl border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-500 transition-all focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 focus:outline-none dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:placeholder:text-slate-400 dark:shadow-none dark:focus:border-blue-400 dark:focus:ring-blue-400/15 ${
             size === 'lg'
-              ? 'shadow-[0_2px_6px_rgba(15,23,42,0.05),0_12px_28px_-14px_rgba(37,99,235,0.28)]'
+              ? 'shadow-[0_1px_3px_rgba(24,24,27,0.06),0_10px_24px_-14px_rgba(24,24,27,0.16)]'
               : 'shadow-2xs'
           } ${inputHeightClass}`}
         />

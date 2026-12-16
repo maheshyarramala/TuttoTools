@@ -58,14 +58,14 @@ export function ProcessingStatusBar({
             ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30'
             : status === 'cancelled'
               ? 'border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30'
-              : 'border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-900/60'
+              : 'border-zinc-200 bg-[#FAFAF8] dark:border-slate-800 dark:bg-slate-900/60'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {(status === 'processing' || status === 'validating') && (
             <Loader2
-              className="h-4 w-4 shrink-0 animate-spin text-indigo-700 dark:text-indigo-400"
+              className="h-4 w-4 shrink-0 animate-spin text-blue-600 dark:text-blue-400"
               aria-hidden="true"
             />
           )}
@@ -92,7 +92,7 @@ export function ProcessingStatusBar({
             <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {STATUS_LABELS[status]}
               {hasMeasuredPercent && (
-                <span className="ml-2 font-mono text-xs text-indigo-700 tabular-nums dark:text-indigo-400">
+                <span className="ml-2 font-mono text-xs text-blue-600 tabular-nums dark:text-blue-400">
                   {progress.percent}%
                 </span>
               )}
@@ -133,7 +133,7 @@ export function ProcessingStatusBar({
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-indigo-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-800 whitespace-nowrap shrink-0 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Retry
@@ -153,7 +153,7 @@ export function ProcessingStatusBar({
           className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
         >
           <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-150 dark:bg-indigo-500"
+            className="h-full rounded-full bg-blue-600 transition-all duration-150 dark:bg-blue-500"
             style={{ width: `${progress.percent}%` }}
           />
         </div>

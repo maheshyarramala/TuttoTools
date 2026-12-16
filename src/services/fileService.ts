@@ -1,5 +1,15 @@
 import JSZip from 'jszip';
 import type { DetectedFileSignature, ToolOutputItem, ToolOutputKind } from '../types/engine';
+import { detectInAppBrowser } from './inAppBrowserService';
+
+export const INAPP_DOWNLOAD_EVENT = 'tuttotools:inapp-download';
+
+export interface InAppDownloadEventDetail {
+  blob: Blob;
+  fileName: string;
+  appName: string;
+  platform: 'android' | 'ios' | 'other';
+}
 
 const SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
 
@@ -447,6 +457,22 @@ export function createTextOutput(
 
 export function downloadBlob(blob: Blob, fileName: string): string {
   const safeName = sanitizeFilename(fileName, 'tuttotools-download');
+  const inApp = detectInAppBrowser();
+
+  if (inApp.isInApp && typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent<InAppDownloadEventDetail>(INAPP_DOWNLOAD_EVENT, {
+        detail: {
+          blob,
+          fileName: safeName,
+          appName: inApp.appName ?? 'In-App Browser',
+          platform: inApp.platform,
+        },
+      }),
+    );
+    return safeName;
+  }
+
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

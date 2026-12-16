@@ -131,7 +131,7 @@ export default function FdRdPpfCalculatorTool({ tool }: { tool: ToolDefinition }
       <div className="space-y-4">
         {/* Unified Compact Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+          <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 bg-[#EFECE6] p-0.5 dark:border-slate-700 dark:bg-slate-950">
             {(
               [
                 { id: 'fd', label: 'Fixed Deposit (FD)' },
@@ -146,7 +146,7 @@ export default function FdRdPpfCalculatorTool({ tool }: { tool: ToolDefinition }
                 onClick={() => setMode(tab.id)}
                 className={`rounded-md px-3 py-1 text-xs font-semibold whitespace-nowrap transition ${
                   mode === tab.id
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
@@ -162,7 +162,7 @@ export default function FdRdPpfCalculatorTool({ tool }: { tool: ToolDefinition }
                   type="checkbox"
                   checked={seniorCitizen}
                   onChange={(e) => setSeniorCitizen(e.target.checked)}
-                  className="h-4 w-4 rounded accent-indigo-600"
+                  className="h-4 w-4 rounded accent-blue-600"
                 />
                 <span>Senior Citizen (+0.50%)</span>
               </label>
@@ -379,17 +379,17 @@ export default function FdRdPpfCalculatorTool({ tool }: { tool: ToolDefinition }
           <div className="min-w-0 space-y-4 lg:col-span-7">
             {mode === 'fd' && fdResult.valid && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                  <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
                     {fdPayoutMode === 'cumulative' ? 'FD Maturity Amount' : 'Periodic Interest Payout'}
                   </p>
-                  <p data-testid="fd-maturity-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                  <p data-testid="fd-maturity-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                     {formatMoneyFromMinor(
                       fdPayoutMode === 'cumulative' ? fdResult.maturityMinor : fdResult.periodicPayoutMinor,
                       currency,
                     )}
                   </p>
-                  <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                  <p className="text-[11px] text-blue-700/80 dark:text-blue-300">
                     {fdResult.appliedRatePercent}% · Yield {fdResult.effectiveAnnualYieldPercent}%
                   </p>
                 </div>
@@ -414,12 +414,12 @@ export default function FdRdPpfCalculatorTool({ tool }: { tool: ToolDefinition }
 
             {mode === 'rd' && rdResult.valid && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                  <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">RD Maturity Value</p>
-                  <p data-testid="rd-maturity-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">RD Maturity Value</p>
+                  <p data-testid="rd-maturity-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                     {formatMoneyFromMinor(rdResult.maturityMinor, currency)}
                   </p>
-                  <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                  <p className="text-[11px] text-blue-700/80 dark:text-blue-300">
                     At {rdResult.appliedRatePercent}% quarterly
                   </p>
                 </div>
@@ -442,12 +442,12 @@ export default function FdRdPpfCalculatorTool({ tool }: { tool: ToolDefinition }
 
             {mode === 'ppf' && ppfResult.valid && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                  <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">PPF Maturity (EEE)</p>
-                  <p data-testid="ppf-maturity-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">PPF Maturity (EEE)</p>
+                  <p data-testid="ppf-maturity-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                     {formatMoneyFromMinor(ppfResult.maturityMinor, currency)}
                   </p>
-                  <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                  <p className="text-[11px] text-blue-700/80 dark:text-blue-300">
                     {ppfYears} yrs at {ppfRate}%
                   </p>
                 </div>
@@ -472,7 +472,7 @@ export default function FdRdPpfCalculatorTool({ tool }: { tool: ToolDefinition }
               <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h2 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                    <Landmark className="h-4 w-4 text-indigo-500" aria-hidden="true" />
+                    <Landmark className="h-4 w-4 text-blue-500" aria-hidden="true" />
                     Yearly Maturity Growth Schedule
                   </h2>
                   <button

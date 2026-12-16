@@ -188,17 +188,17 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="flex items-center gap-2 font-display text-sm font-bold text-slate-950 dark:text-white">
-                    <FolderEdit className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                    <FolderEdit className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                     Files to Rename ({entries.length})
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-zinc-500 dark:text-slate-400">
                     100% browser-local. Select up to {MAX_FILES} files ({formatFileSize(totalBytes)} loaded).
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white hover:bg-blue-700"
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                   Add Files
@@ -222,9 +222,9 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
                     e.preventDefault();
                     handleAddFiles(e.dataTransfer.files);
                   }}
-                  className="mt-4 flex min-h-[200px] w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-8 text-center transition hover:border-indigo-500 hover:bg-indigo-50/30 dark:border-slate-700 dark:bg-slate-950/40"
+                  className="mt-4 flex min-h-[200px] w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 bg-[#FAFAF8] px-6 py-8 text-center transition hover:border-blue-500 hover:bg-blue-50/30 dark:border-slate-700 dark:bg-slate-950/40"
                 >
-                  <Upload className="h-8 w-8 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                  <Upload className="h-8 w-8 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                   <span className="mt-3 font-display text-sm font-bold text-slate-900 dark:text-white">
                     Drop multiple files here or click to browse
                   </span>
@@ -355,7 +355,7 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
                       type="button"
                       disabled={busyZip || preview.conflictCount > 0}
                       onClick={() => void handleDownloadZip()}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Archive className="h-4 w-4" aria-hidden="true" />
                       {busyZip
@@ -450,7 +450,7 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
                       type="checkbox"
                       checked={rules.caseSensitive}
                       onChange={(e) => setRules((r) => ({ ...r, caseSensitive: e.target.checked }))}
-                      className="rounded accent-indigo-600"
+                      className="rounded accent-blue-600"
                     />
                     Case-sensitive
                   </label>
@@ -459,7 +459,7 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
                       type="checkbox"
                       checked={rules.useRegex}
                       onChange={(e) => setRules((r) => ({ ...r, useRegex: e.target.checked }))}
-                      className="rounded accent-indigo-600"
+                      className="rounded accent-blue-600"
                     />
                     Use Regex
                   </label>
@@ -514,7 +514,7 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
                     type="checkbox"
                     checked={rules.numberingEnabled}
                     onChange={(e) => setRules((r) => ({ ...r, numberingEnabled: e.target.checked }))}
-                    className="rounded accent-indigo-600"
+                    className="rounded accent-blue-600"
                   />
                   Add Sequential Numbering (001, 002, 003…)
                 </label>
@@ -583,7 +583,7 @@ export const BatchFileRenamerTool: React.FC<ToolWorkspaceProps> = ({ tool }) => 
                     type="checkbox"
                     checked={rules.lowercaseExtension}
                     onChange={(e) => setRules((r) => ({ ...r, lowercaseExtension: e.target.checked }))}
-                    className="rounded accent-indigo-600"
+                    className="rounded accent-blue-600"
                   />
                   Lowercase file extensions (.JPG → .jpg)
                 </label>

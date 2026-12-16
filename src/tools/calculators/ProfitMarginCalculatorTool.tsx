@@ -35,13 +35,13 @@ export default function ProfitMarginCalculatorTool({ tool }: { tool: ToolDefinit
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+          <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 bg-[#EFECE6] p-0.5 dark:border-slate-700 dark:bg-slate-950">
             <button
               type="button"
               onClick={() => setMode('from-prices')}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 mode === 'from-prices'
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-blue-600 text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -52,7 +52,7 @@ export default function ProfitMarginCalculatorTool({ tool }: { tool: ToolDefinit
               onClick={() => setMode('target-margin')}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 mode === 'target-margin'
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-blue-600 text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -122,9 +122,9 @@ export default function ProfitMarginCalculatorTool({ tool }: { tool: ToolDefinit
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                  <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Profit Margin</p>
-                  <p data-testid="margin-percent" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Profit Margin</p>
+                  <p data-testid="margin-percent" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                     {result.marginPercent.toFixed(2)}%
                   </p>
                 </div>

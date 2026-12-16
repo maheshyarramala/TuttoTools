@@ -72,7 +72,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
       />
 
       {/* Category Header */}
-      <div className="flex flex-col justify-between gap-6 border-b border-slate-200 pb-8 md:flex-row md:items-end dark:border-slate-800">
+      <div className="flex flex-col justify-between gap-6 border-b border-zinc-200 pb-8 md:flex-row md:items-end dark:border-slate-800">
         <div className="flex items-start gap-4">
           <div
             className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-xl ${category.accentClass}`}
@@ -80,13 +80,13 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             <ToolIcon name={category.iconName} className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
               {category.name}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-slate-400">
               {category.description}
             </p>
-            <p className="mt-3 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+            <p className="mt-3 text-xs text-zinc-500 tabular-nums dark:text-slate-400">
               {allCategoryTools.length} free browser-based tools · Local processing · No sign-up
             </p>
           </div>
@@ -94,7 +94,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
 
         <div className="relative w-full md:w-72">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400"
             aria-hidden="true"
           />
           <input
@@ -103,7 +103,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={`Search in ${category.shortName}...`}
             aria-label={`Search ${category.name}`}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:placeholder:text-slate-500"
+            className="h-10 w-full rounded-lg border border-zinc-300 bg-white pr-8 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:placeholder:text-slate-500"
           />
           {query && (
             <button

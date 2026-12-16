@@ -78,7 +78,7 @@ export default function DateDifferenceCalculatorTool({ tool }: { tool: ToolDefin
                 type="checkbox"
                 checked={includeEndDate}
                 onChange={(e) => setIncludeEndDate(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
               Include end date in count (+1 day)
             </label>
@@ -94,7 +94,7 @@ export default function DateDifferenceCalculatorTool({ tool }: { tool: ToolDefin
               <button
                 type="button"
                 onClick={handleAddHoliday}
-                className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300"
+                className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Exclude Holiday
@@ -138,11 +138,11 @@ export default function DateDifferenceCalculatorTool({ tool }: { tool: ToolDefin
                 </p>
               )}
 
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
                   Calendar Breakdown
                 </p>
-                <p data-testid="datediff-calendar" className="mt-1 text-2xl font-extrabold text-indigo-950 dark:text-white">
+                <p data-testid="datediff-calendar" className="mt-1 text-2xl font-extrabold text-blue-950 dark:text-white">
                   {result.years} years, {result.months} months, {result.days} days
                 </p>
               </div>

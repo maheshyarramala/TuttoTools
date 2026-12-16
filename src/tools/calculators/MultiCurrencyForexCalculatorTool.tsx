@@ -158,7 +158,7 @@ export default function MultiCurrencyForexCalculatorTool({ tool }: { tool: ToolD
                     <button
                       type="button"
                       onClick={() => setCustomRateOverride('')}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
                     >
                       <RotateCcw className="h-3 w-3" />
                       Reset
@@ -226,18 +226,18 @@ export default function MultiCurrencyForexCalculatorTool({ tool }: { tool: ToolD
           <div className="min-w-0 space-y-4 lg:col-span-7">
             {conversion.valid && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                  <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
                     Mid-Market Converted ({toCode})
                   </p>
-                  <p data-testid="fx-mid-converted" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                  <p data-testid="fx-mid-converted" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                     {toMeta.symbol}
                     {conversion.midMarketConverted.toLocaleString('en-US', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}
                   </p>
-                  <p className="text-[11px] font-mono tabular-nums text-indigo-700/80 dark:text-indigo-300">
+                  <p className="text-[11px] font-mono tabular-nums text-blue-700/80 dark:text-blue-300">
                     1 {fromCode} = {conversion.midMarketRate} {toCode}
                   </p>
                 </div>

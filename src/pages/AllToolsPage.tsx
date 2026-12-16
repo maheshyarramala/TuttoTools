@@ -112,12 +112,12 @@ export function AllToolsPage() {
 
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'All Tools' }]} />
 
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:pb-8 md:flex-row md:items-end dark:border-slate-800">
+      <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 pb-6 sm:pb-8 md:flex-row md:items-end dark:border-slate-800">
         <div>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
             All Tools Directory
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-slate-400">
             Browse all {TOTAL_TOOLS_COUNT} free browser-based tools across TuttoTools&apos;s{' '}
             {TOTAL_CATEGORIES_COUNT} categories—ready to use immediately with no sign-up required.
           </p>
@@ -151,14 +151,14 @@ export function AllToolsPage() {
               onChange={(event) => updateParam('q', event.target.value || null)}
               placeholder="Filter tools by name, keyword, or task..."
               aria-label="Filter tools"
-              className="h-11 w-full rounded-lg border border-slate-300 bg-white pr-9 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
+              className="h-11 w-full rounded-lg border border-zinc-300 bg-white pr-9 pl-10 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0C162B] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => updateParam('q', null)}
                 aria-label="Clear filter text"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -171,7 +171,7 @@ export function AllToolsPage() {
               <div
                 role="group"
                 aria-label="Filter by availability status"
-                className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
+                className="inline-flex items-center rounded-lg border border-zinc-200 bg-[#EFECE6] p-1 dark:border-slate-800 dark:bg-slate-900"
               >
                 {(
                   [
@@ -241,7 +241,7 @@ export function AllToolsPage() {
             className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               selectedCategory === 'all'
                 ? 'bg-blue-600 text-white dark:bg-blue-600'
-                : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-300 dark:hover:bg-slate-800'
+                : 'border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
             All Categories ({TOTAL_TOOLS_COUNT})
@@ -255,7 +255,7 @@ export function AllToolsPage() {
               className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 selectedCategory === category.id
                   ? 'bg-blue-600 text-white dark:bg-blue-600'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-300 dark:hover:bg-slate-800'
+                  : 'border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 dark:border-slate-800 dark:bg-[#0C162B] dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
               {category.shortName}

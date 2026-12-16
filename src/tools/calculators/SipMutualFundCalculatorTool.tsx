@@ -140,7 +140,7 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
       <div className="space-y-4">
         {/* Unified Compact Mode + Currency Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+          <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 bg-[#EFECE6] p-0.5 dark:border-slate-700 dark:bg-slate-950">
             {(
               [
                 { id: 'sip', label: 'SIP & Step-Up SIP' },
@@ -155,7 +155,7 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
                 onClick={() => setMode(tab.id)}
                 className={`rounded-md px-3 py-1 text-xs font-semibold whitespace-nowrap transition ${
                   mode === tab.id
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
@@ -369,12 +369,12 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
               activeGrowth.valid ? (
                 <>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                      <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Estimated Maturity Value</p>
-                      <p data-testid="mf-maturity-value" className="mt-1 font-mono text-lg font-extrabold tabular-nums text-indigo-950 sm:text-xl dark:text-white">
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+                      <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Estimated Maturity Value</p>
+                      <p data-testid="mf-maturity-value" className="mt-1 font-mono text-lg font-extrabold tabular-nums text-blue-950 sm:text-xl dark:text-white">
                         {formatMoneyFromMinor(activeGrowth.maturityValueMinor, currency)}
                       </p>
-                      <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                      <p className="text-[11px] text-blue-700/80 dark:text-blue-300">
                         +{activeGrowth.absoluteReturnPercent}% total gain
                       </p>
                     </div>
@@ -414,7 +414,7 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
                       </p>
                       <div className="flex flex-wrap gap-3 text-[11px] text-slate-600 tabular-nums dark:text-slate-300">
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-sm bg-indigo-600" />
+                          <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
                           Invested ({investedRatio.toFixed(1)}%)
                         </span>
                         <span className="inline-flex items-center gap-1.5">
@@ -437,7 +437,7 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
                   <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h2 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                        <TrendingUp className="h-4 w-4 text-indigo-500" aria-hidden="true" />
+                        <TrendingUp className="h-4 w-4 text-blue-500" aria-hidden="true" />
                         Year-by-Year Growth Schedule
                       </h2>
                       <button
@@ -490,12 +490,12 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
                   </div>
                 )}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                    <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Total Withdrawn</p>
-                    <p data-testid="swp-total-withdrawn" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Total Withdrawn</p>
+                    <p data-testid="swp-total-withdrawn" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                       {formatMoneyFromMinor(swpResult.totalWithdrawnMinor, currency)}
                     </p>
-                    <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                    <p className="text-[11px] text-blue-700/80 dark:text-blue-300">
                       {swpResult.monthsSustained} months
                     </p>
                   </div>
@@ -544,7 +544,7 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
                         {swpResult.yearlySchedule.map((row) => (
                           <tr key={row.year}>
                             <td className="py-1.5 pr-2 text-slate-500">Year {row.year}</td>
-                            <td className="py-1.5 px-2 text-right text-indigo-700 dark:text-indigo-300">
+                            <td className="py-1.5 px-2 text-right text-blue-700 dark:text-blue-300">
                               {formatMoneyFromMinor(row.withdrawnMinor ?? 0, currency)}
                             </td>
                             <td className="py-1.5 pl-2 text-right font-semibold">

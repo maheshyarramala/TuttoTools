@@ -84,7 +84,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
         {/* Unified Top Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/70">
           <div className="flex flex-wrap items-center gap-2">
-            <div role="tablist" aria-label="GST calculator mode" className="inline-flex flex-wrap gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+            <div role="tablist" aria-label="GST calculator mode" className="inline-flex flex-wrap gap-0.5 rounded-lg border border-zinc-200 bg-[#EFECE6] p-0.5 dark:border-slate-700 dark:bg-slate-950">
               <button
                 type="button"
                 role="tab"
@@ -92,7 +92,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                 onClick={() => setViewMode('single')}
                 className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition ${
                   viewMode === 'single'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                 }`}
               >
@@ -105,7 +105,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                 onClick={() => setViewMode('multi')}
                 className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition ${
                   viewMode === 'multi'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                 }`}
               >
@@ -119,7 +119,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                 onClick={() => setSupplyType('intra-state')}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   supplyType === 'intra-state'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -130,7 +130,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                 onClick={() => setSupplyType('inter-state')}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   supplyType === 'inter-state'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -218,7 +218,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                       onClick={() => setRate(String(slab))}
                       className={`min-h-[32px] rounded-lg border px-2.5 font-mono text-xs font-semibold transition ${
                         Number(rate) === slab
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200'
+                          ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-200'
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                       }`}
                     >
@@ -232,11 +232,11 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
             {/* Right: Tax KPIs & Formula */}
             <div className="min-w-0 space-y-3 lg:col-span-7">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                  <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
                     Final Total (Incl. GST)
                   </p>
-                  <p data-testid="gst-total-amount" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                  <p data-testid="gst-total-amount" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                     {formatMoneyFromMinor(result.totalAmountMinor, currency)}
                   </p>
                 </div>
@@ -317,7 +317,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                       },
                     ])
                   }
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Item
@@ -421,7 +421,7 @@ export default function GstCalculatorTool({ tool }: { tool: ToolDefinition }) {
                       <td className="py-2 px-2 text-right text-amber-800 dark:text-amber-200">
                         {formatMoneyFromMinor(multiResult.totalGstMinor, currency)}
                       </td>
-                      <td data-testid="gst-multi-grand-total" className="py-2 pl-2 text-right text-indigo-700 dark:text-indigo-300">
+                      <td data-testid="gst-multi-grand-total" className="py-2 pl-2 text-right text-blue-700 dark:text-blue-300">
                         {formatMoneyFromMinor(multiResult.grandTotalMinor, currency)}
                       </td>
                     </tr>

@@ -367,14 +367,14 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                 Method:
               </span>
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+              <div className="inline-flex rounded-lg border border-zinc-200 bg-[#EFECE6] p-0.5 dark:border-slate-700 dark:bg-slate-950">
                 <button
                   type="button"
                   aria-pressed={interestType === 'reducing'}
                   onClick={() => setInterestType('reducing')}
                   className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${
                     interestType === 'reducing'
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-blue-600 text-white'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                   }`}
                 >
@@ -386,7 +386,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                   onClick={() => setInterestType('flat')}
                   className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${
                     interestType === 'flat'
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-blue-600 text-white'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                   }`}
                 >
@@ -410,7 +410,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                 type="checkbox"
                 checked={useDownPayment}
                 onChange={(e) => setUseDownPayment(e.target.checked)}
-                className="h-4 w-4 rounded accent-indigo-600"
+                className="h-4 w-4 rounded accent-blue-600"
               />
               <span>Include Asset Price &amp; Down Payment</span>
             </label>
@@ -420,7 +420,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
               onClick={() => setCompareEnabled((prev) => !prev)}
               className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                 compareEnabled
-                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200'
+                  ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-200'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
               }`}
             >
@@ -436,7 +436,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
           <div className="min-w-0 space-y-4 lg:col-span-5">
             <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
               {useDownPayment && (
-                <div className="grid grid-cols-1 gap-3 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 sm:grid-cols-2 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+                <div className="grid grid-cols-1 gap-3 rounded-lg border border-blue-100 bg-blue-50/40 p-3 sm:grid-cols-2 dark:border-blue-900/50 dark:bg-blue-950/20">
                   <div>
                     <label htmlFor="emi-asset-price" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Asset / Vehicle Price
@@ -476,11 +476,11 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                       </select>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-indigo-200/70 pt-2 text-xs sm:col-span-2 dark:border-indigo-900/50">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-200/70 pt-2 text-xs sm:col-span-2 dark:border-blue-900/50">
                     <span className="text-slate-600 dark:text-slate-400">
                       Net Principal (LTV {baselineResult.ltvPercent}%)
                     </span>
-                    <span data-testid="emi-net-principal" className="font-mono font-bold tabular-nums text-indigo-700 dark:text-indigo-300">
+                    <span data-testid="emi-net-principal" className="font-mono font-bold tabular-nums text-blue-700 dark:text-blue-300">
                       {formatMoneyFromMinor(baselineResult.principalMinor, currency)}
                     </span>
                   </div>
@@ -558,7 +558,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                     </h2>
                   </div>
 
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+                  <div className="inline-flex rounded-lg border border-zinc-200 bg-[#EFECE6] p-0.5 dark:border-slate-700 dark:bg-slate-950">
                     <button
                       type="button"
                       onClick={() => setPartPaymentStrategy('reduce-tenure')}
@@ -694,8 +694,8 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
 
             {/* Scenario B Inputs */}
             {compareEnabled && baselineResult.valid && (
-              <div className="space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+              <div className="space-y-2.5 rounded-xl border border-blue-200 bg-blue-50/40 p-4 dark:border-blue-900/60 dark:bg-blue-950/20">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
                   Scenario B Inputs (Same Net Principal)
                 </h2>
                 <div className="grid grid-cols-2 gap-3">
@@ -743,12 +743,12 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                    <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Monthly EMI</p>
-                    <p data-testid="emi-monthly-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-indigo-950 sm:text-2xl dark:text-white">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Monthly EMI</p>
+                    <p data-testid="emi-monthly-amount" className="mt-1 font-mono text-xl font-extrabold tabular-nums text-blue-950 sm:text-2xl dark:text-white">
                       {formatMoneyFromMinor(baselineResult.monthlyEmiMinor, currency)}
                     </p>
-                    <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300">
+                    <p className="text-[11px] text-blue-700/80 dark:text-blue-300">
                       {baselineResult.baselineMonths} mos ({interestType === 'flat' ? 'Flat' : 'Reducing'})
                     </p>
                   </div>
@@ -808,13 +808,13 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
 
                 {compareEnabled && compareResult?.valid && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3 dark:border-blue-900/60 dark:bg-blue-950/20">
                       <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Scenario B Monthly EMI</p>
                       <div className="mt-0.5 flex items-baseline justify-between gap-2">
                         <p className="font-mono text-base font-bold tabular-nums text-slate-900 dark:text-white">
                           {formatMoneyFromMinor(compareResult.monthlyEmiMinor, currency)}
                         </p>
-                        <p className="font-mono text-xs tabular-nums text-indigo-700 dark:text-indigo-300">
+                        <p className="font-mono text-xs tabular-nums text-blue-700 dark:text-blue-300">
                           Δ {compareResult.monthlyEmiMinor >= baselineResult.monthlyEmiMinor ? '+' : '-'}
                           {formatMoneyFromMinor(
                             Math.abs(compareResult.monthlyEmiMinor - baselineResult.monthlyEmiMinor),
@@ -824,7 +824,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                         </p>
                       </div>
                     </div>
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3 dark:border-blue-900/60 dark:bg-blue-950/20">
                       <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Scenario B Total Interest</p>
                       <div className="mt-0.5 flex items-baseline justify-between gap-2">
                         <p className="font-mono text-base font-bold tabular-nums text-slate-900 dark:text-white">
@@ -850,7 +850,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                     </p>
                     <div className="flex flex-wrap gap-3 text-[11px] text-slate-600 tabular-nums dark:text-slate-300">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-indigo-600" />
+                        <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
                         Principal ({principalRatio.toFixed(1)}%)
                       </span>
                       <span className="inline-flex items-center gap-1.5">
@@ -886,7 +886,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                             onClick={() => setScheduleView(view)}
                             className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${
                               scheduleView === view
-                                ? 'bg-indigo-600 text-white'
+                                ? 'bg-blue-600 text-white'
                                 : 'text-slate-600 dark:text-slate-300'
                             }`}
                           >
@@ -906,7 +906,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                         <button
                           type="button"
                           onClick={() => setShowFullSchedule((prev) => !prev)}
-                          className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                          className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
                         >
                           {showFullSchedule ? 'First 24 mos' : `All ${activeSchedule.length} mos`}
                         </button>
@@ -930,7 +930,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                             <tr key={row.year}>
                               <td className="py-1.5 pr-2 text-slate-500">Year {row.year}</td>
                               <td className="py-1.5 px-2 text-right">{formatMoneyFromMinor(row.totalPaymentMinor, currency)}</td>
-                              <td className="py-1.5 px-2 text-right text-indigo-700 dark:text-indigo-300">
+                              <td className="py-1.5 px-2 text-right text-blue-700 dark:text-blue-300">
                                 {formatMoneyFromMinor(row.principalMinor, currency)}
                               </td>
                               <td className="py-1.5 px-2 text-right text-amber-700 dark:text-amber-300">
@@ -959,7 +959,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
                             <tr key={row.month}>
                               <td className="py-1.5 pr-2 text-slate-500">{row.month}</td>
                               <td className="py-1.5 px-2 text-right">{formatMoneyFromMinor(row.emiMinor, currency)}</td>
-                              <td className="py-1.5 px-2 text-right text-indigo-700 dark:text-indigo-300">
+                              <td className="py-1.5 px-2 text-right text-blue-700 dark:text-blue-300">
                                 {formatMoneyFromMinor(row.principalMinor, currency)}
                               </td>
                               <td className="py-1.5 px-2 text-right text-amber-700 dark:text-amber-300">

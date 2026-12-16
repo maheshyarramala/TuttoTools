@@ -54,14 +54,14 @@ export default function AgeCalculatorTool({ tool }: { tool: ToolDefinition }) {
             </div>
           ) : (
             <>
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
                   Exact Chronological Age
                 </p>
-                <p data-testid="age-exact-result" className="mt-1 text-2xl font-extrabold text-indigo-950 sm:text-3xl dark:text-white">
+                <p data-testid="age-exact-result" className="mt-1 text-2xl font-extrabold text-blue-950 sm:text-3xl dark:text-white">
                   {result.years} years, {result.months} months, {result.days} days
                 </p>
-                <p className="mt-1.5 text-xs text-indigo-800 dark:text-indigo-200">
+                <p className="mt-1.5 text-xs text-blue-800 dark:text-blue-200">
                   {result.isBirthdayToday
                     ? 'Birthday is on this target date!'
                     : `Next birthday: ${result.nextBirthdayIso} (${result.daysUntilNextBirthday} days away)`}

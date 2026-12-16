@@ -31,7 +31,7 @@ export function ToolCard({
         : 'Browser-local';
 
   return (
-    <div className="group relative flex min-h-full flex-col rounded-xl border border-slate-200/95 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-12px_rgba(15,23,42,0.12)] transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_8px_24px_-12px_rgba(37,99,235,0.24)] focus-within:border-blue-600 dark:border-slate-800 dark:bg-[#0C162B] dark:shadow-none dark:hover:translate-y-0 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]">
+    <div className="group relative flex min-h-full flex-col rounded-xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-[0_6px_18px_-10px_rgba(24,24,27,0.14)] focus-within:border-blue-600 dark:border-slate-800 dark:bg-[#0C162B] dark:shadow-none dark:hover:translate-y-0 dark:hover:border-blue-500/60 dark:hover:bg-[#111E3A]">
       <Link
         to={`/tools/${tool.slug}`}
         className="flex min-h-full flex-1 flex-col justify-between rounded-xl p-4 sm:p-5 focus-visible:outline-offset-[-2px]"
@@ -45,21 +45,21 @@ export function ToolCard({
             </div>
             {!showFavoriteButton && (
               <ArrowUpRight
-                className="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue-600 dark:text-slate-500 dark:group-hover:text-blue-400"
+                className="h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue-600 dark:text-slate-500 dark:group-hover:text-blue-400"
                 aria-hidden="true"
               />
             )}
           </div>
 
-          <h3 className="font-display text-base font-semibold tracking-tight text-slate-900 transition-colors group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-400">
+          <h3 className="font-display text-base font-semibold tracking-tight text-zinc-900 transition-colors group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-400">
             {tool.name}
           </h3>
-          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-slate-400">
             {tool.shortDescription}
           </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-slate-800/80 dark:text-slate-400">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {showCategory && (
               <>

@@ -246,7 +246,7 @@ export default function CompoundInterestCalculatorTool({ tool }: { tool: ToolDef
                     key={sc.label}
                     className={`rounded-lg border p-2.5 ${
                       sc.delta === 0
-                        ? 'border-indigo-300 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-950/30'
+                        ? 'border-blue-300 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/30'
                         : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
                     }`}
                   >
@@ -274,9 +274,9 @@ export default function CompoundInterestCalculatorTool({ tool }: { tool: ToolDef
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                    <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Final Balance</p>
-                    <p data-testid="ci-final-balance" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-indigo-950 dark:text-white">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Final Balance</p>
+                    <p data-testid="ci-final-balance" className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-blue-950 dark:text-white">
                       {formatMoneyFromMinor(result.finalBalanceMinor, currency)}
                     </p>
                   </div>
@@ -357,7 +357,7 @@ export default function CompoundInterestCalculatorTool({ tool }: { tool: ToolDef
                     </svg>
                     <div className="mt-1.5 flex gap-4 text-xs text-slate-600 dark:text-slate-300">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-indigo-600" />
+                        <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
                         Contributions
                       </span>
                       <span className="inline-flex items-center gap-1.5">
