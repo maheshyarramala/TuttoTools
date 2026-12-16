@@ -35,5 +35,8 @@ export async function createCalculatorPdf(title: string, reportLines: string[]):
   write('Calculated locally in your browser by TuttoTools.');
   const pages=pdf.getPages();
   pages.forEach((p,i)=>p.drawText('Page '+(i+1)+' of '+pages.length,{x:width-margin-76,y:24,size:8,font:regular,color:rgb(0.45,0.48,0.54)}));
-  return new Blob([await pdf.save()],{type:'application/pdf'});
+  const savedBytes = await pdf.save();
+  const pdfBuffer = new ArrayBuffer(savedBytes.byteLength);
+  new Uint8Array(pdfBuffer).set(savedBytes);
+  return new Blob([pdfBuffer], { type: 'application/pdf' });
 }
