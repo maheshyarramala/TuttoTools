@@ -27,6 +27,9 @@ export default function SimpleInterestCalculatorTool({ tool }: { tool: ToolDefin
   return (
     <ToolWorkspace
       tool={tool}
+      headerActions={<CalculatorPdfExportButton title="Simple Interest Calculation Report" fileName="simple-interest-calculation.pdf" disabled={Number(principal)<=0||Number(duration)<=0} lines={[
+'Principal: '+principal+' '+currency,'Annual interest rate: '+rate+'%','Duration: '+duration+' '+unit,'Duration in years: '+result.yearsEquivalent,'Simple interest earned: '+formatMoneyFromMinor(result.interestMinor,currency),'Total maturity amount: '+formatMoneyFromMinor(result.totalAmountMinor,currency),'Formula: '+result.formula
+]} />}
       onReset={() => {
         setCurrency('USD');
         setPrincipal('5000');
@@ -36,11 +39,7 @@ export default function SimpleInterestCalculatorTool({ tool }: { tool: ToolDefin
       }}
     >
       <div className="space-y-5">
-        <div className="flex justify-end">
-          <CalculatorPdfExportButton title="Simple Interest Calculation Report" fileName="simple-interest-calculation.pdf" disabled={Number(principal)<=0||Number(duration)<=0} lines={[
-'Principal: '+principal+' '+currency,'Annual interest rate: '+rate+'%','Duration: '+duration+' '+unit,'Duration in years: '+result.yearsEquivalent,'Simple interest earned: '+formatMoneyFromMinor(result.interestMinor,currency),'Total maturity amount: '+formatMoneyFromMinor(result.totalAmountMinor,currency),'Formula: '+result.formula
-]} />
-        </div>
+
         <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900/70">
           <div>
             <label htmlFor="si-principal" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">

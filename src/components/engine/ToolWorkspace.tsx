@@ -50,6 +50,8 @@ export interface ToolWorkspaceProps {
   onRemoveOutput?: (outputId: string) => void;
   /** Optional inline interactive workspace children (used by interactive form/calculator/text tools). */
   children?: ReactNode;
+  /** Compact actions associated with the tool, rendered alongside category metadata. */
+  headerActions?: ReactNode;
   /** Hide default Reset Workspace button when the tool renders its own reset toolbar. */
   hideResetButton?: boolean;
   /** Hide lower sections if embedded inside a compact preview/test harness. */
@@ -76,6 +78,7 @@ export function ToolWorkspace({
   onReset,
   onRemoveOutput,
   children,
+  headerActions,
   hideResetButton = false,
   showDetailsSections = true,
 }: ToolWorkspaceProps) {
@@ -165,6 +168,7 @@ export function ToolWorkspace({
                   <span>Scheduled for Phase {tool.phase}</span>
                 </>
               )}
+              {headerActions}
             </div>
           </div>
         </div>

@@ -120,6 +120,11 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
   return (
     <ToolWorkspace
       tool={tool}
+      headerActions={<CalculatorPdfExportButton title="SIP & Mutual Fund Projection Report" fileName="mutual-fund-projection.pdf" disabled={mode==='swp'?!swpResult.valid:!activeGrowth.valid} lines={mode==='swp'?[
+'Plan: Systematic Withdrawal Plan (SWP)','Starting corpus: '+swpCorpus+' '+currency,'Monthly withdrawal: '+swpMonthlyWithdrawal+' '+currency,'Annual withdrawal step-up: '+swpWithdrawalStepUp+'%','Expected annual return: '+swpReturn+'%','Duration: '+swpYears+' years','Total withdrawn: '+fromMinorUnits(swpResult.totalWithdrawnMinor).toFixed(2)+' '+currency,'Remaining corpus: '+fromMinorUnits(swpResult.finalBalanceMinor).toFixed(2)+' '+currency,'Returns generated: '+fromMinorUnits(swpResult.totalInterestEarnedMinor).toFixed(2)+' '+currency,'Months sustained: '+swpResult.monthsSustained,'Corpus depleted early: '+(swpResult.depletedEarly?'Yes':'No')
+]:[
+'Plan: '+(mode==='sip'?'SIP / Step-Up SIP':'Lumpsum investment'),'Monthly SIP: '+monthlySip+' '+currency,'Annual SIP step-up: '+stepUpPercent+'%','Lumpsum investment: '+lumpsumAmount+' '+currency,'Expected annual return: '+expectedReturn+'%','Duration: '+years+' years','Expense ratio: '+expenseRatio+'%','Inflation assumption: '+inflationRate+'%','Total invested: '+fromMinorUnits(activeGrowth.totalInvestedMinor).toFixed(2)+' '+currency,'Estimated maturity value: '+fromMinorUnits(activeGrowth.maturityValueMinor).toFixed(2)+' '+currency,'Estimated wealth gained: '+fromMinorUnits(activeGrowth.wealthGainedMinor).toFixed(2)+' '+currency,'Inflation-adjusted value: '+fromMinorUnits(activeGrowth.realValueMinor).toFixed(2)+' '+currency,'Expense ratio impact: '+fromMinorUnits(activeGrowth.expenseDragMinor).toFixed(2)+' '+currency
+]} />}
       onReset={() => {
         setMode('sip');
         setCurrency('INR');
@@ -138,13 +143,7 @@ export default function SipMutualFundCalculatorTool({ tool }: { tool: ToolDefini
       }}
     >
       <div className="space-y-5">
-        <div className="flex justify-end">
-          <CalculatorPdfExportButton title="SIP & Mutual Fund Projection Report" fileName="mutual-fund-projection.pdf" disabled={mode==='swp'?!swpResult.valid:!activeGrowth.valid} lines={mode==='swp'?[
-'Plan: Systematic Withdrawal Plan (SWP)','Starting corpus: '+swpCorpus+' '+currency,'Monthly withdrawal: '+swpMonthlyWithdrawal+' '+currency,'Annual withdrawal step-up: '+swpWithdrawalStepUp+'%','Expected annual return: '+swpReturn+'%','Duration: '+swpYears+' years','Total withdrawn: '+fromMinorUnits(swpResult.totalWithdrawnMinor).toFixed(2)+' '+currency,'Remaining corpus: '+fromMinorUnits(swpResult.finalBalanceMinor).toFixed(2)+' '+currency,'Returns generated: '+fromMinorUnits(swpResult.totalInterestEarnedMinor).toFixed(2)+' '+currency,'Months sustained: '+swpResult.monthsSustained,'Corpus depleted early: '+(swpResult.depletedEarly?'Yes':'No')
-]:[
-'Plan: '+(mode==='sip'?'SIP / Step-Up SIP':'Lumpsum investment'),'Monthly SIP: '+monthlySip+' '+currency,'Annual SIP step-up: '+stepUpPercent+'%','Lumpsum investment: '+lumpsumAmount+' '+currency,'Expected annual return: '+expectedReturn+'%','Duration: '+years+' years','Expense ratio: '+expenseRatio+'%','Inflation assumption: '+inflationRate+'%','Total invested: '+fromMinorUnits(activeGrowth.totalInvestedMinor).toFixed(2)+' '+currency,'Estimated maturity value: '+fromMinorUnits(activeGrowth.maturityValueMinor).toFixed(2)+' '+currency,'Estimated wealth gained: '+fromMinorUnits(activeGrowth.wealthGainedMinor).toFixed(2)+' '+currency,'Inflation-adjusted value: '+fromMinorUnits(activeGrowth.realValueMinor).toFixed(2)+' '+currency,'Expense ratio impact: '+fromMinorUnits(activeGrowth.expenseDragMinor).toFixed(2)+' '+currency
-]} />
-        </div>
+
         <BusinessDisclaimerBanner text="Mutual fund projections use assumed constant annual return rates for educational planning. Actual market returns fluctuate and do not guarantee future performance; exit loads and capital gains taxes are not deducted." />
 
         {/* Mode Switcher */}

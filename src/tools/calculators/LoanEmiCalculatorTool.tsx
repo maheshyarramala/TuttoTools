@@ -299,6 +299,22 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
   return (
     <ToolWorkspace
       tool={tool}
+      headerActions={<CalculatorPdfExportButton title="Loan EMI & Part-Payment Report" fileName="loan-emi-calculation.pdf" disabled={!baselineResult.valid} lines={[
+'Loan amount: '+effectivePrincipal.toFixed(2)+' '+currency,
+'Annual interest rate: '+rate+'%',
+'Interest method: '+interestType,
+'Tenure: '+tenureMonths+' months',
+...(useDownPayment?['Asset price: '+assetPrice+' '+currency,'Down payment: '+computedDownPaymentAmount.toFixed(2)+' '+currency]:[]),
+'Monthly EMI: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).monthlyEmiMinor).toFixed(2)+' '+currency,
+'Total interest: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).totalInterestMinor).toFixed(2)+' '+currency,
+'Total payment: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).totalPaymentMinor).toFixed(2)+' '+currency,
+'Part-payment strategy: '+partPaymentStrategy,
+'Extra monthly payment: '+extraMonthly+' '+currency,
+'Annual part-payment: '+annualPartPayment+' '+currency,
+'Scheduled lump-sum payments: '+allPartPayments.length,
+'Months saved: '+(hasPartPayment?advancedResult.monthsSaved:0),
+'Interest saved: '+fromMinorUnits(hasPartPayment?advancedResult.interestSavedMinor:0).toFixed(2)+' '+currency
+]} />}
       onReset={() => {
         setCurrency('INR');
         setPrincipal('500000');
@@ -324,24 +340,7 @@ export default function LoanEmiCalculatorTool({ tool }: { tool: ToolDefinition }
       }}
     >
       <div className="space-y-5">
-        <div className="flex justify-end">
-          <CalculatorPdfExportButton title="Loan EMI & Part-Payment Report" fileName="loan-emi-calculation.pdf" disabled={!baselineResult.valid} lines={[
-'Loan amount: '+effectivePrincipal.toFixed(2)+' '+currency,
-'Annual interest rate: '+rate+'%',
-'Interest method: '+interestType,
-'Tenure: '+tenureMonths+' months',
-...(useDownPayment?['Asset price: '+assetPrice+' '+currency,'Down payment: '+computedDownPaymentAmount.toFixed(2)+' '+currency]:[]),
-'Monthly EMI: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).monthlyEmiMinor).toFixed(2)+' '+currency,
-'Total interest: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).totalInterestMinor).toFixed(2)+' '+currency,
-'Total payment: '+fromMinorUnits((hasPartPayment?advancedResult:baselineResult).totalPaymentMinor).toFixed(2)+' '+currency,
-'Part-payment strategy: '+partPaymentStrategy,
-'Extra monthly payment: '+extraMonthly+' '+currency,
-'Annual part-payment: '+annualPartPayment+' '+currency,
-'Scheduled lump-sum payments: '+allPartPayments.length,
-'Months saved: '+(hasPartPayment?advancedResult.monthsSaved:0),
-'Interest saved: '+fromMinorUnits(hasPartPayment?advancedResult.interestSavedMinor:0).toFixed(2)+' '+currency
-]} />
-        </div>
+
 
         {/* Loan Type Presets + Compare Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-2">

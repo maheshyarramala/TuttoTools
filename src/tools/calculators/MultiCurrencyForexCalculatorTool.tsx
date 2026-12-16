@@ -67,6 +67,9 @@ export default function MultiCurrencyForexCalculatorTool({ tool }: { tool: ToolD
   return (
     <ToolWorkspace
       tool={tool}
+      headerActions={<CalculatorPdfExportButton title="Currency Conversion & Forex Fee Report" fileName="currency-forex-conversion.pdf" disabled={!conversion.valid} lines={[
+'Amount: '+amount+' '+fromCode,'From currency: '+fromCode+' ('+fromMeta.name+')','To currency: '+toCode+' ('+toMeta.name+')','Exchange rate used: '+activeMidRate,'Rate source: '+(customRateOverride.trim()?'Custom rate entered by user':'Offline approximate reference rate'),'Bank / card markup: '+bankMarkupPercent+'%','Flat transfer fee: '+flatFeeInSource+' '+fromCode,'Mid-market converted value: '+conversion.midMarketConverted.toFixed(2)+' '+toCode,'Net received after fees: '+conversion.netReceived.toFixed(2)+' '+toCode,'Effective exchange rate: '+conversion.effectiveRate,'Estimated total fee impact: '+conversion.markupLossInTarget.toFixed(2)+' '+toCode,'Total cost percentage: '+conversion.totalCostPercent+'%','## Multi-currency comparison',...comparisonRows.map(row=>row.currency.code+' | rate '+row.rate.toFixed(4)+' | mid '+row.midVal.toFixed(2)+' | after markup '+row.bankVal.toFixed(2))
+]} />}
       onReset={() => {
         setAmount('1000');
         setFromCode('USD');
@@ -77,11 +80,7 @@ export default function MultiCurrencyForexCalculatorTool({ tool }: { tool: ToolD
       }}
     >
       <div className="space-y-5">
-        <div className="flex justify-end">
-          <CalculatorPdfExportButton title="Currency Conversion & Forex Fee Report" fileName="currency-forex-conversion.pdf" disabled={!conversion.valid} lines={[
-'Amount: '+amount+' '+fromCode,'From currency: '+fromCode+' ('+fromMeta.name+')','To currency: '+toCode+' ('+toMeta.name+')','Exchange rate used: '+activeMidRate,'Rate source: '+(customRateOverride.trim()?'Custom rate entered by user':'Offline approximate reference rate'),'Bank / card markup: '+bankMarkupPercent+'%','Flat transfer fee: '+flatFeeInSource+' '+fromCode,'Mid-market converted value: '+conversion.midMarketConverted.toFixed(2)+' '+toCode,'Net received after fees: '+conversion.netReceived.toFixed(2)+' '+toCode,'Effective exchange rate: '+conversion.effectiveRate,'Estimated total fee impact: '+conversion.markupLossInTarget.toFixed(2)+' '+toCode,'Total cost percentage: '+conversion.totalCostPercent+'%','## Multi-currency comparison',...comparisonRows.map(row=>row.currency.code+' | rate '+row.rate.toFixed(4)+' | mid '+row.midVal.toFixed(2)+' | after markup '+row.bankVal.toFixed(2))
-]} />
-        </div>
+
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           <p>

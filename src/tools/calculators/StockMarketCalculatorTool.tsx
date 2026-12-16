@@ -115,6 +115,15 @@ export default function StockMarketCalculatorTool({ tool }: { tool: ToolDefiniti
   return (
     <ToolWorkspace
       tool={tool}
+      headerActions={<CalculatorPdfExportButton title="Stock Market Calculation Report" fileName="stock-market-calculation.pdf" disabled={!(mode==='average'?avgResult.valid:mode==='pnl'?pnlResult.valid:mode==='cagr'?cagrResult.valid:positionResult.valid)} lines={mode==='average'?[
+'Calculation: Weighted stock average price','Currency: '+currency,'Total shares: '+avgResult.totalShares,'Total invested: '+formatMoneyFromMinor(avgResult.totalInvestedMinor,currency),'Average buy price: '+avgResult.averagePrice,'Reference price: '+targetOrCurrentPrice,'Reference market value: '+formatMoneyFromMinor(avgResult.currentValueMinor,currency),'Unrealized profit / loss: '+formatMoneyFromMinor(avgResult.unrealizedPnlMinor,currency),'Unrealized return: '+avgResult.unrealizedPnlPercent+'%','Buy tranches: '+tranches.length
+]:mode==='pnl'?[
+'Calculation: Trade profit / loss','Buy price: '+buyPrice,'Sell price: '+sellPrice,'Quantity: '+quantity,'Brokerage mode: '+brokerageMode,'Brokerage input: '+brokerageValue,'Other charges: '+taxesPercent+'%','Gross profit / loss: '+formatMoneyFromMinor(pnlResult.grossPnlMinor,currency),'Total brokerage and charges: '+formatMoneyFromMinor(pnlResult.totalChargesMinor,currency),'Net profit / loss: '+formatMoneyFromMinor(pnlResult.netPnlMinor,currency),'Net ROI: '+pnlResult.netRoiPercent+'%','Breakeven sell price: '+pnlResult.breakevenSellPrice
+]:mode==='cagr'?[
+'Calculation: CAGR and doubling time','Initial value: '+initialValue+' '+currency,'Final value: '+finalValue+' '+currency,'Duration: '+cagrYears+' years','CAGR: '+cagrResult.cagrPercent+'%','Absolute return: '+cagrResult.absoluteReturnPercent+'%','Net gain: '+formatMoneyFromMinor(cagrResult.netGainMinor,currency),'Estimated doubling time: '+(cagrResult.doublingYears??'Not applicable')+' years'
+]:[
+'Calculation: Position sizing and risk / reward','Available capital: '+capital+' '+currency,'Risk allocation: '+riskPercent+'%','Entry price: '+entryPrice,'Stop-loss price: '+stopLossPrice,'Target price: '+targetPrice,'Recommended shares: '+positionResult.recommendedShares,'Position value: '+formatMoneyFromMinor(positionResult.positionValueMinor,currency),'Maximum risk: '+formatMoneyFromMinor(positionResult.maxRiskMinor,currency),'Potential target profit: '+formatMoneyFromMinor(positionResult.potentialProfitMinor,currency),'Risk / reward ratio: 1 : '+positionResult.riskRewardRatio
+]} />}
       onReset={() => {
         setMode('average');
         setCurrency('INR');
@@ -137,17 +146,7 @@ export default function StockMarketCalculatorTool({ tool }: { tool: ToolDefiniti
       }}
     >
       <div className="space-y-5">
-        <div className="flex justify-end">
-          <CalculatorPdfExportButton title="Stock Market Calculation Report" fileName="stock-market-calculation.pdf" disabled={!(mode==='average'?avgResult.valid:mode==='pnl'?pnlResult.valid:mode==='cagr'?cagrResult.valid:positionResult.valid)} lines={mode==='average'?[
-'Calculation: Weighted stock average price','Currency: '+currency,'Total shares: '+avgResult.totalShares,'Total invested: '+formatMoneyFromMinor(avgResult.totalInvestedMinor,currency),'Average buy price: '+avgResult.averagePrice,'Reference price: '+targetOrCurrentPrice,'Reference market value: '+formatMoneyFromMinor(avgResult.currentValueMinor,currency),'Unrealized profit / loss: '+formatMoneyFromMinor(avgResult.unrealizedPnlMinor,currency),'Unrealized return: '+avgResult.unrealizedPnlPercent+'%','Buy tranches: '+tranches.length
-]:mode==='pnl'?[
-'Calculation: Trade profit / loss','Buy price: '+buyPrice,'Sell price: '+sellPrice,'Quantity: '+quantity,'Brokerage mode: '+brokerageMode,'Brokerage input: '+brokerageValue,'Other charges: '+taxesPercent+'%','Gross profit / loss: '+formatMoneyFromMinor(pnlResult.grossPnlMinor,currency),'Total brokerage and charges: '+formatMoneyFromMinor(pnlResult.totalChargesMinor,currency),'Net profit / loss: '+formatMoneyFromMinor(pnlResult.netPnlMinor,currency),'Net ROI: '+pnlResult.netRoiPercent+'%','Breakeven sell price: '+pnlResult.breakevenSellPrice
-]:mode==='cagr'?[
-'Calculation: CAGR and doubling time','Initial value: '+initialValue+' '+currency,'Final value: '+finalValue+' '+currency,'Duration: '+cagrYears+' years','CAGR: '+cagrResult.cagrPercent+'%','Absolute return: '+cagrResult.absoluteReturnPercent+'%','Net gain: '+formatMoneyFromMinor(cagrResult.netGainMinor,currency),'Estimated doubling time: '+(cagrResult.doublingYears??'Not applicable')+' years'
-]:[
-'Calculation: Position sizing and risk / reward','Available capital: '+capital+' '+currency,'Risk allocation: '+riskPercent+'%','Entry price: '+entryPrice,'Stop-loss price: '+stopLossPrice,'Target price: '+targetPrice,'Recommended shares: '+positionResult.recommendedShares,'Position value: '+formatMoneyFromMinor(positionResult.positionValueMinor,currency),'Maximum risk: '+formatMoneyFromMinor(positionResult.maxRiskMinor,currency),'Potential target profit: '+formatMoneyFromMinor(positionResult.potentialProfitMinor,currency),'Risk / reward ratio: 1 : '+positionResult.riskRewardRatio
-]} />
-        </div>
+
         <BusinessDisclaimerBanner text="100% browser-local stock market math toolkit for educational and planning use only — not financial advice and does not fetch live market quotes. Verify exchange levies and broker fee schedules on your broker contract note." />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
