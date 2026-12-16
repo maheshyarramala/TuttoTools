@@ -1,4 +1,5 @@
 import { Download, Landmark } from 'lucide-react';
+import { CalculatorPdfExportButton } from '../../components/engine/CalculatorPdfExportButton';
 import { useMemo, useState } from 'react';
 import {
   BusinessDisclaimerBanner,
@@ -128,6 +129,15 @@ export default function FdRdPpfCalculatorTool({ tool }: { tool: ToolDefinition }
       }}
     >
       <div className="space-y-5">
+        <div className="flex justify-end">
+          <CalculatorPdfExportButton title="FD, RD & PPF Interest Report" fileName="fd-rd-ppf-interest-report.pdf" disabled={activeSchedule.length===0} lines={mode==='fd'?[
+'Plan: Fixed Deposit (FD)','Principal: '+fdPrincipal+' '+currency,'Annual interest rate: '+fdRate+'%','Tenure: '+fdTenureMonths+' months','Compounding: '+fdCompounding,'Payout mode: '+fdPayoutMode,'Senior citizen rate: '+(seniorCitizen?'Yes (+0.50%)':'No'),'Applied rate: '+fdResult.appliedRatePercent+'%','Maturity value: '+fromMinorUnits(fdResult.maturityMinor).toFixed(2)+' '+currency,'Interest earned: '+fromMinorUnits(fdResult.totalInterestMinor).toFixed(2)+' '+currency,'Periodic payout: '+fromMinorUnits(fdResult.periodicPayoutMinor).toFixed(2)+' '+currency
+]:mode==='rd'?[
+'Plan: Recurring Deposit (RD)','Monthly deposit: '+rdMonthly+' '+currency,'Annual interest rate: '+rdRate+'%','Tenure: '+rdMonths+' months','Senior citizen rate: '+(seniorCitizen?'Yes (+0.50%)':'No'),'Total deposited: '+fromMinorUnits(rdResult.totalDepositedMinor).toFixed(2)+' '+currency,'Interest earned: '+fromMinorUnits(rdResult.totalInterestMinor).toFixed(2)+' '+currency,'Maturity value: '+fromMinorUnits(rdResult.maturityMinor).toFixed(2)+' '+currency
+]:[
+'Plan: Public Provident Fund (PPF)','Annual contribution: '+ppfAnnual+' '+currency,'Annual interest rate: '+ppfRate+'%','Duration: '+ppfYears+' years','Total invested: '+fromMinorUnits(ppfResult.totalInvestedMinor).toFixed(2)+' '+currency,'Interest earned: '+fromMinorUnits(ppfResult.totalInterestMinor).toFixed(2)+' '+currency,'Maturity value: '+fromMinorUnits(ppfResult.maturityMinor).toFixed(2)+' '+currency,'Annual contribution cap exceeded: '+(ppfResult.exceedsAnnualCap?'Yes':'No')
+]} />
+        </div>
         <BusinessDisclaimerBanner text="Fixed Deposit, Recurring Deposit, and PPF estimates are calculated locally using standard bank compounding formulas. Actual bank maturity values may differ slightly based on TDS deduction and exact day-count conventions." />
 
         <div className="flex flex-wrap items-center justify-between gap-3">

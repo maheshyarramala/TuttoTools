@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react';
+import { CalculatorPdfExportButton } from '../../components/engine/CalculatorPdfExportButton';
 import { useMemo, useState } from 'react';
 import { CurrencySelect } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
@@ -105,6 +106,11 @@ export default function CompoundInterestCalculatorTool({ tool }: { tool: ToolDef
       }}
     >
       <div className="space-y-5">
+        <div className="flex justify-end">
+          <CalculatorPdfExportButton title="Compound Interest Projection Report" fileName="compound-interest-projection.pdf" disabled={!result.valid} lines={[
+'Principal: '+principal+' '+currency,'Monthly contribution: '+monthlyContribution+' '+currency,'Annual interest rate: '+rate+'%','Compounding frequency: '+frequency,'Duration: '+years+' years','Inflation assumption: '+inflationRate+'%','Total contributed: '+fromMinorUnits(result.totalContributedMinor).toFixed(2)+' '+currency,'Compound interest earned: '+fromMinorUnits(result.totalInterestMinor).toFixed(2)+' '+currency,'Final projected balance: '+fromMinorUnits(result.finalBalanceMinor).toFixed(2)+' '+currency,'Inflation-adjusted final value: '+fromMinorUnits(realFinalMinor).toFixed(2)+' '+currency,'## Year-by-year projection',...result.yearlyBreakdown.map(row=>'Year '+row.year+' | contributed '+fromMinorUnits(row.contributedMinor).toFixed(2)+' | interest '+fromMinorUnits(row.interestMinor).toFixed(2)+' | balance '+fromMinorUnits(row.balanceMinor).toFixed(2))
+]} />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-slate-500">Presets:</span>
