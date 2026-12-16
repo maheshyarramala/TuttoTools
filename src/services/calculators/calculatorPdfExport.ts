@@ -73,7 +73,7 @@ export async function createCalculatorPdf(title: string, reportLines: string[], 
     p.drawRectangle({ x: 0, y: ph - 76, width: pw, height: 76, color: navy });
     p.drawText('TuttoTools  |  LOAN AMORTIZATION SCHEDULE', { x: margin, y: ph - 30, size: 10, font: bold, color: rgb(1, 1, 1) });
     p.drawText(`Month-wise repayment detail  |  ${schedule.length} installments`, { x: margin, y: ph - 50, size: 8, font: regular, color: rgb(0.82, 0.87, 0.95) });
-    const widths = [42, 145, 145, 145, 145, 145];
+    const widths = [38, 143, 143, 143, 143, 145];
     const heads = ['Month', 'Opening Balance', 'Total Paid', 'Principal', 'Interest', 'Closing Balance'];
     let x = margin;
     const top = ph - 104;
