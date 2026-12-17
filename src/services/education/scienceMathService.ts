@@ -98,7 +98,7 @@ export function calculateMolarMass(formula: string) {
 }
 
 function parseFormulaCounts(formula:string):Record<string,number>{
- const result=calculateMolarMass(formula);if(!result.valid||!('counts'in result))throw new Error(result.error||'Invalid formula.');return result.counts;
+ const result=calculateMolarMass(formula);if(!result.valid||!('counts'in result))throw new Error(result.error||'Invalid formula.');return result.counts ?? {};
 }
 export function balanceChemicalEquation(input:string){
  const sides=input.split('->').length===2?input.split('->'):input.split('=');
@@ -115,11 +115,13 @@ export function balanceChemicalEquation(input:string){
    for(let n=1;n<=max&&!solution;n++){values[idx]=n;search(values,idx+1);}
   };
   search(new Array(formulas.length).fill(1),0);
-  if(!solution)throw new Error('No balance found with positive integer coefficients up to 8. The equation may need a more advanced method.');
-  let gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;
-  const divisor=solution.reduce((g,n)=>gcd(g,n),0)||1;solution=solution.map(n=>n/divisor);
-  const balanced=left.map((f,i)=>(solution![i]===1?'':solution![i]+' ')+f).join(' + ')+' → '+right.map((f,i)=>{const n=solution![left.length+i];return (n===1?'':n+' ')+f;}).join(' + ');
-  return {valid:true,balanced,coefficients:solution,elements:elements.map(el=>({element:el,left:formulas.slice(0,left.length).reduce((s,f,i)=>s+(f[el]||0)*solution![i],0),right:formulas.slice(left.length).reduce((s,f,i)=>s+(f[el]||0)*solution![left.length+i],0)}))};
+  const foundSolution = solution as number[] | null;
+  if(!foundSolution)throw new Error('No balance found with positive integer coefficients up to 8. The equation may need a more advanced method.');
+  const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;
+  const divisor=foundSolution.reduce((g,n)=>gcd(g,n),0)||1;
+  const coefficients=foundSolution.map(n=>n/divisor);
+  const balanced=left.map((f,i)=>(coefficients[i]===1?'':coefficients[i]+' ')+f).join(' + ')+' → '+right.map((f,i)=>{const n=coefficients[left.length+i];return (n===1?'':n+' ')+f;}).join(' + ');
+  return {valid:true,balanced,coefficients,elements:elements.map(el=>({element:el,left:formulas.slice(0,left.length).reduce((s,f,i)=>s+(f[el]||0)*coefficients[i],0),right:formulas.slice(left.length).reduce((s,f,i)=>s+(f[el]||0)*coefficients[left.length+i],0)}))};
  }catch(e){return {valid:false,error:e instanceof Error?e.message:'Could not balance equation.'};}
 }
 
