@@ -41,7 +41,6 @@ export default function TeacherClassroomTool({tool}:{tool:ToolDefinition}){
  const [days,setDays]=useState('Monday,Tuesday,Wednesday,Thursday,Friday');const [periodCount,setPeriodCount]=useState('6');const [slots,setSlots]=useState<TimetableSlot[]>(()=>read('tuttotools_edu_timetable_v1',[]));const [day,setDay]=useState('Monday');const [period,setPeriod]=useState('1');const [slotSubject,setSlotSubject]=useState('');const [teacher,setTeacher]=useState('');const [room,setRoom]=useState('');
  const [notice,setNotice]=useState('');
  const classNames=useMemo(()=>names.split(/\r?\n|,/).map(x=>x.trim()).filter(Boolean),[names]);
- const report=students[0]?calculateReportCard(students[0]):null;
  const conflicts=findTimetableConflicts(slots);
  const save=(key:string,value:unknown)=>setNotice(storage(key,value)?'Saved on this device.':'Could not save. Browser storage may be full or disabled.');
  const importCsv=async(file?:File)=>{if(!file)return;try{const parsed=parseStudentCsv(await file.text());setStudents(old=>[...old,...parsed]);setNotice('Imported '+parsed.length+' student records. Add marks to each student before printing.');}catch(e){setNotice(e instanceof Error?e.message:'CSV import failed.');}};
