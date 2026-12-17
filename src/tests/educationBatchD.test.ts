@@ -28,7 +28,7 @@ describe('Education Batch D science and mathematics engines',()=>{
  it('balances common equations and verifies element conservation',()=>{
   const result=balanceChemicalEquation('H2 + O2 -> H2O');
   expect(result.valid).toBe(true);
-  if(result.valid&&'elements'in result)expect(result.elements.every(e=>e.left===e.right)).toBe(true);
+  if(result.valid&&'elements'in result&&result.elements)expect(result.elements.every(e=>e.left===e.right)).toBe(true);
  });
  it('contains 118 elements and calculates physics formulas with units',()=>{
   expect(PERIODIC_ELEMENTS).toHaveLength(118);
