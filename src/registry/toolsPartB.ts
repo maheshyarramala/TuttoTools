@@ -179,6 +179,7 @@ const EssayReadabilityCheckerTool = lazy(
   () => import('../tools/education/EssayReadabilityCheckerTool'),
 );
 const ScienceMathTool = lazy(() => import('../tools/education/ScienceMathTool'));
+const TeacherClassroomTool = lazy(() => import('../tools/education/TeacherClassroomTool'));
 
 export const TOOLS_PART_B: ToolDefinition[] = [
   // =========================================================================
@@ -4138,5 +4139,65 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     instructions: ['Enter the values or expression requested by the tool.', 'Review the result and its stated limitations.'],
     faqs: [{ question: 'Does this tool upload my data?', answer: 'No. Calculations run locally in your browser.' }],
     privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
-  }
+  },
+  {
+    id: 'question-paper-generator', number: 182, name: 'Question Paper Generator', slug: 'question-paper-generator', category: 'education',
+    shortDescription: 'Build exam papers with sections, question types, marks and a separately printable teacher answer key.', description: 'Build exam papers with sections, question types, marks and a separately printable teacher answer key. Runs locally in your browser with editable records and local export/printing.',
+    keywords: 'question paper exam paper teacher answer key questions'.split(' '), iconName: 'ClipboardList', status: 'available', phase: 38,
+    processingMode: 'browser-local', component: TeacherClassroomTool,
+    seo: { title: 'Question Paper Generator — Free Education Tool | TuttoTools', description: 'Build exam papers with sections, question types, marks and a separately printable teacher answer key.' },
+    instructions: ['Enter your class or teaching details.', 'Edit the generated content and save it locally or print/export it.'],
+    faqs: [{ question: 'Are my records uploaded?', answer: 'No. Records are stored locally in your browser.' }],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+  },
+  {
+    id: 'report-card-generator', number: 183, name: 'Report Card Generator', slug: 'report-card-generator', category: 'education',
+    shortDescription: 'Create printable student report cards with subject marks, percentage, grade and pass status.', description: 'Create printable student report cards with subject marks, percentage, grade and pass status. Runs locally in your browser with editable records and local export/printing.',
+    keywords: 'report card marksheet student grades school'.split(' '), iconName: 'Award', status: 'available', phase: 38,
+    processingMode: 'browser-local', component: TeacherClassroomTool,
+    seo: { title: 'Report Card Generator — Free Education Tool | TuttoTools', description: 'Create printable student report cards with subject marks, percentage, grade and pass status.' },
+    instructions: ['Enter your class or teaching details.', 'Edit the generated content and save it locally or print/export it.'],
+    faqs: [{ question: 'Are my records uploaded?', answer: 'No. Records are stored locally in your browser.' }],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+  },
+  {
+    id: 'classroom-seating-planner', number: 184, name: 'Classroom Seating Planner', slug: 'classroom-seating-planner', category: 'education',
+    shortDescription: 'Arrange students into classroom seats and print a seating plan.', description: 'Arrange students into classroom seats and print a seating plan. Runs locally in your browser with editable records and local export/printing.',
+    keywords: 'classroom seating arrangement students classroom layout'.split(' '), iconName: 'UserCheck', status: 'available', phase: 38,
+    processingMode: 'browser-local', component: TeacherClassroomTool,
+    seo: { title: 'Classroom Seating Planner — Free Education Tool | TuttoTools', description: 'Arrange students into classroom seats and print a seating plan.' },
+    instructions: ['Enter your class or teaching details.', 'Edit the generated content and save it locally or print/export it.'],
+    faqs: [{ question: 'Are my records uploaded?', answer: 'No. Records are stored locally in your browser.' }],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+  },
+  {
+    id: 'random-student-picker', number: 185, name: 'Random Student Picker', slug: 'random-student-picker', category: 'education',
+    shortDescription: 'Fairly select students or groups without repeating selections until reset.', description: 'Fairly select students or groups without repeating selections until reset. Runs locally in your browser with editable records and local export/printing.',
+    keywords: 'random student picker classroom groups names'.split(' '), iconName: 'Dices', status: 'available', phase: 38,
+    processingMode: 'browser-local', component: TeacherClassroomTool,
+    seo: { title: 'Random Student Picker — Free Education Tool | TuttoTools', description: 'Fairly select students or groups without repeating selections until reset.' },
+    instructions: ['Enter your class or teaching details.', 'Edit the generated content and save it locally or print/export it.'],
+    faqs: [{ question: 'Are my records uploaded?', answer: 'No. Records are stored locally in your browser.' }],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+  },
+  {
+    id: 'lesson-plan-generator', number: 186, name: 'Lesson Plan Generator', slug: 'lesson-plan-generator', category: 'education',
+    shortDescription: 'Create structured lesson plans with objectives, materials, activities and assessment.', description: 'Create structured lesson plans with objectives, materials, activities and assessment. Runs locally in your browser with editable records and local export/printing.',
+    keywords: 'lesson plan teacher class objectives education'.split(' '), iconName: 'BookOpen', status: 'available', phase: 38,
+    processingMode: 'browser-local', component: TeacherClassroomTool,
+    seo: { title: 'Lesson Plan Generator — Free Education Tool | TuttoTools', description: 'Create structured lesson plans with objectives, materials, activities and assessment.' },
+    instructions: ['Enter your class or teaching details.', 'Edit the generated content and save it locally or print/export it.'],
+    faqs: [{ question: 'Are my records uploaded?', answer: 'No. Records are stored locally in your browser.' }],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+  },
+  {
+    id: 'class-timetable-maker', number: 187, name: 'Class Timetable Maker', slug: 'class-timetable-maker', category: 'education',
+    shortDescription: 'Build class timetables and detect teacher or classroom scheduling conflicts.', description: 'Build class timetables and detect teacher or classroom scheduling conflicts. Runs locally in your browser with editable records and local export/printing.',
+    keywords: 'class timetable school schedule teacher room periods'.split(' '), iconName: 'CalendarDays', status: 'available', phase: 38,
+    processingMode: 'browser-local', component: TeacherClassroomTool,
+    seo: { title: 'Class Timetable Maker — Free Education Tool | TuttoTools', description: 'Build class timetables and detect teacher or classroom scheduling conflicts.' },
+    instructions: ['Enter your class or teaching details.', 'Edit the generated content and save it locally or print/export it.'],
+    faqs: [{ question: 'Are my records uploaded?', answer: 'No. Records are stored locally in your browser.' }],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+  },
 ];

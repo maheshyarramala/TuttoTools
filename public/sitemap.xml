@@ -197,4 +197,10 @@
   <url><loc>https://tuttotools.pages.dev/tools/chemical-equation-balancer</loc></url>
   <url><loc>https://tuttotools.pages.dev/tools/periodic-table-explorer</loc></url>
   <url><loc>https://tuttotools.pages.dev/tools/physics-formula-calculator</loc></url>
+  <url><loc>https://tuttotools.pages.dev/tools/question-paper-generator</loc><priority>0.6</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/report-card-generator</loc><priority>0.6</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/classroom-seating-planner</loc><priority>0.6</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/random-student-picker</loc><priority>0.6</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/lesson-plan-generator</loc><priority>0.6</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/class-timetable-maker</loc><priority>0.6</priority></url>
 </urlset>
