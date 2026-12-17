@@ -8,7 +8,28 @@ const btn='rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white h
 const storage=(key:string,value:unknown)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}};
 const read=<T,>(key:string,fallback:T):T=>{try{const v=localStorage.getItem(key);return v?JSON.parse(v) as T:fallback;}catch{return fallback;}};
 function download(name:string,value:unknown){const blob=new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-function printDocument(title:string,body:string){const w=window.open('','_blank','noopener,noreferrer');if(!w)return;const allowed=new Set(['h1','h2','h3','p','table','tr','td','th','br']);const safeBody=body.replace(/<\\s*(\\/?)\\s*([a-z0-9]+)(?:\\s+[^>]*)?>/gi,(_m,close,tag)=>allowed.has(String(tag).toLowerCase())?'<'+close+String(tag).toLowerCase()+'>':'');const safeTitle=title.replace(/[<>]/g,'');w.document.write('<!doctype html><html><head><title>'+safeTitle+'</title><style>body{font:14px Arial;padding:32px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #999;padding:8px;text-align:left}@media print{button{display:none}}</style></head><body>'+safeBody+'</body></html>');w.document.close();w.focus();w.print();}
+function printDocument(title:string,body:string){
+ const w=window.open('','_blank');
+ if(!w)return;
+ w.opener=null;
+ const allowed=new Set(['h1','h2','h3','p','table','thead','tbody','tfoot','tr','td','th','br','strong','em','ul','ol','li']);
+ const parsed=new DOMParser().parseFromString('<body>'+body+'</body>','text/html');
+ const clean=(parent:ParentNode)=>{
+  Array.from(parent.childNodes).forEach(node=>{
+   if(node.nodeType===Node.ELEMENT_NODE){
+    const element=node as HTMLElement;
+    if(!allowed.has(element.tagName.toLowerCase())){element.replaceWith(parsed.createTextNode(element.textContent??''));return;}
+    Array.from(element.attributes).forEach(attribute=>element.removeAttribute(attribute.name));
+    clean(element);
+   }else if(node.nodeType!==Node.TEXT_NODE){node.remove();}
+  });
+ };
+ clean(parsed.body);
+ const safeTitle=title.replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]??char));
+ w.document.open();
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+safeTitle+'</title><style>body{font:14px Arial;padding:32px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #999;padding:8px;text-align:left}@media print{button{display:none}}</style></head><body>'+parsed.body.innerHTML+'</body></html>');
+ w.document.close();w.focus();w.print();
+}
 const uid=()=>Math.random().toString(36).slice(2,10);
 export default function TeacherClassroomTool({tool}:{tool:ToolDefinition}){
  const slug=tool.slug;

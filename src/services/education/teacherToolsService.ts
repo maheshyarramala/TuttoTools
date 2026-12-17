@@ -6,8 +6,8 @@ export interface StudentRecord { name:string; roll:string; className:string; sec
 export interface Seat { row:number; col:number; student:string|null; locked:boolean; }
 export interface TimetableSlot { day:string; period:number; subject:string; teacher:string; room:string; }
 export interface TimetableConflict { type:'teacher'|'room'; day:string; period:number; value:string; }
-export function sumQuestionMarks(sections:PaperSection[]):number { return sections.reduce((s,x)=>s+x.questions.reduce((n,q)=>n+Math.max(0,Number(q.marks)||0),0),0); }
-export function validatePaper(sections:PaperSection[], maximum:number) { const total=sumQuestionMarks(sections); const questions=sections.flatMap(s=>s.questions); return {total,valid:questions.length>0&&questions.every(q=>q.text.trim()&&q.marks>0)&&Math.abs(total-maximum)<1e-9,empty:questions.length===0,missingAnswers:questions.filter(q=>!q.answer.trim()).length}; }
+export function sumQuestionMarks(sections:PaperSection[]):number { return sections.reduce((s,x)=>s+x.questions.reduce((n,q)=>n+(Number.isFinite(q.marks)&&q.marks>0?q.marks:0),0),0); }
+export function validatePaper(sections:PaperSection[], maximum:number) { const total=sumQuestionMarks(sections); const questions=sections.flatMap(s=>s.questions); const validMaximum=Number.isFinite(maximum)&&maximum>0; return {total,valid:validMaximum&&questions.length>0&&questions.every(q=>q.text.trim()&&Number.isFinite(q.marks)&&q.marks>0)&&Math.abs(total-maximum)<1e-9,empty:questions.length===0,missingAnswers:questions.filter(q=>!q.answer.trim()).length}; }
 export function calculateReportCard(student:StudentRecord, gradeBands:Array<{min:number;grade:string}>=[{min:90,grade:'A+'},{min:80,grade:'A'},{min:70,grade:'B'},{min:60,grade:'C'},{min:50,grade:'D'},{min:0,grade:'F'}]) {
  const subjects=student.subjects.map(s=>({...s,percentage:s.max>0?s.marks/s.max*100:0,grade:gradeBands.find(g=>s.max>0&&s.marks/s.max*100>=g.min)?.grade??'N/A',passed:s.max>0&&s.marks>=s.pass}));
  const max=subjects.reduce((n,s)=>n+s.max,0),marks=subjects.reduce((n,s)=>n+s.marks,0);
@@ -22,6 +22,7 @@ export function parseStudentCsv(csv:string):StudentRecord[] {
 export function createSeatingPlan(names:string[],rows:number,cols:number,locked:Seat[]=[],rng:()=>number=Math.random):Seat[] {
  if(!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<1||rows*cols>500)throw new Error('Choose between 1 and 500 seats.');
  const fixed=locked.filter(s=>s.locked&&s.row>=0&&s.row<rows&&s.col>=0&&s.col<cols);
+ const positions=new Set(fixed.map(s=>s.row+':'+s.col));if(positions.size!==fixed.length)throw new Error('A seat cannot be locked more than once.');
  const used=new Set(fixed.map(s=>s.student).filter(Boolean));if(used.size!==fixed.filter(s=>s.student).length)throw new Error('A student cannot occupy multiple locked seats.');
  const available=names.filter(n=>n.trim()&&!used.has(n));for(let i=available.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[available[i],available[j]]=[available[j],available[i]];}
  let index=0;return Array.from({length:rows*cols},(_,i)=>{const row=Math.floor(i/cols),col=i%cols,lock=fixed.find(s=>s.row===row&&s.col===col);return lock?{...lock}:{row,col,student:available[index++]??null,locked:false};});

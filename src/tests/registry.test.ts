@@ -23,16 +23,16 @@ describe('TuttoTools Registry & Categories', () => {
     expect(routes.size).toBe(14);
   });
 
-  it('registers 181 tools with unique IDs, slugs, and stable ordered numbers', () => {
-    expect(TOTAL_TOOLS_COUNT).toBe(181);
-    expect(TOOLS_REGISTRY).toHaveLength(181);
+  it('registers 187 tools with unique IDs, slugs, and stable ordered numbers', () => {
+    expect(TOTAL_TOOLS_COUNT).toBe(187);
+    expect(TOOLS_REGISTRY).toHaveLength(187);
 
     const ids = new Set(TOOLS_REGISTRY.map((t) => t.id));
     const slugs = new Set(TOOLS_REGISTRY.map((t) => t.slug));
     const numbers = TOOLS_REGISTRY.map((t) => t.number);
-    expect(ids.size).toBe(181);
-    expect(slugs.size).toBe(181);
-    expect(new Set(numbers).size).toBe(181);
+    expect(ids.size).toBe(187);
+    expect(slugs.size).toBe(187);
+    expect(new Set(numbers).size).toBe(187);
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
 
     TOOLS_REGISTRY.forEach((tool, idx) => {
@@ -59,7 +59,7 @@ describe('TuttoTools Registry & Categories', () => {
       social: 3,
       security: 5,
       productivity: 14,
-      education: 28,
+      education: 34,
     };
 
     for (const [categoryId, expected] of Object.entries(expectedCounts)) {
@@ -67,13 +67,13 @@ describe('TuttoTools Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (all 181 tools available across 14 suites)', () => {
+  it('honestly reports tool statuses (all 187 tools available across 14 suites)', () => {
     const counts = getToolStatusCounts();
-    expect(counts.available).toBe(181);
+    expect(counts.available).toBe(187);
     expect(counts['coming-soon']).toBe(0);
 
     const availableTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
-    expect(availableTools).toHaveLength(181);
+    expect(availableTools).toHaveLength(187);
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     const comingSoonTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'coming-soon');

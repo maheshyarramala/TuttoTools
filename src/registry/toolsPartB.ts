@@ -4139,7 +4139,7 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     instructions: ['Enter the values or expression requested by the tool.', 'Review the result and its stated limitations.'],
     faqs: [{ question: 'Does this tool upload my data?', answer: 'No. Calculations run locally in your browser.' }],
     privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
-  }
+  },
   {
     id: 'question-paper-generator', number: 182, name: 'Question Paper Generator', slug: 'question-paper-generator', category: 'education',
     shortDescription: 'Build exam papers with sections, question types, marks and a separately printable teacher answer key.', description: 'Build exam papers with sections, question types, marks and a separately printable teacher answer key. Runs locally in your browser with editable records and local export/printing.',
