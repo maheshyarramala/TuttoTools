@@ -7,7 +7,8 @@ describe('Education Batch D science and mathematics engines',()=>{
   expect(solveLinearEquation('x + 1 = x + 2').result).toContain('No solution');
   expect(solveLinearEquation('2x = 2x').result).toContain('Infinitely many');
  });
- it('solves 2x2 and 3x3 linear systems and evaluates safe graph expressions',()=>{ expect(solveLinearSystem(['x + y = 5','x - y = 1']).result).toContain('x = 3'); expect(solveLinearSystem(['x + y + z = 6','x + y = 4','z = 2']).valid).toBe(true); expect(evaluateGraphExpression('sin(pi/2)+x^2',2)).toBeCloseTo(5); });\n it('solves quadratic equations including complex roots and rejects a=0',()=>{
+ it('solves 2x2 and 3x3 linear systems and evaluates safe graph expressions',()=>{ expect(solveLinearSystem(['x + y = 5','x - y = 1']).result).toContain('x = 3'); expect(solveLinearSystem(['x + y + z = 6','x + y = 4','z = 2']).valid).toBe(true); expect(evaluateGraphExpression('sin(pi/2)+x^2',2)).toBeCloseTo(5); });
+ it('solves quadratic equations including complex roots and rejects a=0',()=>{
   expect(solveQuadratic(1,-3,2).roots).toEqual([2,1]);
   expect(solveQuadratic(1,0,1).nature).toContain('complex');
   expect(solveQuadratic(0,2,1).valid).toBe(false);

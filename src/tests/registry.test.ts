@@ -23,16 +23,16 @@ describe('TuttoTools Registry & Categories', () => {
     expect(routes.size).toBe(14);
   });
 
-  it('registers 167 tools with unique IDs, slugs, and stable ordered numbers', () => {
-    expect(TOTAL_TOOLS_COUNT).toBe(167);
-    expect(TOOLS_REGISTRY).toHaveLength(167);
+  it('registers 175 tools with unique IDs, slugs, and stable ordered numbers', () => {
+    expect(TOTAL_TOOLS_COUNT).toBe(175);
+    expect(TOOLS_REGISTRY).toHaveLength(175);
 
     const ids = new Set(TOOLS_REGISTRY.map((t) => t.id));
     const slugs = new Set(TOOLS_REGISTRY.map((t) => t.slug));
     const numbers = TOOLS_REGISTRY.map((t) => t.number);
-    expect(ids.size).toBe(167);
-    expect(slugs.size).toBe(167);
-    expect(new Set(numbers).size).toBe(167);
+    expect(ids.size).toBe(175);
+    expect(slugs.size).toBe(175);
+    expect(new Set(numbers).size).toBe(175);
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
 
     TOOLS_REGISTRY.forEach((tool, idx) => {
@@ -59,7 +59,7 @@ describe('TuttoTools Registry & Categories', () => {
       social: 3,
       security: 5,
       productivity: 14,
-      education: 14,
+      education: 22,
     };
 
     for (const [categoryId, expected] of Object.entries(expectedCounts)) {
@@ -67,13 +67,13 @@ describe('TuttoTools Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (all 167 tools available across 14 suites)', () => {
+  it('honestly reports tool statuses (all 175 tools available across 14 suites)', () => {
     const counts = getToolStatusCounts();
-    expect(counts.available).toBe(167);
+    expect(counts.available).toBe(175);
     expect(counts['coming-soon']).toBe(0);
 
     const availableTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
-    expect(availableTools).toHaveLength(167);
+    expect(availableTools).toHaveLength(175);
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     const comingSoonTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'coming-soon');
@@ -92,7 +92,7 @@ describe('TuttoTools Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'social')).toHaveLength(3);
     expect(availableTools.filter((tool) => tool.category === 'security')).toHaveLength(5);
     expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(14);
-    expect(availableTools.filter((tool) => tool.category === 'education')).toHaveLength(14);
+    expect(availableTools.filter((tool) => tool.category === 'education')).toHaveLength(22);
     expect(getToolBySlug('video-link-downloader')).toBeUndefined();
     expect(getToolBySlug('social-media-image-saver')?.component).toBeDefined();
     expect(getToolBySlug('gstin-validator')?.number).toBe(122);
@@ -161,6 +161,14 @@ describe('TuttoTools Registry & Categories', () => {
     expect(getToolBySlug('assignment-worksheet-maker')?.component).toBeDefined();
     expect(getToolBySlug('citation-generator')?.component).toBeDefined();
     expect(getToolBySlug('essay-readability-checker')?.component).toBeDefined();
+    expect(getToolBySlug('equation-solver')?.component).toBeDefined();
+    expect(getToolBySlug('graph-plotter')?.component).toBeDefined();
+    expect(getToolBySlug('quadratic-equation-solver')?.component).toBeDefined();
+    expect(getToolBySlug('matrix-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('chemistry-molar-mass-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('chemical-equation-balancer')?.component).toBeDefined();
+    expect(getToolBySlug('periodic-table-explorer')?.component).toBeDefined();
+    expect(getToolBySlug('physics-formula-calculator')?.component).toBeDefined();
     for (const removedSlug of ['media-link-preview', 'video-thumbnail-extractor', 'video-frame-extractor', 'video-metadata-inspector', 'video-aspect-ratio-converter', 'video-link-downloader']) {
       expect(getToolBySlug(removedSlug)).toBeUndefined();
     }
