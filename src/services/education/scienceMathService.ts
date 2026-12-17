@@ -164,7 +164,7 @@ export function solveLinearSystem(equations:string[]){
  const parse=(source:string)=>{
   const sides=source.replace(/\s/g,'').split('=');if(sides.length!==2)throw new Error('Each equation must contain one equals sign.');
   const side=(text:string)=>{const terms=text.match(/[+-]?[^+-]+/g);if(!terms)throw new Error('Invalid equation.');const out=[0,0,0,0];for(const raw of terms){const term=raw.replace(/\*/g,'');const variable=variables.findIndex(v=>new RegExp(v,'i').test(term));if(variable>=0){const clean=term.replace(new RegExp(variables[variable],'i'),'');const n=clean===''||clean==='+'?1:clean==='-'?-1:Number(clean);if(!Number.isFinite(n))throw new Error('Use numeric coefficients only.');out[variable]+=n;}else{const n=Number(term);if(!Number.isFinite(n))throw new Error('Use only x, y, z and numeric constants.');out[3]+=n;}}return out;};
-  const l=side(sides[0]),r=side(sides[1]);return l.map((v,i)=>v-r[i]);
+  const l=side(sides[0]),r=side(sides[1]);return l.map((v,i)=>i===3?r[i]-v:v-r[i]);
  };
  try{
   const rows=equations.map(parse);const n=Math.max(...rows.map(row=>row.slice(0,3).reduce((last,v,i)=>Math.abs(v)>1e-12?i+1:last,0)));
