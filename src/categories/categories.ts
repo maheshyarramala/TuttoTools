@@ -222,6 +222,23 @@ export const CATEGORIES: CategoryDefinition[] = [
         'Unit converters, timers, world clocks, printable calendars, date calculators, and daily planners for distraction-free work.',
     },
   },
+  {
+    id: 'education',
+    name: 'Education Tools',
+    shortName: 'Education',
+    slug: 'education',
+    route: '/tools/education',
+    description:
+      'Study smarter, prepare for exams, organize learning and track academic progress with free education tools.',
+    iconName: 'GraduationCap',
+    accentClass: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
+    plannedPhase: 'Phase 35',
+    seo: {
+      title: 'Free Online Education & Student Academic Tools | TuttoTools',
+      description:
+        'Study planner, flashcard maker, quiz maker, exam tracker, Pomodoro timer, CGPA/SGPA converters, grade and attendance calculators free in your browser.',
+    },
+  },
 ];
 
 export const CATEGORY_MAP: Record<ToolCategoryId, CategoryDefinition> = CATEGORIES.reduce(

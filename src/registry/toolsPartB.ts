@@ -149,6 +149,36 @@ const FreelanceRateCalculatorTool = lazy(
   () => import('../tools/calculators/FreelanceRateCalculatorTool'),
 );
 
+// Phase 35 — Education Tools (#160–#169)
+const StudyPlannerTool = lazy(() => import('../tools/education/StudyPlannerTool'));
+const FlashcardMakerTool = lazy(() => import('../tools/education/FlashcardMakerTool'));
+const QuizMakerTool = lazy(() => import('../tools/education/QuizMakerTool'));
+const ExamPreparationTrackerTool = lazy(
+  () => import('../tools/education/ExamPreparationTrackerTool'),
+);
+const StudyFocusTimerTool = lazy(() => import('../tools/education/StudyFocusTimerTool'));
+const CgpaToPercentageTool = lazy(() => import('../tools/education/CgpaToPercentageTool'));
+const SgpaToCgpaTool = lazy(() => import('../tools/education/SgpaToCgpaTool'));
+const StudentGradeCalculatorTool = lazy(
+  () => import('../tools/education/StudentGradeCalculatorTool'),
+);
+const ExamMarksPercentageTool = lazy(
+  () => import('../tools/education/ExamMarksPercentageTool'),
+);
+const AttendanceCalculatorTool = lazy(
+  () => import('../tools/education/AttendanceCalculatorTool'),
+);
+const SmartNotesOrganizerTool = lazy(
+  () => import('../tools/education/SmartNotesOrganizerTool'),
+);
+const AssignmentWorksheetMakerTool = lazy(
+  () => import('../tools/education/AssignmentWorksheetMakerTool'),
+);
+const CitationGeneratorTool = lazy(() => import('../tools/education/CitationGeneratorTool'));
+const EssayReadabilityCheckerTool = lazy(
+  () => import('../tools/education/EssayReadabilityCheckerTool'),
+);
+
 export const TOOLS_PART_B: ToolDefinition[] = [
   // =========================================================================
   // CATEGORY 7: TEXT TOOLS (10) — Phase 7 (Available)
@@ -3351,6 +3381,609 @@ export const TOOLS_PART_B: ToolDefinition[] = [
     ],
     privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
     limitationsNote: 'Planning estimator only; consult an accountant for exact regional self-employment tax rules.',
+  },
+
+  // =========================================================================
+  // CATEGORY 14: EDUCATION TOOLS (10) — Phase 35 (Batch A + Batch B)
+  // =========================================================================
+  {
+    id: 'study-planner',
+    number: 160,
+    name: 'Study Planner',
+    slug: 'study-planner',
+    category: 'education',
+    shortDescription:
+      'Plan daily and weekly study schedules by subject, chapter, topic, priority, and time slots with overlap warnings.',
+    description:
+      'Organize subjects with color labels, chapters, and topics; schedule daily or weekly study blocks with start/end times, duration, and priority; detect time-slot overlaps; reorder tasks; and export/import JSON backups locally.',
+    keywords: [
+      'study planner',
+      'study schedule',
+      'weekly timetable',
+      'student planner',
+      'revision schedule',
+    ],
+    iconName: 'BookOpen',
+    status: 'available',
+    popular: true,
+    phase: 35,
+    processingMode: 'browser-local',
+    component: StudyPlannerTool,
+    seo: {
+      title: 'Study Planner — Free Weekly & Daily Student Timetable | TuttoTools',
+      description:
+        'Organize subjects, chapters, daily study tasks, and weekly timetables privately in your browser with automatic overlap detection and local saving.',
+    },
+    instructions: [
+      'Add your subjects with color labels and chapters.',
+      'Create study tasks with date, start/end times, duration, and priority.',
+      'Switch between Daily/List and Weekly Calendar views, reorder tasks, or export JSON backups.',
+    ],
+    faqs: [
+      {
+        question: 'Where is my study schedule saved?',
+        answer:
+          'All subjects and study tasks stay strictly in your browser localStorage on this device. Export JSON anytime to move your plan to another browser.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Data stays local to this browser unless exported as JSON.',
+  },
+  {
+    id: 'flashcard-maker',
+    number: 161,
+    name: 'Flashcard Maker',
+    slug: 'flashcard-maker',
+    category: 'education',
+    shortDescription:
+      'Create study decks with spaced repetition, interactive flip cards, keyboard shortcuts, and JSON/CSV import & export.',
+    description:
+      'Build multiple flashcard decks organized by category and tags, review cards with interactive flipping and keyboard shortcuts (Space, Arrows, 1-4), track mastery with SM-2 spaced repetition ratings, filter Due Today cards, and import/export JSON or CSV decks.',
+    keywords: [
+      'flashcard maker',
+      'spaced repetition',
+      'study cards',
+      'anki alternative',
+      'revision flashcards',
+    ],
+    iconName: 'Layers',
+    status: 'available',
+    popular: true,
+    phase: 35,
+    processingMode: 'browser-local',
+    component: FlashcardMakerTool,
+    seo: {
+      title: 'Flashcard Maker — Free Spaced Repetition Study Decks | TuttoTools',
+      description:
+        'Create and review custom flashcard decks with spaced repetition ratings, keyboard shortcuts, and JSON/CSV import-export directly in your browser.',
+    },
+    instructions: [
+      'Create a deck or select the built-in sample deck, then add flashcards with optional tags and **bold**/`code` formatting.',
+      'Click Study Deck, press Space to flip cards, and rate recall with Again, Hard, Good, or Easy.',
+      'Export or import decks as portable JSON or CSV files.',
+    ],
+    faqs: [
+      {
+        question: 'How does the spaced repetition filter work?',
+        answer:
+          'Rating cards as Again, Hard, Good, or Easy adjusts each card’s next review interval and due date automatically so you focus on Due Today cards first.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Stored locally in browser storage; export JSON or CSV backups for long-term archiving.',
+  },
+  {
+    id: 'quiz-mcq-maker',
+    number: 162,
+    name: 'Quiz & MCQ Maker',
+    slug: 'quiz-mcq-maker',
+    category: 'education',
+    shortDescription:
+      'Build custom multiple-choice quizzes, practice with instant feedback or timed exam mode, and review detailed score history.',
+    description:
+      'Author multiple-choice tests with 2–6 options, explanations, difficulty, and topic tags; launch Practice or timed Exam sessions with question/option shuffling; review answer explanations; track attempt score history; and import/export JSON or CSV.',
+    keywords: [
+      'quiz maker',
+      'mcq maker',
+      'practice test generator',
+      'mock exam builder',
+      'multiple choice quiz',
+    ],
+    iconName: 'CheckSquare',
+    status: 'available',
+    phase: 35,
+    processingMode: 'browser-local',
+    component: QuizMakerTool,
+    seo: {
+      title: 'Quiz & MCQ Maker — Free Practice Test & Timed Exam Builder | TuttoTools',
+      description:
+        'Create multiple-choice quizzes, run Practice or timed Exam sessions, review detailed explanations, and save attempt history privately in your browser.',
+    },
+    instructions: [
+      'Add multiple-choice questions (2–6 options) with explanations, difficulty, and topic tags.',
+      'Configure Practice or Exam mode, optional countdown timer, and question/option shuffling.',
+      'Submit your attempt to review every answer explanation and track saved attempt scores.',
+    ],
+    faqs: [
+      {
+        question: 'What happens if the exam countdown timer hits zero?',
+        answer:
+          'Your quiz auto-submits automatically once using a single submission guard so all answered questions are scored and saved cleanly.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Quizzes and attempt history remain in local browser storage unless exported.',
+  },
+  {
+    id: 'exam-preparation-tracker',
+    number: 163,
+    name: 'Exam Preparation Tracker',
+    slug: 'exam-preparation-tracker',
+    category: 'education',
+    shortDescription:
+      'Track exam countdowns, subject/chapter/topic syllabus completion, overdue revisions, and downloadable PDF progress reports.',
+    description:
+      'Manage multiple target exams with live days-remaining countdowns, hierarchical subject -> chapter -> topic syllabus trees, completion statuses, scheduled repeat revisions with overdue alerts, daily prep counters, print view, JSON backup, and PDF progress reports.',
+    keywords: [
+      'exam preparation tracker',
+      'syllabus tracker',
+      'revision planner',
+      'exam countdown',
+      'study progress tracker',
+    ],
+    iconName: 'Target',
+    status: 'available',
+    phase: 35,
+    processingMode: 'browser-local',
+    component: ExamPreparationTrackerTool,
+    seo: {
+      title: 'Exam Preparation Tracker — Syllabus & Revision Planner | TuttoTools',
+      description:
+        'Track exam countdowns, syllabus completion by subject and chapter, overdue revisions, and PDF progress reports completely offline in your browser.',
+    },
+    instructions: [
+      'Create or pick an exam and set its target exam date.',
+      'Organize subjects, chapters, and topics with importance levels, completion status, and optional repeat revision intervals.',
+      'Review overdue vs upcoming revisions in the Revision Planner tab or export a PDF report.',
+    ],
+    faqs: [
+      {
+        question: 'How do repeating topic revisions work?',
+        answer:
+          'Set a repeat interval (e.g., 7 days) on any topic. Clicking Revise Done increments your revision count and automatically schedules the next due date.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Saved in local browser storage; use Export JSON or Download PDF for permanent backups.',
+  },
+  {
+    id: 'study-focus-timer',
+    number: 164,
+    name: 'Study Focus Timer',
+    slug: 'study-focus-timer',
+    category: 'education',
+    shortDescription:
+      'Timestamp-accurate Pomodoro & custom study focus timer with subject tracking, weekly charts, chime, and session logs.',
+    description:
+      'Stay focused with classic 25/5/15 Pomodoro or custom focus/break durations, subject and study goal tracking, auto-advance cycles, timestamp-accurate background tab recovery, optional Web Audio chime and browser notifications, and 7-day study analytics.',
+    keywords: [
+      'study focus timer',
+      'pomodoro study timer',
+      'focus session tracker',
+      'study stopwatch',
+      'deep work timer',
+    ],
+    iconName: 'Timer',
+    status: 'available',
+    popular: true,
+    phase: 35,
+    processingMode: 'browser-local',
+    component: StudyFocusTimerTool,
+    seo: {
+      title: 'Study Focus Timer — Pomodoro & Weekly Study Stats | TuttoTools',
+      description:
+        'Timestamp-accurate Pomodoro study timer with subject tracking, customizable break intervals, audio chimes, and daily/weekly focus charts.',
+    },
+    instructions: [
+      'Pick a study subject, optional session goal, and focus/break durations (or keep classic 25/5/15 Pomodoro).',
+      'Press Start Focus; remaining time is computed from system timestamps so switching browser tabs never causes timer drift.',
+      'Track completed sessions and review your daily and 7-day focus minutes automatically.',
+    ],
+    faqs: [
+      {
+        question: 'Will my Pomodoro timer pause or drift if I switch tabs?',
+        answer:
+          'No. Remaining time is stored as a target end timestamp in localStorage and re-synchronized whenever you switch back or reload the page.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Browser desktop notifications appear only if you explicitly toggle them on and grant permission.',
+  },
+  {
+    id: 'cgpa-to-percentage',
+    number: 165,
+    name: 'CGPA to Percentage Converter',
+    slug: 'cgpa-to-percentage',
+    category: 'education',
+    shortDescription:
+      'Convert CGPA on 10, 4, 5, 7, or custom scales to percentage using CBSE 9.5, university offset, linear, or custom formulas.',
+    description:
+      'Convert CGPA to equivalent percentage accurately across 10.0, 4.0, 5.0, 7.0, and custom scales with transparent formula options (CBSE × 9.5, linear scaling, VTU/MAKAUT offset rules, or custom multiplier & offset), division classification, copy, and PDF report.',
+    keywords: [
+      'cgpa to percentage',
+      'cgpa calculator',
+      'cbse cgpa to percentage',
+      '10 point cgpa converter',
+      'university cgpa percentage',
+    ],
+    iconName: 'GraduationCap',
+    status: 'available',
+    popular: true,
+    phase: 35,
+    processingMode: 'browser-local',
+    component: CgpaToPercentageTool,
+    seo: {
+      title: 'CGPA to Percentage Converter — 10, 4, 5 & Custom Scale | TuttoTools',
+      description:
+        'Convert CGPA to percentage across CBSE 9.5, university offset, linear, and custom multiplier formulas with downloadable PDF calculation report.',
+    },
+    instructions: [
+      'Select your grading scale (10.0, 4.0, 5.0, 7.0, or Custom) and enter your CGPA.',
+      'Choose the conversion formula specified by your board or university (or enter a custom multiplier & offset).',
+      'Copy the formatted summary or download a PDF academic calculation report.',
+    ],
+    faqs: [
+      {
+        question: 'Does every Indian university multiply CGPA by 9.5?',
+        answer:
+          'No. The × 9.5 factor is CBSE-specific. Many engineering and state universities use CGPA × 10, (CGPA − 0.5) × 10, (CGPA − 0.75) × 10, or institution-specific conversion tables.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Always verify the official conversion formula printed on your university or board transcript.',
+  },
+  {
+    id: 'sgpa-to-cgpa',
+    number: 166,
+    name: 'SGPA to CGPA Calculator',
+    slug: 'sgpa-to-cgpa',
+    category: 'education',
+    shortDescription:
+      'Calculate cumulative CGPA from semester SGPAs and credits with semester chart, validation, JSON backup, and PDF transcript.',
+    description:
+      'Compute overall CGPA across unlimited semesters using Credit-Weighted CGPA (Σ(SGPA × Credits) / Σ Credits) or Simple Average, compare semester trends visually, optionally apply an institution-specific percentage formula, import/export JSON, and download a PDF breakdown.',
+    keywords: [
+      'sgpa to cgpa',
+      'sgpa calculator',
+      'semester gpa to cgpa',
+      'credit weighted cgpa',
+      'cumulative gpa calculator',
+    ],
+    iconName: 'BarChart3',
+    status: 'available',
+    popular: true,
+    phase: 35,
+    processingMode: 'browser-local',
+    component: SgpaToCgpaTool,
+    seo: {
+      title: 'SGPA to CGPA Calculator — Credit-Weighted Semester GPA | TuttoTools',
+      description:
+        'Convert semester SGPAs and credits into cumulative CGPA accurately with semester charts, strict credit validation, JSON export, and PDF report.',
+    },
+    instructions: [
+      'Choose Credit-Weighted (recommended) or Simple Average and verify your maximum scale.',
+      'Enter each semester’s SGPA and earned credits (add as many semesters as needed).',
+      'Optionally enable an institution-specific percentage formula, review the chart, or export a PDF transcript summary.',
+    ],
+    faqs: [
+      {
+        question: 'Why does credit-weighted CGPA require positive credits for every semester?',
+        answer:
+          'Semesters with higher credit loads affect cumulative GPA more than lighter semesters. Missing credits are flagged clearly rather than silently guessed.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Simple average treats every semester equally and should only be used when credit weights are uniform.',
+  },
+  {
+    id: 'student-grade-calculator',
+    number: 167,
+    name: 'Student Grade Calculator',
+    slug: 'student-grade-calculator',
+    category: 'education',
+    shortDescription:
+      'Compute weighted or total-marks course grades with customizable grade boundaries and target grade shortfall analysis.',
+    description:
+      'Track assignments, internals, midterms, practicals, and final exams in Weighted Average or Total Marks mode; customize and save your institution’s grade boundaries with overlap/gap validation; calculate target grade score gaps; and export a PDF report.',
+    keywords: [
+      'student grade calculator',
+      'weighted grade calculator',
+      'college grade estimator',
+      'target grade calculator',
+      'marks to grade',
+    ],
+    iconName: 'Award',
+    status: 'available',
+    phase: 35,
+    processingMode: 'browser-local',
+    component: StudentGradeCalculatorTool,
+    seo: {
+      title: 'Student Grade Calculator — Weighted & Custom Grade Scale | TuttoTools',
+      description:
+        'Calculate weighted course averages, customize college grading scales cleanly, check target grade requirements, and download PDF grade reports.',
+    },
+    instructions: [
+      'Select Weighted Average (weights sum to 100%) or Total Marks mode.',
+      'Enter obtained marks, maximum marks, and component weights for assignments, exams, and practicals.',
+      'Customize grade boundaries if your university uses a specific scale, check your target grade gap, and export a PDF report.',
+    ],
+    faqs: [
+      {
+        question: 'Are the default grade boundaries official for all universities?',
+        answer:
+          'No. Default bands are customizable placeholders—you can edit every grade label and cutoff percentage and save them locally in your browser.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Default letter grade boundaries are configurable examples and do not represent a universal institutional standard.',
+  },
+  {
+    id: 'exam-percentage-calculator',
+    number: 168,
+    name: 'Exam Marks Percentage Calculator',
+    slug: 'exam-percentage-calculator',
+    category: 'education',
+    shortDescription:
+      'Calculate aggregate exam percentage across unlimited subjects with Theory + Practical splits, pass cutoffs, CSV, and PDF.',
+    description:
+      'Enter marks across any number of subjects with single marks or Theory + Practical breakdowns, optional subject weights, configurable overall and per-subject pass thresholds, shortfall calculations, printable marksheet, CSV export, and PDF report.',
+    keywords: [
+      'exam percentage calculator',
+      'marks percentage calculator',
+      'board marks percentage',
+      'theory practical marks calculator',
+      'marksheet calculator',
+    ],
+    iconName: 'Percent',
+    status: 'available',
+    popular: true,
+    phase: 35,
+    processingMode: 'browser-local',
+    component: ExamMarksPercentageTool,
+    seo: {
+      title: 'Exam Marks Percentage Calculator — Subject & Practical Split | TuttoTools',
+      description:
+        'Calculate total exam marks and percentage across unlimited subjects with Theory + Practical splits, pass status, printable marksheet, CSV, and PDF export.',
+    },
+    instructions: [
+      'Enter each subject’s obtained and maximum marks, or enable Theory + Practical split.',
+      'Set overall and per-subject pass thresholds to identify exact shortfall marks if any subject needs improvement.',
+      'Print your marksheet cleanly, export CSV, or download a formatted PDF marksheet report.',
+    ],
+    faqs: [
+      {
+        question: 'Does it support different maximum marks per subject (like 100, 75, and 50)?',
+        answer:
+          'Yes. Every subject has its own editable maximum marks (or separate Theory Max and Practical Max) and computes exact aggregate totals accurately.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Check your board’s best-of-5 or grace-mark rules if applicable to official certificates.',
+  },
+  {
+    id: 'attendance-calculator',
+    number: 169,
+    name: 'Attendance Percentage Calculator',
+    slug: 'attendance-calculator',
+    category: 'education',
+    shortDescription:
+      'Find classes needed to reach 75% (or custom) attendance, safe absences allowed, and track subject-wise attendance locally.',
+    description:
+      'Calculate live attendance percentage with exact changing-denominator math telling you how many consecutive classes to attend to reach 65%–85%+ or how many classes you can safely miss, plus a persistent subject-wise tracker, JSON backup, and PDF summary.',
+    keywords: [
+      'attendance percentage calculator',
+      '75 percent attendance calculator',
+      'bunk calculator',
+      'college attendance tracker',
+      'classes needed for 75 percent',
+    ],
+    iconName: 'UserCheck',
+    status: 'available',
+    popular: true,
+    phase: 35,
+    processingMode: 'browser-local',
+    component: AttendanceCalculatorTool,
+    seo: {
+      title: 'Attendance Percentage Calculator — 75% Target & Bunk Margin | TuttoTools',
+      description:
+        'Calculate how many consecutive classes are needed to reach 75% attendance or how many classes you can miss, plus save subject-wise attendance locally.',
+    },
+    instructions: [
+      'Enter total classes conducted and classes attended (or classes missed).',
+      'Choose your institution’s attendance requirement (65%, 70%, 75%, 80%, 85%, or Custom).',
+      'Use +1 Present / +1 Absent buttons in the Subject Tracker below to keep your semester log updated locally.',
+    ],
+    faqs: [
+      {
+        question: 'How does the classes-needed calculation account for upcoming total classes?',
+        answer:
+          'Every future attended class increases both numerator and denominator: (attended + x) / (total + x) ≥ target, giving exact whole-class counts rather than static division.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Threshold presets like 75% are common examples; check your university handbook for lab vs lecture rules.',
+  },
+  {
+    id: 'smart-notes-organizer',
+    number: 170,
+    name: 'Smart Notes Organizer',
+    slug: 'smart-notes-organizer',
+    category: 'education',
+    shortDescription:
+      'Organize study notes with subjects, folders, tags, live Markdown preview, pins, search, and MD/TXT/PDF/JSON export.',
+    description:
+      'Write and organize study notes locally using IndexedDB with localStorage fallback. Includes subject/chapter/topic categorization, folders, tags, color labels, pin & favorite toggles, archive/restore, safe Markdown toolbar + live split preview, undo/redo history, Markdown/TXT/PDF exports, JSON backup/restore, and cross-tool text chaining.',
+    keywords: [
+      'smart notes organizer',
+      'study notes app',
+      'markdown study notes',
+      'revision notes',
+      'offline notebook',
+    ],
+    iconName: 'StickyNote',
+    status: 'available',
+    popular: true,
+    phase: 36,
+    processingMode: 'browser-local',
+    component: SmartNotesOrganizerTool,
+    seo: {
+      title: 'Smart Notes Organizer — Free Markdown Study Notes App | TuttoTools',
+      description:
+        'Organize study notes by subject, folder, and tags with live Markdown preview, archive/pin controls, PDF export, and local JSON backup.',
+    },
+    instructions: [
+      'Create a note, assign a subject, folder, chapter, and tags, then write in plain text or Markdown.',
+      'Switch between Edit, Split Preview, Reading View, or Distraction-Free writing modes.',
+      'Search notes, filter by tag/folder/view, export as Markdown/TXT/PDF, or back up all notes via JSON.',
+    ],
+    faqs: [
+      {
+        question: 'Where are my study notes stored?',
+        answer:
+          'Notes are stored locally on your device using IndexedDB with localStorage fallback—never uploaded to any server. Export JSON backups anytime for portability.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Data persists locally in this browser; export JSON regularly to transfer notes between devices.',
+  },
+  {
+    id: 'assignment-worksheet-maker',
+    number: 171,
+    name: 'Assignment & Worksheet Maker',
+    slug: 'assignment-worksheet-maker',
+    category: 'education',
+    shortDescription:
+      'Build printable assignments, quizzes, and practice sheets with 9 question types and separate Student & Teacher PDFs.',
+    description:
+      'Author custom worksheets and assignments supporting 9 question types (MCQ, True/False, Fill in the Blanks, Short/Long Answer, Match the Following, Numbered Exercise, Math Problem, Custom) with marks totaling, logo & question diagrams, A4 Portrait/Landscape pagination, print view, and strict separation between Student sheets and Teacher Answer Key PDFs.',
+    keywords: [
+      'worksheet maker',
+      'assignment builder',
+      'printable quiz maker',
+      'teacher answer key pdf',
+      'math worksheet generator',
+    ],
+    iconName: 'ClipboardList',
+    status: 'available',
+    popular: true,
+    phase: 36,
+    processingMode: 'browser-local',
+    component: AssignmentWorksheetMakerTool,
+    seo: {
+      title: 'Assignment & Worksheet Maker — Student & Teacher Key PDFs | TuttoTools',
+      description:
+        'Create printable classroom worksheets and assignments with 9 question types, diagrams, and cleanly separated Student and Teacher Answer Key PDFs.',
+    },
+    instructions: [
+      'Configure document metadata, logo, orientation (A4 Portrait/Landscape), margins, and instructions.',
+      'Add any combination of 9 question types with marks, optional PNG/JPEG diagrams, and teacher answer keys.',
+      'Toggle Live Preview between Student Copy and Teacher Key, print directly, or download separate PDFs.',
+    ],
+    faqs: [
+      {
+        question: 'Are answer keys hidden in the Student PDF?',
+        answer:
+          'Yes. Student PDF exports and Student Preview strictly omit correct choices, blank keys, sample solutions, and explanations.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Uploaded logos and question images accept verified PNG or JPEG files up to 2 MB.',
+  },
+  {
+    id: 'citation-generator',
+    number: 172,
+    name: 'Citation & Reference Generator',
+    slug: 'citation-generator',
+    category: 'education',
+    shortDescription:
+      'Format APA 7, MLA 9, Chicago, IEEE, and Harvard citations across 10 source types and export TXT, DOCX, PDF, or JSON.',
+    description:
+      'Generate full bibliography references, parenthetical citations, narrative citations, and Chicago footnotes across APA 7th, MLA 9th, Chicago Author-Date, Chicago Notes & Bibliography, IEEE, and Harvard (Cite Them Right) without ever inventing missing fields. Manage multi-source lists and export as TXT, DOCX, PDF, or JSON.',
+    keywords: [
+      'citation generator',
+      'apa 7 citation',
+      'mla 9 citation',
+      'ieee reference generator',
+      'chicago bibliography maker',
+    ],
+    iconName: 'Quote',
+    status: 'available',
+    popular: true,
+    phase: 36,
+    processingMode: 'browser-local',
+    component: CitationGeneratorTool,
+    seo: {
+      title: 'Citation & Reference Generator — APA 7, MLA 9, Chicago & IEEE | TuttoTools',
+      description:
+        'Format APA 7, MLA 9, Chicago, IEEE, and Harvard citations across 10 source types locally and export Works Cited or References as TXT, DOCX, or PDF.',
+    },
+    instructions: [
+      'Pick a citation style (APA 7, MLA 9, Chicago AD, Chicago N&B, IEEE, or Harvard) and source type.',
+      'Add individual or organizational authors, title, publication details, and DOI/URL.',
+      'Copy in-text & reference citations or build a multi-source bibliography exported as TXT, DOCX, PDF, or JSON.',
+    ],
+    faqs: [
+      {
+        question: 'Does the generator invent missing dates or publisher names?',
+        answer:
+          'Never. Missing recommended metadata triggers clear notices and follows style conventions (such as n.d. where appropriate) instead of fabricating details.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Harvard follows the Cite Them Right style; always confirm department-specific punctuation preferences.',
+  },
+  {
+    id: 'essay-readability-checker',
+    number: 173,
+    name: 'Essay & Readability Checker',
+    slug: 'essay-readability-checker',
+    category: 'education',
+    shortDescription:
+      'Check essay word targets, Flesch-Kincaid & Gunning Fog readability, sentence pacing, repetition, and paragraph structure locally.',
+    description:
+      'Analyze essays and assignments privately in your browser for word/character/sentence/paragraph statistics, optional word-count targets, English readability scores (Flesch Reading Ease, Flesch-Kincaid Grade, Gunning Fog), conservative writing diagnostics, non-Latin script detection, and heuristic paragraph structure feedback.',
+    keywords: [
+      'essay checker',
+      'readability checker',
+      'flesch kincaid calculator',
+      'gunning fog index',
+      'essay word target checker',
+    ],
+    iconName: 'BookMarked',
+    status: 'available',
+    popular: true,
+    phase: 36,
+    processingMode: 'browser-local',
+    component: EssayReadabilityCheckerTool,
+    seo: {
+      title: 'Essay & Readability Checker — Flesch-Kincaid, Gunning Fog & Pacing | TuttoTools',
+      description:
+        'Check essay word counts, English readability scores, long sentences, repeated words, and heuristic paragraph structure privately in your browser.',
+    },
+    instructions: [
+      'Paste, type, or upload a .txt/.md essay draft and optionally set a target word count.',
+      'Inspect reading/speaking times, readability grades (for English text), and sentence length pacing.',
+      'Review conservative style diagnostics, export a text report, or hand off your draft to Word Counter or Document Studio.',
+    ],
+    faqs: [
+      {
+        question: 'What happens if I paste Telugu, Hindi, or another non-Latin essay?',
+        answer:
+          'Non-Latin scripts are detected automatically. English syllable-based formulas (Flesch-Kincaid, Gunning Fog) are disabled with a clear notice while universal word, grapheme, sentence, and paragraph statistics remain active.',
+      },
+    ],
+    privacyNote: ACTIVE_PRODUCTIVITY_PRIVACY_NOTE,
+    limitationsNote: 'Readability metrics estimate sentence and syllable complexity only; writing quality diagnostics and structure checks are transparent rule-based heuristics.',
   },
 
 ];

@@ -1,5 +1,5 @@
 import { Check, Copy, Download, ShieldCheck } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DevCodeEditor } from '../../components/developer/DevCodePanel';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { useToast } from '../../hooks/useToast';
@@ -8,13 +8,26 @@ import {
   renderSafeMarkdown,
   SAMPLE_MARKDOWN,
 } from '../../services/developer/markdownService';
-import { downloadBlob } from '../../services/fileService';
+import { downloadBlob, readFileAsText } from '../../services/fileService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import type { ToolDefinition } from '../../types/tool';
 
 export default function MarkdownEditorTool({ tool }: { tool: ToolDefinition }) {
   const [markdown, setMarkdown] = useState(SAMPLE_MARKDOWN);
   const [copiedTarget, setCopiedTarget] = useState<'md' | 'html' | null>(null);
   const { showToast } = useToast();
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (!handoff) return;
+    let active = true;
+    void readFileAsText(handoff.file).then((content) => {
+      if (active) setMarkdown(content);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tool.slug]);
 
   const rendered = useMemo(() => renderSafeMarkdown(markdown), [markdown]);
 

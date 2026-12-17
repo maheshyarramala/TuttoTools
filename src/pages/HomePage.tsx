@@ -142,7 +142,7 @@ const HOME_FAQS = [
   },
   {
     question: `Are all ${TOTAL_TOOLS_COUNT} tools live today?`,
-    answer: `Nearly all tools across all ${TOTAL_CATEGORIES_COUNT} categories—PDF, Image, Developer, Data & Spreadsheets, Business, Calculators, Text, Design, QR & Barcode, Media, Social Media, Security, and Productivity—are live and run locally in your browser. Any planned utility still under development is clearly labeled Coming Soon on its card and tool page.`,
+    answer: `Nearly all tools across all ${TOTAL_CATEGORIES_COUNT} categories—PDF, Image, Developer, Data & Spreadsheets, Business, Calculators, Text, Design, QR & Barcode, Media, Social Media, Security, Productivity, and Education—are live and run locally in your browser. Any planned utility still under development is clearly labeled Coming Soon on its card and tool page.`,
   },
   {
     question: 'Are my files uploaded to a remote server?',

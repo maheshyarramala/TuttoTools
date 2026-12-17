@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { TextActionToolbar } from '../../components/text/TextToolShared';
+import { readFileAsText } from '../../services/fileService';
 import { convertCase, type TextCaseMode } from '../../services/text/textProcessingService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import type { ToolDefinition } from '../../types/tool';
 
 const CASE_MODES: { id: TextCaseMode; label: string }[] = [
@@ -21,6 +23,18 @@ const SAMPLE_CASE_TEXT = 'hello world from tuttotools! convert_your_headings and
 export default function CaseConverterTool({ tool }: { tool: ToolDefinition }) {
   const [input, setInput] = useState(SAMPLE_CASE_TEXT);
   const [mode, setMode] = useState<TextCaseMode>('title');
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (!handoff) return;
+    let active = true;
+    void readFileAsText(handoff.file).then((content) => {
+      if (active) setInput(content);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tool.slug]);
 
   const output = useMemo(() => convertCase(input, mode), [input, mode]);
 

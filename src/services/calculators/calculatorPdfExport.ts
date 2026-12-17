@@ -7,10 +7,22 @@ export interface CalculatorPdfScheduleRow {
   interestMinor: number;
   closingBalanceMinor: number;
 }
+export interface CalculatorPdfTable {
+  title?: string;
+  headers: string[];
+  rows: string[][];
+}
+
 interface CalculatorPdfOptions {
   monthlySchedule?: CalculatorPdfScheduleRow[];
   currency?: string;
+  subtitle?: string;
+  reportDate?: string;
+  formula?: string;
+  disclaimer?: string;
+  tables?: CalculatorPdfTable[];
 }
+
 const navy = rgb(0.05, 0.12, 0.24);
 const blue = rgb(0.16, 0.35, 0.72);
 const muted = rgb(0.38, 0.43, 0.51);
@@ -19,22 +31,43 @@ const clean = (s: string) => String(s ?? '').replace(/[^\x20-\x7E]/g, ' ').trim(
 const money = (minor: number, currency: string) =>
   `${currency} ${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((minor || 0) / 100)}`;
 
+function wrapTextLines(text: string, maxChars: number): string[] {
+  const safe = clean(text);
+  if (!safe) return [];
+  const words = safe.split(/\s+/);
+  const out: string[] = [];
+  let line = '';
+  for (const w of words) {
+    if (!line) {
+      line = w;
+    } else if (line.length + 1 + w.length <= maxChars) {
+      line += ` ${w}`;
+    } else {
+      out.push(line);
+      line = w;
+    }
+  }
+  if (line) out.push(line);
+  return out;
+}
+
 export async function createCalculatorPdf(title: string, reportLines: string[], options: CalculatorPdfOptions = {}): Promise<Blob> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(title);
   pdf.setAuthor('TuttoTools');
-  pdf.setSubject('Calculator result report');
+  pdf.setSubject(options.subtitle || 'Calculator result report');
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const margin = 42;
   const page = pdf.addPage([595.28, 841.89]);
   const width = 595.28;
   const height = 841.89;
+  const reportDateText = clean(options.reportDate || new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: '2-digit' }));
   page.drawRectangle({ x: 0, y: height - 112, width, height: 112, color: navy });
   page.drawText('TuttoTools', { x: margin, y: height - 34, size: 11, font: bold, color: rgb(1, 1, 1) });
-  page.drawText('CALCULATION REPORT', { x: margin, y: height - 53, size: 7, font: bold, color: rgb(0.7, 0.79, 0.94) });
+  page.drawText(clean(options.subtitle || 'CALCULATION REPORT').toUpperCase(), { x: margin, y: height - 53, size: 7, font: bold, color: rgb(0.7, 0.79, 0.94) });
   page.drawText(clean(title).slice(0, 68), { x: margin, y: height - 83, size: 18, font: bold, color: rgb(1, 1, 1) });
-  page.drawText('Generated locally by TuttoTools', { x: margin, y: height - 99, size: 7, font: regular, color: rgb(0.82, 0.87, 0.95) });
+  page.drawText(`Generated locally by TuttoTools  |  Date: ${reportDateText}`, { x: margin, y: height - 99, size: 7, font: regular, color: rgb(0.82, 0.87, 0.95) });
 
   let y = height - 145;
   page.drawText('RESULT SUMMARY', { x: margin, y, size: 8, font: bold, color: blue });
@@ -52,15 +85,87 @@ export async function createCalculatorPdf(title: string, reportLines: string[], 
     page.drawText(label.slice(0, 45), { x: x + 8, y: cy + 22, size: 7, font: regular, color: muted, maxWidth: cardW - 16 });
     page.drawText(value.slice(0, 48), { x: x + 8, y: cy + 8, size: 9, font: bold, color: navy, maxWidth: cardW - 16 });
   });
-  y -= Math.ceil(Math.min(summary.length, 14) / 2) * 43 + 22;
-  for (const line of reportLines.filter(line => line.startsWith('## '))) {
-    if (y < 110) break;
-    page.drawText(clean(line.slice(3)).toUpperCase(), { x: margin, y, size: 8, font: bold, color: blue });
-    y -= 15;
+  y -= Math.ceil(Math.min(summary.length, 14) / 2) * 43 + 18;
+
+  if (options.formula && y > 130) {
+    page.drawText('FORMULA & DERIVATION', { x: margin, y, size: 8, font: bold, color: blue });
+    y -= 14;
+    for (const fLine of wrapTextLines(options.formula, 92).slice(0, 5)) {
+      if (y < 90) break;
+      page.drawText(fLine, { x: margin, y, size: 8, font: regular, color: navy });
+      y -= 12;
+    }
+    y -= 6;
   }
+
+  for (const line of reportLines.filter(line => line.startsWith('## '))) {
+    if (y < 90) break;
+    page.drawText(clean(line.slice(3)).toUpperCase(), { x: margin, y, size: 8, font: bold, color: blue });
+    y -= 14;
+  }
+
   page.drawLine({ start: { x: margin, y: 62 }, end: { x: width - margin, y: 62 }, thickness: 0.6, color: border });
-  page.drawText('Planning estimate only. Confirm rates, fees, taxes and terms with your lender.', { x: margin, y: 46, size: 7, font: regular, color: muted });
-  page.drawText('All calculations are performed in your browser.', { x: margin, y: 34, size: 7, font: regular, color: muted });
+  page.drawText(
+    clean(options.disclaimer || 'Planning estimate only. Confirm rates, rules, and institutional policies separately.').slice(0, 120),
+    { x: margin, y: 46, size: 7, font: regular, color: muted },
+  );
+  page.drawText('All calculations are performed locally in your browser.', { x: margin, y: 34, size: 7, font: regular, color: muted });
+
+  for (const table of options.tables ?? []) {
+    if (table.headers.length === 0 || table.rows.length === 0) continue;
+    const colCount = table.headers.length;
+    const usableW = width - margin * 2;
+    const colW = usableW / colCount;
+    const rowsPerTablePage = 28;
+    for (let offset = 0; offset < table.rows.length; offset += rowsPerTablePage) {
+      const tp = pdf.addPage([width, height]);
+      tp.drawRectangle({ x: 0, y: height - 76, width, height: 76, color: navy });
+      tp.drawText(clean(`TuttoTools  |  ${table.title || title}`).slice(0, 72), { x: margin, y: height - 34, size: 11, font: bold, color: rgb(1, 1, 1) });
+      tp.drawText(`Detailed breakdown  |  Rows ${offset + 1}-${Math.min(offset + rowsPerTablePage, table.rows.length)} of ${table.rows.length}`, { x: margin, y: height - 54, size: 8, font: regular, color: rgb(0.82, 0.87, 0.95) });
+
+      let tx = margin;
+      const topY = height - 104;
+      table.headers.forEach((h) => {
+        tp.drawRectangle({ x: tx, y: topY - 22, width: colW, height: 22, color: blue });
+        tp.drawText(clean(h).slice(0, Math.max(8, Math.floor(colW / 5))), {
+          x: tx + 5,
+          y: topY - 14,
+          size: 7.5,
+          font: bold,
+          color: rgb(1, 1, 1),
+          maxWidth: colW - 10,
+        });
+        tx += colW;
+      });
+
+      let ry = topY - 22;
+      table.rows.slice(offset, offset + rowsPerTablePage).forEach((row, rIdx) => {
+        ry -= 20;
+        tx = margin;
+        table.headers.forEach((_, cIdx) => {
+          const val = clean(row[cIdx] ?? '');
+          tp.drawRectangle({
+            x: tx,
+            y: ry,
+            width: colW,
+            height: 20,
+            color: rIdx % 2 === 0 ? rgb(0.97, 0.98, 0.99) : rgb(1, 1, 1),
+            borderColor: border,
+            borderWidth: 0.3,
+          });
+          tp.drawText(val.slice(0, Math.max(8, Math.floor(colW / 4.4))), {
+            x: tx + 5,
+            y: ry + 6.5,
+            size: 7.2,
+            font: cIdx === 0 ? bold : regular,
+            color: cIdx === 0 ? navy : muted,
+            maxWidth: colW - 10,
+          });
+          tx += colW;
+        });
+      });
+    }
+  }
 
   const schedule = options.monthlySchedule ?? [];
   const currency = clean(options.currency || 'INR') || 'INR';

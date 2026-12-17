@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { TextActionToolbar } from '../../components/text/TextToolShared';
+import { readFileAsText } from '../../services/fileService';
 import {
   analyzeReadabilityAndKeywords,
   analyzeWords,
 } from '../../services/text/textProcessingService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import type { ToolDefinition } from '../../types/tool';
 
 const SAMPLE_TEXT = `TuttoTools processes your writing directly in your browser without sending text to external servers.
@@ -13,6 +15,19 @@ Good technical writing favors clarity, short sentences, and active verbs. Keep p
 
 export default function WordCounterTool({ tool }: { tool: ToolDefinition }) {
   const [text, setText] = useState(SAMPLE_TEXT);
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (!handoff) return;
+    let active = true;
+    void readFileAsText(handoff.file).then((content) => {
+      if (active) setText(content);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tool.slug]);
+
   const stats = useMemo(() => analyzeWords(text), [text]);
   const readability = useMemo(() => analyzeReadabilityAndKeywords(text), [text]);
 

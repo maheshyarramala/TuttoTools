@@ -1,6 +1,6 @@
 import { Download, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
-import { createCalculatorPdf, type CalculatorPdfScheduleRow } from '../../services/calculators/calculatorPdfExport';
+import { createCalculatorPdf, type CalculatorPdfScheduleRow, type CalculatorPdfTable } from '../../services/calculators/calculatorPdfExport';
 import { downloadBlob } from '../../services/fileService';
 
 interface Props {
@@ -10,8 +10,23 @@ interface Props {
   disabled?: boolean;
   monthlySchedule?: CalculatorPdfScheduleRow[];
   currency?: string;
+  subtitle?: string;
+  formula?: string;
+  disclaimer?: string;
+  tables?: CalculatorPdfTable[];
 }
-export function CalculatorPdfExportButton({ title, fileName, lines, disabled = false, monthlySchedule, currency }: Props) {
+export function CalculatorPdfExportButton({
+  title,
+  fileName,
+  lines,
+  disabled = false,
+  monthlySchedule,
+  currency,
+  subtitle,
+  formula,
+  disclaimer,
+  tables,
+}: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const exportPdf = async () => {
@@ -19,7 +34,14 @@ export function CalculatorPdfExportButton({ title, fileName, lines, disabled = f
     setBusy(true);
     setError('');
     try {
-      const blob = await createCalculatorPdf(title, lines, { monthlySchedule, currency });
+      const blob = await createCalculatorPdf(title, lines, {
+        monthlySchedule,
+        currency,
+        subtitle,
+        formula,
+        disclaimer,
+        tables,
+      });
       downloadBlob(blob, fileName.endsWith('.pdf') ? fileName : fileName + '.pdf');
     } catch {
       setError('PDF could not be generated. Please try again.');

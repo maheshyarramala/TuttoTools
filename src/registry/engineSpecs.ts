@@ -149,6 +149,13 @@ export const CATEGORY_DEFAULT_ENGINE_SPECS: Record<ToolCategoryId, ToolEngineSpe
     supportsCancel: false,
     usesWorker: false,
   },
+  education: {
+    inputMode: 'form',
+    outputMode: 'preview',
+    supportsZipDownload: false,
+    supportsCancel: false,
+    usesWorker: false,
+  },
 };
 
 /**

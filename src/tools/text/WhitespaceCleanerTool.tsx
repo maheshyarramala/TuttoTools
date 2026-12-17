@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { TextActionToolbar } from '../../components/text/TextToolShared';
+import { readFileAsText } from '../../services/fileService';
 import {
   cleanWhitespace,
   type WhitespaceCleanerOptions,
 } from '../../services/text/textProcessingService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import type { ToolDefinition } from '../../types/tool';
 
 const SAMPLE_MESSY = `   First   line    with   extra   spaces   
@@ -24,6 +26,18 @@ export default function WhitespaceCleanerTool({ tool }: { tool: ToolDefinition }
     lineEnding: 'lf',
     tabMode: 'single-space',
   });
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (!handoff) return;
+    let active = true;
+    void readFileAsText(handoff.file).then((content) => {
+      if (active) setInput(content);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tool.slug]);
 
   const output = useMemo(() => cleanWhitespace(input, opts), [input, opts]);
 

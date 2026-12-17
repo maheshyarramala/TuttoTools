@@ -14,7 +14,8 @@ export type ToolCategoryId =
   | 'media'
   | 'social'
   | 'security'
-  | 'productivity';
+  | 'productivity'
+  | 'education';
 
 export type ToolStatus = 'available' | 'partial' | 'coming-soon';
 
@@ -116,7 +117,15 @@ export type ToolIconName =
   | 'CheckSquare'
   | 'FolderEdit'
   | 'Monitor'
-  | 'Archive';
+  | 'Archive'
+  | 'GraduationCap'
+  | 'Award'
+  | 'Target'
+  | 'UserCheck'
+  | 'StickyNote'
+  | 'ClipboardList'
+  | 'Quote'
+  | 'BookMarked';
 
 export interface ToolFaq {
   question: string;

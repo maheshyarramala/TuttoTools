@@ -13,26 +13,26 @@ import {
 } from '../registry/toolRegistry';
 
 describe('TuttoTools Registry & Categories', () => {
-  it('contains all 13 planned categories with unique IDs and routes', () => {
-    expect(TOTAL_CATEGORIES_COUNT).toBe(13);
-    expect(CATEGORIES).toHaveLength(13);
+  it('contains all 14 planned categories with unique IDs and routes', () => {
+    expect(TOTAL_CATEGORIES_COUNT).toBe(14);
+    expect(CATEGORIES).toHaveLength(14);
 
     const ids = new Set(CATEGORIES.map((c) => c.id));
     const routes = new Set(CATEGORIES.map((c) => c.route));
-    expect(ids.size).toBe(13);
-    expect(routes.size).toBe(13);
+    expect(ids.size).toBe(14);
+    expect(routes.size).toBe(14);
   });
 
-  it('registers 153 tools with unique IDs, slugs, and stable ordered numbers', () => {
-    expect(TOTAL_TOOLS_COUNT).toBe(153);
-    expect(TOOLS_REGISTRY).toHaveLength(153);
+  it('registers 167 tools with unique IDs, slugs, and stable ordered numbers', () => {
+    expect(TOTAL_TOOLS_COUNT).toBe(167);
+    expect(TOOLS_REGISTRY).toHaveLength(167);
 
     const ids = new Set(TOOLS_REGISTRY.map((t) => t.id));
     const slugs = new Set(TOOLS_REGISTRY.map((t) => t.slug));
     const numbers = TOOLS_REGISTRY.map((t) => t.number);
-    expect(ids.size).toBe(153);
-    expect(slugs.size).toBe(153);
-    expect(new Set(numbers).size).toBe(153);
+    expect(ids.size).toBe(167);
+    expect(slugs.size).toBe(167);
+    expect(new Set(numbers).size).toBe(167);
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
 
     TOOLS_REGISTRY.forEach((tool, idx) => {
@@ -59,6 +59,7 @@ describe('TuttoTools Registry & Categories', () => {
       social: 3,
       security: 5,
       productivity: 14,
+      education: 14,
     };
 
     for (const [categoryId, expected] of Object.entries(expectedCounts)) {
@@ -66,13 +67,13 @@ describe('TuttoTools Registry & Categories', () => {
     }
   });
 
-  it('honestly reports tool statuses (all 153 tools available across 13 suites)', () => {
+  it('honestly reports tool statuses (all 167 tools available across 14 suites)', () => {
     const counts = getToolStatusCounts();
-    expect(counts.available).toBe(153);
+    expect(counts.available).toBe(167);
     expect(counts['coming-soon']).toBe(0);
 
     const availableTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
-    expect(availableTools).toHaveLength(153);
+    expect(availableTools).toHaveLength(167);
     expect(availableTools.every((tool) => Boolean(tool.component))).toBe(true);
 
     const comingSoonTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'coming-soon');
@@ -91,6 +92,7 @@ describe('TuttoTools Registry & Categories', () => {
     expect(availableTools.filter((tool) => tool.category === 'social')).toHaveLength(3);
     expect(availableTools.filter((tool) => tool.category === 'security')).toHaveLength(5);
     expect(availableTools.filter((tool) => tool.category === 'productivity')).toHaveLength(14);
+    expect(availableTools.filter((tool) => tool.category === 'education')).toHaveLength(14);
     expect(getToolBySlug('video-link-downloader')).toBeUndefined();
     expect(getToolBySlug('social-media-image-saver')?.component).toBeDefined();
     expect(getToolBySlug('gstin-validator')?.number).toBe(122);
@@ -145,6 +147,20 @@ describe('TuttoTools Registry & Categories', () => {
     expect(getToolBySlug('bmi-calculator')?.component).toBeDefined();
     expect(getToolBySlug('roi-calculator')?.component).toBeDefined();
     expect(getToolBySlug('freelance-rate-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('study-planner')?.component).toBeDefined();
+    expect(getToolBySlug('flashcard-maker')?.component).toBeDefined();
+    expect(getToolBySlug('quiz-mcq-maker')?.component).toBeDefined();
+    expect(getToolBySlug('exam-preparation-tracker')?.component).toBeDefined();
+    expect(getToolBySlug('study-focus-timer')?.component).toBeDefined();
+    expect(getToolBySlug('cgpa-to-percentage')?.component).toBeDefined();
+    expect(getToolBySlug('sgpa-to-cgpa')?.component).toBeDefined();
+    expect(getToolBySlug('student-grade-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('exam-percentage-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('attendance-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('smart-notes-organizer')?.component).toBeDefined();
+    expect(getToolBySlug('assignment-worksheet-maker')?.component).toBeDefined();
+    expect(getToolBySlug('citation-generator')?.component).toBeDefined();
+    expect(getToolBySlug('essay-readability-checker')?.component).toBeDefined();
     for (const removedSlug of ['media-link-preview', 'video-thumbnail-extractor', 'video-frame-extractor', 'video-metadata-inspector', 'video-aspect-ratio-converter', 'video-link-downloader']) {
       expect(getToolBySlug(removedSlug)).toBeUndefined();
     }

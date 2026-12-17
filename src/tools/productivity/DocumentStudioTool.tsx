@@ -1,5 +1,5 @@
 import { Download, FileDown, FileUp, FileText, Printer, RotateCcw, ShieldCheck } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { useToast } from '../../hooks/useToast';
 import {
@@ -12,8 +12,9 @@ import {
   type DocxBlock,
   type ParsedDocxDocument,
 } from '../../services/documents/docxService';
-import { downloadBlob, sanitizeFilename } from '../../services/fileService';
+import { downloadBlob, readFileAsArrayBuffer, readFileAsText, sanitizeFilename } from '../../services/fileService';
 import { analyzeReadabilityAndKeywords } from '../../services/text/textProcessingService';
+import { consumeToolHandoff } from '../../services/toolHandoffService';
 import type { ToolDefinition } from '../../types/tool';
 
 type TemplateId = 'blank' | 'letter' | 'report' | 'meeting' | 'resume';
@@ -169,6 +170,32 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
   const [exportingDocx, setExportingDocx] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
+
+  useEffect(() => {
+    const handoff = consumeToolHandoff(tool.slug);
+    if (!handoff) return;
+    let active = true;
+    const lower = handoff.file.name.toLowerCase();
+    if (lower.endsWith('.docx')) {
+      void readFileAsArrayBuffer(handoff.file)
+        .then((buf) => parseDocxBuffer(buf, handoff.file.name))
+        .then((parsed) => {
+          if (!active) return;
+          setTitle(handoff.file.name.replace(/\.docx$/i, ''));
+          setMarkdown(parsedDocxToMarkdown(parsed));
+        })
+        .catch(() => {});
+    } else {
+      void readFileAsText(handoff.file).then((text) => {
+        if (!active) return;
+        setTitle(handoff.file.name.replace(/\.(md|markdown|txt)$/i, '') || 'Imported document');
+        setMarkdown(text);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [tool.slug]);
 
   const rendered = useMemo(() => renderSafeMarkdown(markdown), [markdown]);
   const plainText = useMemo(

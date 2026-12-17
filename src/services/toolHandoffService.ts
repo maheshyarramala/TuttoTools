@@ -103,6 +103,17 @@ const JSON_DESTINATIONS: HandoffDestination[] = [
 
 const WORD_DESTINATIONS: HandoffDestination[] = [
   { slug: 'word-images-to-pdf', label: 'Word to PDF', description: 'Convert .docx into a PDF' },
+  { slug: 'document-studio', label: 'Document Studio', description: 'Edit & export document' },
+];
+
+const TEXT_DESTINATIONS: HandoffDestination[] = [
+  { slug: 'word-counter', label: 'Word Counter', description: 'Count words, chars & reading time' },
+  { slug: 'essay-readability-checker', label: 'Essay & Readability Checker', description: 'Analyze style, readability & structure' },
+  { slug: 'document-studio', label: 'Document Studio', description: 'Format & export DOCX/PDF' },
+  { slug: 'word-images-to-pdf', label: 'Text / Markdown to PDF', description: 'Package cleanly as PDF' },
+  { slug: 'markdown-editor', label: 'Markdown Editor', description: 'Live preview & HTML export' },
+  { slug: 'whitespace-cleaner', label: 'Whitespace Cleaner', description: 'Normalize spaces & line breaks' },
+  { slug: 'case-converter', label: 'Case Converter', description: 'Convert title, sentence, or case' },
 ];
 
 const AUDIO_DESTINATIONS: HandoffDestination[] = [
@@ -191,6 +202,12 @@ export function getHandoffDestinationsForOutput(
     candidates = AUDIO_DESTINATIONS;
   } else if (mime.startsWith('video/') || /\.(mp4|webm|mov|mkv)$/.test(ext)) {
     candidates = VIDEO_DESTINATIONS;
+  } else if (
+    mime.startsWith('text/plain') ||
+    mime.startsWith('text/markdown') ||
+    /\.(txt|md|markdown)$/.test(ext)
+  ) {
+    candidates = TEXT_DESTINATIONS;
   }
 
   return prioritizeDestinations(candidates, currentSlug);

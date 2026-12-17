@@ -12,7 +12,7 @@ export function CategoriesPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
         title={`All ${TOTAL_CATEGORIES_COUNT} Tool Categories | TuttoTools`}
-        description={`Explore all ${TOTAL_CATEGORIES_COUNT} TuttoTools categories spanning PDF, image, developer, data, business, calculators, text, design, QR codes, media, social media, security, and productivity.`}
+        description={`Explore all ${TOTAL_CATEGORIES_COUNT} TuttoTools categories spanning PDF, image, developer, data, business, calculators, text, design, QR codes, media, social media, security, productivity, and education.`}
         canonicalPath="/categories"
         structuredData={[
           {
