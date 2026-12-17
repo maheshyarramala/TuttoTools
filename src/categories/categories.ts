@@ -229,14 +229,14 @@ export const CATEGORIES: CategoryDefinition[] = [
     slug: 'education',
     route: '/tools/education',
     description:
-      'Study smarter, prepare for exams, organize learning and track academic progress with free education tools.',
+      'Study smarter, explore science and mathematics, prepare for exams, organize learning and track academic progress with free education tools.',
     iconName: 'GraduationCap',
     accentClass: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
-    plannedPhase: 'Phase 35',
+    plannedPhase: 'Phase 37',
     seo: {
       title: 'Free Online Education & Student Academic Tools | TuttoTools',
       description:
-        'Study planner, flashcard maker, quiz maker, exam tracker, Pomodoro timer, CGPA/SGPA converters, grade and attendance calculators free in your browser.',
+        'Study planners, flashcards, quizzes, academic calculators, notes, citations, equation solvers, chemistry, physics and periodic table tools free in your browser.',
     },
   },
 ];
