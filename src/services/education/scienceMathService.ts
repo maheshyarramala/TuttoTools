@@ -193,7 +193,7 @@ export function solveLinearSystem(equations:string[]){
   const variableCount=Math.max(...rows.map(row=>row.slice(0,3).reduce((last,value,index)=>Math.abs(value)>1e-12?index+1:last,0)));
   if(!variableCount||rows.some(row=>row.slice(variableCount,3).some(value=>Math.abs(value)>1e-12)))throw new Error('No variables found or unsupported variable ordering.');
   if(rows.length<variableCount)throw new Error('Enter at least as many equations as variables.');
-  const matrix=rows.map(row=>row.slice(0,variableCount+1));
+  const matrix=rows.map(row=>[...row.slice(0,variableCount),row[3]]);
   let pivotRow=0;const pivotColumns:number[]=[];
   for(let column=0;column<variableCount&&pivotRow<matrix.length;column++){
    let bestRow=pivotRow;
