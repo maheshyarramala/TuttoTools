@@ -65,7 +65,7 @@ export function matrixOperation(a: Matrix, b: Matrix | null, op: 'add'|'subtract
 }
 
 const ELEMENTS: Array<[string,string,number,string]> = [
-['H','Hydrogen',1,'nonmetal'],['He','Helium',4,'noble gas'],['Li','Lithium',7,'alkali metal'],['Be','Beryllium',9,'alkaline earth'],['B','Boron',10.81,'metalloid'],['C','Carbon',12.011,'nonmetal'],['N','Nitrogen',14.007,'nonmetal'],['O','Oxygen',15.999,'nonmetal'],['F','Fluorine',18.998,'halogen'],['Ne','Neon',20.18,'noble gas'],
+['H','Hydrogen',1.008,'nonmetal'],['He','Helium',4.0026,'noble gas'],['Li','Lithium',7,'alkali metal'],['Be','Beryllium',9,'alkaline earth'],['B','Boron',10.81,'metalloid'],['C','Carbon',12.011,'nonmetal'],['N','Nitrogen',14.007,'nonmetal'],['O','Oxygen',15.999,'nonmetal'],['F','Fluorine',18.998,'halogen'],['Ne','Neon',20.18,'noble gas'],
 ['Na','Sodium',22.99,'alkali metal'],['Mg','Magnesium',24.305,'alkaline earth'],['Al','Aluminium',26.982,'post-transition metal'],['Si','Silicon',28.085,'metalloid'],['P','Phosphorus',30.974,'nonmetal'],['S','Sulfur',32.06,'nonmetal'],['Cl','Chlorine',35.45,'halogen'],['Ar','Argon',39.948,'noble gas'],['K','Potassium',39.098,'alkali metal'],['Ca','Calcium',40.078,'alkaline earth'],
 ['Sc','Scandium',44.956,'transition metal'],['Ti','Titanium',47.867,'transition metal'],['V','Vanadium',50.942,'transition metal'],['Cr','Chromium',51.996,'transition metal'],['Mn','Manganese',54.938,'transition metal'],['Fe','Iron',55.845,'transition metal'],['Co','Cobalt',58.933,'transition metal'],['Ni','Nickel',58.693,'transition metal'],['Cu','Copper',63.546,'transition metal'],['Zn','Zinc',65.38,'transition metal'],
 ['Ga','Gallium',69.723,'post-transition metal'],['Ge','Germanium',72.63,'metalloid'],['As','Arsenic',74.922,'metalloid'],['Se','Selenium',78.971,'nonmetal'],['Br','Bromine',79.904,'halogen'],['Kr','Krypton',83.798,'noble gas'],['Rb','Rubidium',85.468,'alkali metal'],['Sr','Strontium',87.62,'alkaline earth'],['Y','Yttrium',88.906,'transition metal'],['Zr','Zirconium',91.224,'transition metal'],
@@ -162,19 +162,57 @@ export function solveLinearSystem(equations:string[]){
  const variables=['x','y','z'];
  if(equations.length<1||equations.length>3)return {valid:false,error:'Enter one to three linear equations.'};
  const parse=(source:string)=>{
-  const sides=source.replace(/\s/g,'').split('=');if(sides.length!==2)throw new Error('Each equation must contain one equals sign.');
-  const side=(text:string)=>{const terms=text.match(/[+-]?[^+-]+/g);if(!terms)throw new Error('Invalid equation.');const out=[0,0,0,0];for(const raw of terms){const term=raw.replace(/\*/g,'');const variable=variables.findIndex(v=>new RegExp(v,'i').test(term));if(variable>=0){const clean=term.replace(new RegExp(variables[variable],'i'),'');const n=clean===''||clean==='+'?1:clean==='-'?-1:Number(clean);if(!Number.isFinite(n))throw new Error('Use numeric coefficients only.');out[variable]+=n;}else{const n=Number(term);if(!Number.isFinite(n))throw new Error('Use only x, y, z and numeric constants.');out[3]+=n;}}return out;};
-  const l=side(sides[0]),r=side(sides[1]);return l.map((v,i)=>i===3?r[i]-v:v-r[i]);
+  const sides=source.replace(/\s/g,'').split('=');
+  if(sides.length!==2)throw new Error('Each equation must contain one equals sign.');
+  const side=(expression:string)=>{
+   const terms=expression.match(/[+-]?[^+-]+/g);
+   if(!terms)throw new Error('Invalid equation.');
+   const coefficients=[0,0,0];let constant=0;
+   for(const raw of terms){
+    const term=raw.replace(/\*/g,'');
+    const variableIndex=variables.findIndex(variable=>new RegExp(variable,'i').test(term));
+    if(variableIndex>=0){
+     const variable=variables[variableIndex];
+     const coefficientText=term.replace(new RegExp(variable,'i'),'');
+     const coefficient=coefficientText===''||coefficientText==='+'?1:coefficientText==='-'?-1:Number(coefficientText);
+     if(!Number.isFinite(coefficient))throw new Error('Use numeric coefficients only.');
+     coefficients[variableIndex]+=coefficient;
+    }else{
+     const value=Number(term);
+     if(!Number.isFinite(value))throw new Error('Use only x, y, z and numeric constants.');
+     constant+=value;
+    }
+   }
+   return {coefficients,constant};
+  };
+  const left=side(sides[0]);const right=side(sides[1]);
+  return [...left.coefficients.map((value,index)=>value-right.coefficients[index]),right.constant-left.constant];
  };
  try{
-  const rows=equations.map(parse);const n=Math.max(...rows.map(row=>row.slice(0,3).reduce((last,v,i)=>Math.abs(v)>1e-12?i+1:last,0)));
-  if(!n||rows.some(row=>row.slice(n,3).some(v=>Math.abs(v)>1e-12)))throw new Error('No variables found or unsupported variable ordering.');
-  if(rows.length<n)throw new Error('Enter at least as many equations as variables.');
-  const m=rows.map(row=>row.slice(0,n+1));let pivot=0;
-  for(let col=0;col<n;col++){let best=pivot;for(let r=pivot+1;r<m.length;r++)if(Math.abs(m[r][col])>Math.abs(m[best][col]))best=r;if(Math.abs(m[best][col])<1e-10)continue;[m[pivot],m[best]]=[m[best],m[pivot]];const p=m[pivot][col];for(let j=col;j<=n;j++)m[pivot][j]/=p;for(let r=0;r<m.length;r++){if(r===pivot)continue;const f=m[r][col];for(let j=col;j<=n;j++)m[r][j]-=f*m[pivot][j];}pivot++;}
-  if(m.some(row=>row.slice(0,n).every(v=>Math.abs(v)<1e-9)&&Math.abs(row[n])>1e-9))return {valid:true,result:'No solution (inconsistent system).'};
-  if(pivot<n)return {valid:true,result:'Infinitely many solutions (underdetermined system).'};
-  const values=new Array(n).fill(0);for(let r=0;r<m.length;r++){const col=m[r].findIndex((v,i)=>i<n&&Math.abs(v)>1e-9);if(col>=0)values[col]=m[r][n];}
-  return {valid:true,result:variables.slice(0,n).map((v,i)=>v+' = '+Number(values[i].toPrecision(10))).join(', ')};
- }catch(e){return {valid:false,error:e instanceof Error?e.message:'Could not solve system.'};}
+  const rows=equations.map(parse);
+  const variableCount=Math.max(...rows.map(row=>row.slice(0,3).reduce((last,value,index)=>Math.abs(value)>1e-12?index+1:last,0)));
+  if(!variableCount||rows.some(row=>row.slice(variableCount,3).some(value=>Math.abs(value)>1e-12)))throw new Error('No variables found or unsupported variable ordering.');
+  if(rows.length<variableCount)throw new Error('Enter at least as many equations as variables.');
+  const matrix=rows.map(row=>row.slice(0,variableCount+1));
+  let pivotRow=0;const pivotColumns:number[]=[];
+  for(let column=0;column<variableCount&&pivotRow<matrix.length;column++){
+   let bestRow=pivotRow;
+   for(let row=pivotRow+1;row<matrix.length;row++)if(Math.abs(matrix[row][column])>Math.abs(matrix[bestRow][column]))bestRow=row;
+   if(Math.abs(matrix[bestRow][column])<1e-10)continue;
+   [matrix[pivotRow],matrix[bestRow]]=[matrix[bestRow],matrix[pivotRow]];
+   const pivot=matrix[pivotRow][column];
+   for(let j=column;j<=variableCount;j++)matrix[pivotRow][j]/=pivot;
+   for(let row=0;row<matrix.length;row++){
+    if(row===pivotRow)continue;
+    const factor=matrix[row][column];
+    for(let j=column;j<=variableCount;j++)matrix[row][j]-=factor*matrix[pivotRow][j];
+   }
+   pivotColumns.push(column);pivotRow++;
+  }
+  if(matrix.some(row=>row.slice(0,variableCount).every(value=>Math.abs(value)<1e-9)&&Math.abs(row[variableCount])>1e-9))return {valid:true,result:'No solution (inconsistent system).'};
+  if(pivotColumns.length<variableCount)return {valid:true,result:'Infinitely many solutions (underdetermined system).'};
+  const values=new Array(variableCount).fill(0);
+  pivotColumns.forEach((column,row)=>{values[column]=matrix[row][variableCount];});
+  return {valid:true,result:variables.slice(0,variableCount).map((variable,index)=>variable+' = '+Number(values[index].toPrecision(10))).join(', ')};
+ }catch(error){return {valid:false,error:error instanceof Error?error.message:'Could not solve system.'};}
 }
