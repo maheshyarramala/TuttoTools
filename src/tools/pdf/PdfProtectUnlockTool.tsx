@@ -1,5 +1,5 @@
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, Unlock } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
 import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
 import { useProcessingLifecycle } from '../../hooks/useProcessingLifecycle';
@@ -42,6 +42,10 @@ export default function PdfProtectUnlockTool({ tool }: { tool: ToolDefinition })
   });
 
   const activeFile = lifecycle.files[0];
+  const modeRef = useRef<Mode>(mode);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
 
   // Auto-inspect uploaded PDF and auto-switch to Unlock mode if encrypted
   useEffect(() => {
@@ -54,8 +58,13 @@ export default function PdfProtectUnlockTool({ tool }: { tool: ToolDefinition })
       .then((sec) => {
         if (cancelled) return;
         setDetectedSecurity(sec);
-        if (sec.isEncrypted) {
+        if (sec.isEncrypted && modeRef.current !== 'unlock') {
           setMode('unlock');
+          setPassword('');
+          setConfirmPassword('');
+          setOwnerPassword('');
+          setPreviewBytes(null);
+          setPreviewPages(0);
         }
       })
       .catch(() => {

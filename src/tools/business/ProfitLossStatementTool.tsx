@@ -2,6 +2,7 @@ import { Building2, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { CurrencySelect, DocumentActionBar } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
+import { triggerSafePrint } from '../../utils/print';
 import {
   calculateCashFlowSummary,
   calculateProfitLossSummary,
@@ -341,7 +342,10 @@ export default function ProfitLossStatementTool({ tool }: { tool: ToolDefinition
         <DocumentActionBar
           onExportPdf={() => void handleExportPdf()}
           onExportCsv={handleExportCsv}
-          onPrint={() => window.print()}
+          onPrint={() => {
+            const res = triggerSafePrint('Download PDF');
+            if (res.notice) setStatusMessage(res.notice);
+          }}
           onLoadExample={() => {
             if (statementMode === 'pnl') setDoc(createSampleStatement());
             else setCashFlow(createSampleCashFlow());

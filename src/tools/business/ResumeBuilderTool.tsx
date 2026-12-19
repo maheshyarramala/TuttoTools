@@ -15,6 +15,7 @@ import { ResumePreviewPaper } from '../../components/business/ResumePreviewPaper
 import { DevErrorBanner, DevSuccessBanner } from '../../components/developer/DevCodePanel';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { useToast } from '../../hooks/useToast';
+import { triggerSafePrint } from '../../utils/print';
 import {
   ACCENT_PALETTES,
   createEmptyResume,
@@ -526,7 +527,10 @@ export default function ResumeBuilderTool({ tool }: ToolWorkspaceProps) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => {
+                const res = triggerSafePrint('Download ATS PDF');
+                if (res.notice) setStatusMsg(res.notice);
+              }}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-zinc-700 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />

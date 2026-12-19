@@ -155,7 +155,7 @@ describe('Premium PDF Upgrades (Phases 1–3)', () => {
     expect(geom.visualHeight).toBe(595);
 
     const mapped = mapVisualRectToPdfPage(geom, 50, 40, 120, 60);
-    expect(mapped.rotationDegrees).toBe(270);
+    expect(mapped.rotationDegrees).toBe(90);
     expect(mapped.width).toBe(120);
     expect(mapped.height).toBe(60);
 

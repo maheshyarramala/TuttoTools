@@ -189,14 +189,14 @@
   <url><loc>https://tuttotools.pages.dev/tools/assignment-worksheet-maker</loc><priority>0.8</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/citation-generator</loc><priority>0.8</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/essay-readability-checker</loc><priority>0.8</priority></url>
-  <url><loc>https://tuttotools.pages.dev/tools/equation-solver</loc></url>
-  <url><loc>https://tuttotools.pages.dev/tools/graph-plotter</loc></url>
-  <url><loc>https://tuttotools.pages.dev/tools/quadratic-equation-solver</loc></url>
-  <url><loc>https://tuttotools.pages.dev/tools/matrix-calculator</loc></url>
-  <url><loc>https://tuttotools.pages.dev/tools/chemistry-molar-mass-calculator</loc></url>
-  <url><loc>https://tuttotools.pages.dev/tools/chemical-equation-balancer</loc></url>
-  <url><loc>https://tuttotools.pages.dev/tools/periodic-table-explorer</loc></url>
-  <url><loc>https://tuttotools.pages.dev/tools/physics-formula-calculator</loc></url>
+  <url><loc>https://tuttotools.pages.dev/tools/equation-solver</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/graph-plotter</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/quadratic-equation-solver</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/matrix-calculator</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/chemistry-molar-mass-calculator</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/chemical-equation-balancer</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/periodic-table-explorer</loc><priority>0.7</priority></url>
+  <url><loc>https://tuttotools.pages.dev/tools/physics-formula-calculator</loc><priority>0.7</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/question-paper-generator</loc><priority>0.6</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/report-card-generator</loc><priority>0.6</priority></url>
   <url><loc>https://tuttotools.pages.dev/tools/classroom-seating-planner</loc><priority>0.6</priority></url>

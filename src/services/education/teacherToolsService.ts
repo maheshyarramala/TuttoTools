@@ -34,7 +34,17 @@ export function pickRandomStudents(names:string[],count:number,excluded:string[]
 }
 export function findTimetableConflicts(slots:TimetableSlot[]):TimetableConflict[] {
  const seen=new Map<string,TimetableSlot>(),conflicts:TimetableConflict[]=[];
- for(const s of slots){if(!s.subject.trim())continue;for(const [type,value] of [['teacher',s.teacher],['room',s.room]] as const){if(!value.trim())continue;const key=[type,s.day,s.period,value.toLowerCase()].join('|');if(seen.has(key))conflicts.push({type,day:s.day,period:s.period,value});else seen.set(key,s);}}
+ for(const s of slots){
+  if(!s.subject.trim())continue;
+  const normalizedDay=s.day.trim().toLowerCase();
+  for(const [type,value] of [['teacher',s.teacher],['room',s.room]] as const){
+   const normalizedValue=value.trim().toLowerCase();
+   if(!normalizedValue)continue;
+   const key=[type,normalizedDay,s.period,normalizedValue].join('|');
+   if(seen.has(key))conflicts.push({type,day:s.day.trim(),period:s.period,value:value.trim()});
+   else seen.set(key,s);
+  }
+ }
  return conflicts;
 }
 export function createLessonPlan(input:{topic:string;subject:string;className:string;duration:number;objectives:string;materials:string;activities:string;assessment:string;homework:string}) {

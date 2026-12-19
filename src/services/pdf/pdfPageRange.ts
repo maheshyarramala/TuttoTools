@@ -95,6 +95,72 @@ export function parsePageSelection(input: string, maxPages: number): PageSelecti
 }
 
 /**
+ * Parses a page selection string like "3-1, 2, 2" preserving exact user order,
+ * reverse ranges (e.g. "3-1"), and repeated pages (useful for custom PDF merging).
+ */
+export function parseOrderedPageSelection(input: string, maxPages: number): PageSelectionResult {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return { valid: false, pages: [], error: 'Please enter at least one page number or range.' };
+  }
+  if (maxPages < 1) {
+    return { valid: false, pages: [], error: 'The document has no valid pages.' };
+  }
+
+  const tokens = trimmed
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (tokens.length === 0) {
+    return { valid: false, pages: [], error: 'Please enter at least one page number or range.' };
+  }
+
+  const orderedPages: number[] = [];
+
+  for (const token of tokens) {
+    if (/^\d+$/.test(token)) {
+      const page = Number.parseInt(token, 10);
+      if (page < 1 || page > maxPages) {
+        return {
+          valid: false,
+          pages: [],
+          error: `Page ${page} is out of range. This PDF has ${maxPages} ${maxPages === 1 ? 'page' : 'pages'}.`,
+        };
+      }
+      orderedPages.push(page);
+      continue;
+    }
+
+    const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(token);
+    if (rangeMatch) {
+      const start = Number.parseInt(rangeMatch[1], 10);
+      const end = Number.parseInt(rangeMatch[2], 10);
+      if (start < 1 || end < 1 || start > maxPages || end > maxPages) {
+        return {
+          valid: false,
+          pages: [],
+          error: `Range "${token}" is out of range (1–${maxPages}).`,
+        };
+      }
+      const step = start <= end ? 1 : -1;
+      for (let p = start; step > 0 ? p <= end : p >= end; p += step) {
+        orderedPages.push(p);
+      }
+      continue;
+    }
+
+    return {
+      valid: false,
+      pages: [],
+      error: `Invalid page syntax "${token}". Use numbers and ranges like "1, 3-1, 5".`,
+    };
+  }
+
+  return { valid: true, pages: orderedPages };
+}
+
+/**
  * Parses comma-separated or newline-separated split groups (e.g. "1-3, 4-6, 7")
  * where each token becomes its own output PDF.
  */

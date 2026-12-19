@@ -15,6 +15,14 @@ import {
 import { inspectPdfSecurity } from './pdfCryptoService';
 import { loadPdfJsDocument, destroyPdfJsDocument } from './pdfJsService';
 import { compressPdf, type CompressionProfile } from './pdfManipulationService';
+import {
+  getPageVisualGeometry,
+  isWinAnsiEncodable,
+  mapVisualPointToPdfPage,
+  mapVisualRectToPdfPage,
+  renderUnicodeTextToPng,
+  toWinAnsiFallback,
+} from './pdfRenderHelpers';
 
 export interface PdfStudioMetadata {
   title: string;
@@ -547,15 +555,27 @@ export async function exportPdfStudioDocument(
     const top = Math.max(0, Math.min(99, topPercent));
     const widthRatio = Math.max(1, Math.min(100 - left, widthPercent));
     const heightRatio = Math.max(1, Math.min(100 - top, heightPercent));
-    const { width, height } = page.getSize();
-    const cropWidth = (width * widthRatio) / 100;
-    const cropHeight = (height * heightRatio) / 100;
-    page.setCropBox(
-      (width * left) / 100,
-      height - (height * top) / 100 - cropHeight,
-      cropWidth,
-      cropHeight,
-    );
+    const geom = getPageVisualGeometry(page);
+    const vx = (geom.visualWidth * left) / 100;
+    const vyTop = (geom.visualHeight * top) / 100;
+    const vw = (geom.visualWidth * widthRatio) / 100;
+    const vh = (geom.visualHeight * heightRatio) / 100;
+    const vyBottom = geom.visualHeight - vyTop - vh;
+
+    if (geom.rotation === 90) {
+      page.setCropBox(geom.cropX + vyTop, geom.cropY + vx, vh, vw);
+    } else if (geom.rotation === 180) {
+      page.setCropBox(geom.cropX + geom.cropWidth - (vx + vw), geom.cropY + vyTop, vw, vh);
+    } else if (geom.rotation === 270) {
+      page.setCropBox(
+        geom.cropX + geom.cropWidth - (vyTop + vh),
+        geom.cropY + geom.cropHeight - (vx + vw),
+        vh,
+        vw,
+      );
+    } else {
+      page.setCropBox(geom.cropX + vx, geom.cropY + vyBottom, vw, vh);
+    }
   }
 
   for (const layer of options.annotationLayers ?? []) {
@@ -564,8 +584,15 @@ export async function exportPdfStudioDocument(
     const page = pages[layer.pageNumber - 1];
     if (!page) continue;
     const image = await document.embedPng(layer.png);
-    const { width, height } = page.getSize();
-    page.drawImage(image, { x: 0, y: 0, width, height });
+    const geom = getPageVisualGeometry(page);
+    const mapped = mapVisualRectToPdfPage(geom, 0, 0, geom.visualWidth, geom.visualHeight);
+    page.drawImage(image, {
+      x: mapped.x,
+      y: mapped.y,
+      width: mapped.width,
+      height: mapped.height,
+      rotate: mapped.rotate,
+    });
   }
 
   const hasTextAnnotation = Boolean(options.annotations?.some((item) => item.kind === 'text'));
@@ -583,28 +610,39 @@ export async function exportPdfStudioDocument(
     throwIfAborted(signal);
     const page = pages[annotation.pageNumber - 1];
     if (!page) continue;
-    const { width, height } = page.getSize();
+    const geom = getPageVisualGeometry(page);
+    const width = geom.visualWidth;
+    const height = geom.visualHeight;
 
     if (annotation.kind === 'highlight') {
       const rectX = Math.max(0, Math.min(width, annotation.x * width));
       const rectW = Math.max(2, Math.min(width - rectX, annotation.width * width));
       const rectH = Math.max(4, Math.min(height, annotation.height * height));
-      const rectY = Math.max(0, height - annotation.y * height - rectH);
+      const rectYTop = Math.max(0, Math.min(height - rectH, annotation.y * height));
+      const mapped = mapVisualRectToPdfPage(geom, rectX, rectYTop, rectW, rectH);
       page.drawRectangle({
-        x: rectX,
-        y: rectY,
-        width: rectW,
-        height: rectH,
+        x: mapped.x,
+        y: mapped.y,
+        width: mapped.width,
+        height: mapped.height,
+        rotate: mapped.rotate,
         color: hexToRgbColor(annotation.colorHex, rgb(0.98, 0.8, 0.08)),
         opacity: Math.max(0.1, Math.min(0.85, annotation.opacity ?? 0.35)),
       });
     } else if (annotation.kind === 'underline' || annotation.kind === 'strike') {
-      const startX = Math.max(0, Math.min(width, annotation.x1 * width));
-      const endX = Math.max(0, Math.min(width, annotation.x2 * width));
-      const lineY = Math.max(0, Math.min(height, height - annotation.y1 * height));
+      const p1 = mapVisualPointToPdfPage(
+        geom,
+        Math.max(0, Math.min(width, annotation.x1 * width)),
+        Math.max(0, Math.min(height, annotation.y1 * height)),
+      );
+      const p2 = mapVisualPointToPdfPage(
+        geom,
+        Math.max(0, Math.min(width, annotation.x2 * width)),
+        Math.max(0, Math.min(height, annotation.y1 * height)),
+      );
       page.drawLine({
-        start: { x: startX, y: lineY },
-        end: { x: endX, y: lineY },
+        start: p1,
+        end: p2,
         thickness: Math.max(1, Math.min(12, annotation.strokeWidth ?? 2.2)),
         color: hexToRgbColor(annotation.colorHex, rgb(0.85, 0.15, 0.2)),
       });
@@ -617,32 +655,68 @@ export async function exportPdfStudioDocument(
         const prev = annotation.points[i - 1];
         const curr = annotation.points[i];
         page.drawLine({
-          start: {
-            x: Math.max(0, Math.min(width, prev.x * width)),
-            y: Math.max(0, Math.min(height, height - prev.y * height)),
-          },
-          end: {
-            x: Math.max(0, Math.min(width, curr.x * width)),
-            y: Math.max(0, Math.min(height, height - curr.y * height)),
-          },
+          start: mapVisualPointToPdfPage(
+            geom,
+            Math.max(0, Math.min(width, prev.x * width)),
+            Math.max(0, Math.min(height, prev.y * height)),
+          ),
+          end: mapVisualPointToPdfPage(
+            geom,
+            Math.max(0, Math.min(width, curr.x * width)),
+            Math.max(0, Math.min(height, curr.y * height)),
+          ),
           thickness,
           color: strokeColor,
           opacity,
         });
       }
     } else if (annotation.kind === 'text' && font) {
-      const safeText = toAsciiWinAnsiSafe(annotation.text);
-      if (!safeText) continue;
+      const rawText = annotation.text.trim();
+      if (!rawText) continue;
       const size = Math.max(8, Math.min(72, annotation.fontSize || 16));
-      const x = Math.max(4, Math.min(width - 20, annotation.x * width));
-      const y = Math.max(size, Math.min(height - 4, height - annotation.y * height - size * 0.8));
+      const colorHex = annotation.colorHex || '#1a1f33';
+      const vx = Math.max(4, Math.min(width - 20, annotation.x * width));
+      const vyTop = Math.max(2, Math.min(height - size - 4, annotation.y * height));
+
+      if (!isWinAnsiEncodable(rawText)) {
+        const rendered = await renderUnicodeTextToPng(rawText, {
+          fontSizePt: size,
+          colorHex,
+          fontWeight: 'normal',
+          paddingPt: 2,
+        });
+        if (rendered) {
+          const maxW = Math.max(24, width - vx - 4);
+          const scale = rendered.widthPt > maxW ? maxW / rendered.widthPt : 1;
+          const drawW = rendered.widthPt * scale;
+          const drawH = rendered.heightPt * scale;
+          const mapped = mapVisualRectToPdfPage(geom, vx, vyTop, drawW, drawH);
+          const pngImg = await document.embedPng(rendered.pngBytes);
+          page.drawImage(pngImg, {
+            x: mapped.x,
+            y: mapped.y,
+            width: mapped.width,
+            height: mapped.height,
+            rotate: mapped.rotate,
+          });
+          continue;
+        }
+      }
+
+      const safeText = isWinAnsiEncodable(rawText)
+        ? rawText
+        : toAsciiWinAnsiSafe(rawText) || toWinAnsiFallback(rawText);
+      if (!safeText) continue;
+      const textW = Math.min(Math.max(60, width - vx - 8), font.widthOfTextAtSize(safeText, size));
+      const mapped = mapVisualRectToPdfPage(geom, vx, vyTop, textW, size);
       page.drawText(safeText, {
-        x,
-        y,
+        x: mapped.x,
+        y: mapped.y,
         size,
         font,
         color: hexToRgbColor(annotation.colorHex, rgb(0.1, 0.12, 0.2)),
-        maxWidth: Math.max(60, width - x - 8),
+        maxWidth: Math.max(60, width - vx - 8),
+        rotate: mapped.rotate,
       });
     } else if (annotation.kind === 'image' && annotation.imageBytes.length > 0) {
       const embedded =
@@ -652,86 +726,162 @@ export async function exportPdfStudioDocument(
       const drawW = Math.max(12, Math.min(width, annotation.width * width));
       const drawH = Math.max(12, Math.min(height, annotation.height * height));
       const drawX = Math.max(0, Math.min(width - drawW, annotation.x * width));
-      const drawY = Math.max(0, Math.min(height - drawH, height - annotation.y * height - drawH));
-      page.drawImage(embedded, { x: drawX, y: drawY, width: drawW, height: drawH });
+      const drawYTop = Math.max(0, Math.min(height - drawH, annotation.y * height));
+      const mapped = mapVisualRectToPdfPage(geom, drawX, drawYTop, drawW, drawH);
+      page.drawImage(embedded, {
+        x: mapped.x,
+        y: mapped.y,
+        width: mapped.width,
+        height: mapped.height,
+        rotate: mapped.rotate,
+      });
     }
   }
 
   if (needsFont && font && boldFont) {
-
     // Header & Footer
     if (options.headerFooter?.enabled) {
       const hf = options.headerFooter;
       const fontSize = Math.max(7, Math.min(24, hf.fontSize ?? 10));
       const margin = Math.max(12, Math.min(96, hf.marginPt ?? 24));
+      const colorHex = hf.colorHex || '#4d576b';
       const color = hexToRgbColor(hf.colorHex, rgb(0.3, 0.34, 0.42));
       const total = pages.length;
 
-      pages.forEach((page, index) => {
-        const { width, height } = page.getSize();
+      for (let index = 0; index < pages.length; index += 1) {
+        const page = pages[index];
+        const geom = getPageVisualGeometry(page);
+        const width = geom.visualWidth;
+        const height = geom.visualHeight;
         const pageNum = index + 1;
-        const replaceTokens = (template: string) =>
-          toAsciiWinAnsiSafe(
-            template
-              .replace(/\{page\}/gi, String(pageNum))
-              .replace(/\{total\}/gi, String(total)),
-          );
+        const expandTokens = (template: string) =>
+          template.replace(/\{page\}/gi, String(pageNum)).replace(/\{total\}/gi, String(total));
+
+        const drawHeaderFooterText = async (rawTemplate: string, isHeader: boolean) => {
+          const expanded = expandTokens(rawTemplate).trim();
+          if (!expanded) return;
+
+          if (!isWinAnsiEncodable(expanded)) {
+            const rendered = await renderUnicodeTextToPng(expanded, {
+              fontSizePt: fontSize,
+              colorHex,
+              fontWeight: 'normal',
+              paddingPt: 2,
+            });
+            if (rendered) {
+              const vx = Math.max(margin, (width - rendered.widthPt) / 2);
+              const vyTop = isHeader
+                ? Math.max(4, margin - rendered.heightPt * 0.8)
+                : Math.max(4, height - margin - rendered.heightPt * 0.5);
+              const mapped = mapVisualRectToPdfPage(geom, vx, vyTop, rendered.widthPt, rendered.heightPt);
+              const pngImg = await document.embedPng(rendered.pngBytes);
+              page.drawImage(pngImg, {
+                x: mapped.x,
+                y: mapped.y,
+                width: mapped.width,
+                height: mapped.height,
+                rotate: mapped.rotate,
+              });
+              return;
+            }
+          }
+
+          const text = isWinAnsiEncodable(expanded)
+            ? expanded
+            : toAsciiWinAnsiSafe(expanded) || toWinAnsiFallback(expanded);
+          if (!text) return;
+          const textWidth = font.widthOfTextAtSize(text, fontSize);
+          const vx = Math.max(margin, (width - textWidth) / 2);
+          const vyTop = isHeader
+            ? Math.max(4, margin - fontSize)
+            : Math.max(4, height - margin - fontSize * 0.7);
+          const mapped = mapVisualRectToPdfPage(geom, vx, vyTop, textWidth, fontSize);
+          page.drawText(text, {
+            x: mapped.x,
+            y: mapped.y,
+            size: fontSize,
+            font,
+            color,
+            rotate: mapped.rotate,
+          });
+        };
 
         if (hf.headerText?.trim()) {
-          const text = replaceTokens(hf.headerText);
-          const textWidth = font.widthOfTextAtSize(text, fontSize);
-          page.drawText(text, {
-            x: Math.max(margin, (width - textWidth) / 2),
-            y: height - margin,
-            size: fontSize,
-            font,
-            color,
-          });
+          await drawHeaderFooterText(hf.headerText, true);
         }
-
         if (hf.footerText?.trim()) {
-          const text = replaceTokens(hf.footerText);
-          const textWidth = font.widthOfTextAtSize(text, fontSize);
-          page.drawText(text, {
-            x: Math.max(margin, (width - textWidth) / 2),
-            y: margin - fontSize * 0.3,
-            size: fontSize,
-            font,
-            color,
-          });
+          await drawHeaderFooterText(hf.footerText, false);
         }
-      });
+      }
     }
 
     // Watermark
     if (options.watermark?.enabled && options.watermark.text.trim()) {
       const wm = options.watermark;
-      const text = toAsciiWinAnsiSafe(wm.text);
-      if (text) {
-        const fontSize = Math.max(12, Math.min(120, wm.fontSize ?? 42));
-        const opacity = Math.max(0.05, Math.min(0.95, wm.opacity ?? 0.22));
-        const angle = wm.rotationDeg ?? 35;
-        const color = hexToRgbColor(wm.colorHex, rgb(0.35, 0.38, 0.46));
+      const rawText = wm.text.trim();
+      const fontSize = Math.max(12, Math.min(120, wm.fontSize ?? 42));
+      const opacity = Math.max(0.05, Math.min(0.95, wm.opacity ?? 0.22));
+      const angle = wm.rotationDeg ?? 35;
+      const colorHex = wm.colorHex || '#596175';
+      const color = hexToRgbColor(wm.colorHex, rgb(0.35, 0.38, 0.46));
 
+      let unicodeWm: { image: Awaited<ReturnType<typeof document.embedPng>>; widthPt: number; heightPt: number } | null =
+        null;
+      if (!isWinAnsiEncodable(rawText)) {
+        const rendered = await renderUnicodeTextToPng(rawText, {
+          fontSizePt: fontSize,
+          colorHex,
+          fontWeight: 'bold',
+          paddingPt: 4,
+        });
+        if (rendered) {
+          unicodeWm = {
+            image: await document.embedPng(rendered.pngBytes),
+            widthPt: rendered.widthPt,
+            heightPt: rendered.heightPt,
+          };
+        }
+      }
+
+      const text = isWinAnsiEncodable(rawText)
+        ? rawText
+        : toAsciiWinAnsiSafe(rawText) || toWinAnsiFallback(rawText);
+
+      if (unicodeWm || text) {
         for (const page of pages) {
-          const { width, height } = page.getSize();
-          const textWidth = boldFont.widthOfTextAtSize(text, fontSize);
-          const x = Math.max(24, (width - textWidth * Math.cos((angle * Math.PI) / 180)) / 2);
-          const y =
+          const geom = getPageVisualGeometry(page);
+          const width = geom.visualWidth;
+          const height = geom.visualHeight;
+          const itemW = unicodeWm ? unicodeWm.widthPt : boldFont.widthOfTextAtSize(text, fontSize);
+          const itemH = unicodeWm ? unicodeWm.heightPt : fontSize;
+          const vx = Math.max(24, (width - itemW * Math.cos((angle * Math.PI) / 180)) / 2);
+          const vyTop =
             wm.position === 'top'
-              ? height * 0.78
+              ? height * 0.22 - itemH / 2
               : wm.position === 'bottom'
-                ? height * 0.22
-                : height * 0.48;
-          page.drawText(text, {
-            x,
-            y,
-            size: fontSize,
-            font: boldFont,
-            color,
-            opacity,
-            rotate: degrees(angle),
-          });
+                ? height * 0.78 - itemH / 2
+                : height * 0.52 - itemH / 2;
+          const mapped = mapVisualRectToPdfPage(geom, vx, vyTop, itemW, itemH, angle);
+          if (unicodeWm) {
+            page.drawImage(unicodeWm.image, {
+              x: mapped.x,
+              y: mapped.y,
+              width: mapped.width,
+              height: mapped.height,
+              opacity,
+              rotate: mapped.rotate,
+            });
+          } else {
+            page.drawText(text, {
+              x: mapped.x,
+              y: mapped.y,
+              size: fontSize,
+              font: boldFont,
+              color,
+              opacity,
+              rotate: mapped.rotate,
+            });
+          }
         }
       }
     }
@@ -740,39 +890,113 @@ export async function exportPdfStudioDocument(
     for (const note of options.stickyNotes ?? []) {
       const page = pages[note.pageNumber - 1];
       if (!page) continue;
-      const { width, height } = page.getSize();
+      const geom = getPageVisualGeometry(page);
+      const width = geom.visualWidth;
+      const height = geom.visualHeight;
       const boxWidth = Math.min(200, Math.max(120, width * 0.28));
-      const cleanComment = toAsciiWinAnsiSafe(note.comment || 'Note');
-      const cleanAuthor = toAsciiWinAnsiSafe(note.author || 'Comment');
+      const rawComment = (note.comment || 'Note').trim();
+      const rawAuthor = (note.author || 'Comment').trim();
+      const hasUnicode = !isWinAnsiEncodable(rawComment) || !isWinAnsiEncodable(rawAuthor);
+
+      const cleanComment = isWinAnsiEncodable(rawComment) ? rawComment : toAsciiWinAnsiSafe(rawComment) || toWinAnsiFallback(rawComment);
+      const cleanAuthor = isWinAnsiEncodable(rawAuthor) ? rawAuthor : toAsciiWinAnsiSafe(rawAuthor) || toWinAnsiFallback(rawAuthor);
       const lines = cleanComment.match(/.{1,30}(\s|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? [cleanComment];
-      const boxHeight = 24 + lines.slice(0, 5).length * 11;
-      const x = Math.max(8, Math.min(width - boxWidth - 8, (width * note.xPercent) / 100));
-      const y = Math.max(8, Math.min(height - boxHeight - 8, height - (height * note.yPercent) / 100 - boxHeight));
+      const unicodeLines = (rawComment.match(/.{1,26}(\s|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? [rawComment]).slice(0, 5);
+      const boxHeight = 24 + (hasUnicode ? unicodeLines.length : lines.slice(0, 5).length) * 11;
+      const xPct = Number.isFinite(note.xPercent) ? note.xPercent : 10;
+      const yPct = Number.isFinite(note.yPercent) ? note.yPercent : 10;
+      const vx = Math.max(8, Math.min(width - boxWidth - 8, (width * xPct) / 100));
+      const vyTop = Math.max(8, Math.min(height - boxHeight - 8, (height * yPct) / 100));
       const accent = hexToRgbColor(note.colorHex, rgb(0.95, 0.76, 0.14));
 
+      const boxMapped = mapVisualRectToPdfPage(geom, vx, vyTop, boxWidth, boxHeight);
       page.drawRectangle({
-        x,
-        y,
-        width: boxWidth,
-        height: boxHeight,
+        x: boxMapped.x,
+        y: boxMapped.y,
+        width: boxMapped.width,
+        height: boxMapped.height,
+        rotate: boxMapped.rotate,
         color: rgb(1, 0.99, 0.88),
         borderColor: accent,
         borderWidth: 1.5,
       });
-      page.drawText(cleanAuthor.slice(0, 28), {
-        x: x + 6,
-        y: y + boxHeight - 13,
+
+      if (hasUnicode) {
+        let renderedAnyUnicode = false;
+        const authorPng = await renderUnicodeTextToPng(rawAuthor.slice(0, 28), {
+          fontSizePt: 8.5,
+          colorHex: '#262e3d',
+          fontWeight: 'bold',
+          paddingPt: 1,
+        });
+        if (authorPng) {
+          renderedAnyUnicode = true;
+          const maxW = boxWidth - 12;
+          const s = authorPng.widthPt > maxW ? maxW / authorPng.widthPt : 1;
+          const am = mapVisualRectToPdfPage(geom, vx + 6, vyTop + 5, authorPng.widthPt * s, authorPng.heightPt * s);
+          page.drawImage(await document.embedPng(authorPng.pngBytes), {
+            x: am.x,
+            y: am.y,
+            width: am.width,
+            height: am.height,
+            rotate: am.rotate,
+          });
+        }
+        for (let idx = 0; idx < unicodeLines.length; idx += 1) {
+          const linePng = await renderUnicodeTextToPng(unicodeLines[idx], {
+            fontSizePt: 8,
+            colorHex: '#384052',
+            fontWeight: 'normal',
+            paddingPt: 1,
+          });
+          if (!linePng) continue;
+          renderedAnyUnicode = true;
+          const maxW = boxWidth - 12;
+          const s = linePng.widthPt > maxW ? maxW / linePng.widthPt : 1;
+          const cm = mapVisualRectToPdfPage(geom, vx + 6, vyTop + 19 + idx * 11, linePng.widthPt * s, linePng.heightPt * s);
+          page.drawImage(await document.embedPng(linePng.pngBytes), {
+            x: cm.x,
+            y: cm.y,
+            width: cm.width,
+            height: cm.height,
+            rotate: cm.rotate,
+          });
+        }
+        if (renderedAnyUnicode) continue;
+      }
+
+      const authorText = cleanAuthor.slice(0, 28);
+      const authorMapped = mapVisualRectToPdfPage(
+        geom,
+        vx + 6,
+        vyTop + 4,
+        boldFont.widthOfTextAtSize(authorText, 8.5),
+        8.5,
+      );
+      page.drawText(authorText, {
+        x: authorMapped.x,
+        y: authorMapped.y,
         size: 8.5,
         font: boldFont,
         color: rgb(0.15, 0.18, 0.24),
+        rotate: authorMapped.rotate,
       });
       lines.slice(0, 5).forEach((line, idx) => {
+        if (!line) return;
+        const lineMapped = mapVisualRectToPdfPage(
+          geom,
+          vx + 6,
+          vyTop + 16 + idx * 11,
+          font.widthOfTextAtSize(line, 8),
+          8,
+        );
         page.drawText(line, {
-          x: x + 6,
-          y: y + boxHeight - 25 - idx * 11,
+          x: lineMapped.x,
+          y: lineMapped.y,
           size: 8,
           font,
           color: rgb(0.22, 0.25, 0.32),
+          rotate: lineMapped.rotate,
         });
       });
     }

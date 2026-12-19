@@ -32,7 +32,12 @@ describe('Education Batch D science and mathematics engines',()=>{
  });
  it('contains 118 elements and calculates physics formulas with units',()=>{
   expect(PERIODIC_ELEMENTS).toHaveLength(118);
-  expect(calculatePhysics('speed',[100,20])).toMatchObject({valid:true,value:5,unit:'m/s'});
+  const speed=calculatePhysics('speed',[100,20]);
+  expect(speed).toMatchObject({valid:true,value:5,unit:'m/s'});
+  if(speed.valid&&'substitution'in speed){
+   expect(speed.substitution).toContain('v = d / t');
+   expect(speed.substitution).toContain('distance (m) = 100');
+  }
   expect(calculatePhysics('speed',[100,0]).valid).toBe(false);
  });
 });

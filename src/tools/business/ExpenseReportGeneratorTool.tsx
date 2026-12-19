@@ -6,6 +6,7 @@ import {
   DocumentActionBar,
 } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
+import { triggerSafePrint } from '../../utils/print';
 import {
   calculateExpenseReportSummary,
   LOGO_IMAGE_VALIDATION_RULES,
@@ -229,7 +230,10 @@ export default function ExpenseReportGeneratorTool({ tool }: { tool: ToolDefinit
         <DocumentActionBar
           onExportPdf={() => void handleExportPdf()}
           onExportCsv={handleExportCsv}
-          onPrint={() => window.print()}
+          onPrint={() => {
+            const res = triggerSafePrint('Download PDF');
+            if (res.notice) setStatusMessage(res.notice);
+          }}
           onLoadExample={() => {
             setDoc(createSampleExpenseReport());
             setStatusMessage(null);

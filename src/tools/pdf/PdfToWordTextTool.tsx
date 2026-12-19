@@ -21,6 +21,8 @@ import {
   sanitizeFilename,
 } from '../../services/fileService';
 import type { PdfLoadError } from '../../services/pdf/pdfJsService';
+import { validateSingleFile } from '../../services/fileValidationService';
+import { SINGLE_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import { DOCX_THEMES, type DocxThemeId } from '../../services/documents/docxService';
 import {
   exportExtractedPdfToDocx,
@@ -28,6 +30,7 @@ import {
   formatExtractedPdfAsMarkdown,
   formatExtractedPdfAsText,
   type ExtractedPdfDocument,
+  type ExtractedPdfParagraph,
 } from '../../services/documents/pdfToWordService';
 
 const THEME_LIST = Object.values(DOCX_THEMES);
@@ -38,6 +41,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [sourceBytes, setSourceBytes] = useState<Uint8Array | null>(null);
   const [extracted, setExtracted] = useState<ExtractedPdfDocument | null>(null);
   const [editedTextOverride, setEditedTextOverride] = useState<string | null>(null);
+  const [pageTextOverrides, setPageTextOverrides] = useState<Record<number, string>>({});
   const [pageRange, setPageRange] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [needsPassword, setNeedsPassword] = useState<boolean>(false);
@@ -71,6 +75,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
       setStatusMessage(null);
       setEditedTextOverride(null);
       setProgress({ percent: 5, message: 'Reading PDF pages…' });
+      setPageTextOverrides({});
 
       try {
         const doc = await extractPdfToStructuredText(bytes, fileName, {
@@ -102,16 +107,12 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     async (file: File) => {
       setError(null);
       setStatusMessage(null);
-      if (file.size === 0) {
-        setError(`"${file.name}" is empty (0 bytes).`);
-        return;
-      }
-      if (file.size > 60 * 1024 * 1024) {
-        setError(`"${file.name}" exceeds the 60 MB local PDF extraction limit.`);
-        return;
-      }
-      if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
-        setError(`"${file.name}" is not a PDF file.`);
+      const validation = await validateSingleFile(file, {
+        ...SINGLE_PDF_VALIDATION,
+        maxFileSizeBytes: 60 * 1024 * 1024,
+      });
+      if (!validation.valid) {
+        setError(validation.errors[0]?.message ?? `"${file.name}" is not a valid PDF file.`);
         return;
       }
 
@@ -192,6 +193,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
         scannedPages: remainingScanned,
       });
       setEditedTextOverride(null);
+      setPageTextOverrides({});
       setStatusMessage(
         `Local OCR recognized ${ocrResult.pages.length} scanned page(s) (${ocrResult.averageConfidence}% avg confidence). Ready to export as Word (.docx) or Text.`,
       );
@@ -206,15 +208,53 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     }
   };
 
-  const filteredDoc = useMemo<ExtractedPdfDocument | null>(() => {
+  const parseTextBlocksToParagraphs = useCallback((rawText: string): ExtractedPdfParagraph[] => {
+    return rawText
+      .split(/\r?\n\r?\n+/)
+      .map((block) => block.trim())
+      .filter((block) => block && !/^[-=]{2,}\s*Page\s+\d+\s*[-=]{2,}$/i.test(block) && !/^##\s+Page\s+\d+$/i.test(block))
+      .map((text) => ({
+        kind: (text.startsWith('### ') || text.startsWith('## ') ? 'heading' : 'paragraph') as
+          | 'heading'
+          | 'paragraph',
+        text: text.replace(/^#{1,3}\s+/, ''),
+      }));
+  }, []);
+
+  const effectiveDoc = useMemo<ExtractedPdfDocument | null>(() => {
     if (!extracted) return null;
-    if (selectedPageFilter === 'all') return extracted;
-    const only = extracted.pages.filter((p) => p.pageNumber === selectedPageFilter);
+    const pageKeys = Object.keys(pageTextOverrides);
+    if (pageKeys.length === 0) return extracted;
+    const pages = extracted.pages.map((p) => {
+      const override = pageTextOverrides[p.pageNumber];
+      if (override === undefined) return p;
+      const paragraphs = parseTextBlocksToParagraphs(override);
+      const plainText = paragraphs.map((item) => item.text).join('\n\n');
+      const wordCount = plainText.trim() ? plainText.trim().split(/\s+/).length : 0;
+      return {
+        ...p,
+        paragraphs,
+        plainText,
+        wordCount,
+        likelyScanned: wordCount === 0,
+      };
+    });
     return {
       ...extracted,
+      pages,
+      totalWords: pages.reduce((sum, p) => sum + p.wordCount, 0),
+    };
+  }, [extracted, pageTextOverrides, parseTextBlocksToParagraphs]);
+
+  const filteredDoc = useMemo<ExtractedPdfDocument | null>(() => {
+    if (!effectiveDoc) return null;
+    if (selectedPageFilter === 'all') return effectiveDoc;
+    const only = effectiveDoc.pages.filter((p) => p.pageNumber === selectedPageFilter);
+    return {
+      ...effectiveDoc,
       pages: only,
     };
-  }, [extracted, selectedPageFilter]);
+  }, [effectiveDoc, selectedPageFilter]);
 
   const computedPreviewText = useMemo(() => {
     if (!filteredDoc) return '';
@@ -223,7 +263,13 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
       : formatExtractedPdfAsText(filteredDoc, includePageHeaders);
   }, [filteredDoc, previewFormat, includePageHeaders]);
 
-  const activeText = editedTextOverride ?? computedPreviewText;
+  const activeText =
+    selectedPageFilter === 'all'
+      ? editedTextOverride ?? computedPreviewText
+      : pageTextOverrides[selectedPageFilter] ?? computedPreviewText;
+
+  const hasAnyEdits =
+    editedTextOverride !== null || Object.keys(pageTextOverrides).length > 0;
 
   const stats = useMemo(() => {
     const trimmed = activeText.trim();
@@ -234,24 +280,15 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   }, [activeText]);
 
   const handleDownloadWord = async () => {
-    if (!extracted) return;
+    if (!effectiveDoc) return;
     setIsExportingDocx(true);
     setError(null);
     try {
-      let docForExport = extracted;
-      if (editedTextOverride !== null && selectedPageFilter === 'all') {
-        const paras = editedTextOverride
-          .split(/\r?\n\r?\n+/)
-          .map((block) => block.trim())
-          .filter(Boolean)
-          .map((text) => ({
-            kind: (text.startsWith('### ') || text.startsWith('## ') ? 'heading' : 'paragraph') as
-              | 'heading'
-              | 'paragraph',
-            text: text.replace(/^#{1,3}\s+/, ''),
-          }));
+      let docForExport = effectiveDoc;
+      if (editedTextOverride !== null) {
+        const paras = parseTextBlocksToParagraphs(editedTextOverride);
         docForExport = {
-          ...extracted,
+          ...effectiveDoc,
           pages: [
             {
               pageNumber: 1,
@@ -267,7 +304,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
         includePageHeaders: editedTextOverride !== null ? false : includePageHeaders,
         pageBreakBetweenPages,
         theme: docxTheme,
-        documentTitle: extracted.fileName.replace(/\.pdf$/i, ''),
+        documentTitle: effectiveDoc.fileName.replace(/\.pdf$/i, ''),
       });
       downloadBlob(result.blob, result.fileName);
       setStatusMessage(
@@ -281,14 +318,14 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   };
 
   const handleDownloadTextOrMd = (ext: '.txt' | '.md') => {
-    if (!extracted) return;
+    if (!effectiveDoc) return;
     const content =
       editedTextOverride !== null
         ? editedTextOverride
         : ext === '.md'
-          ? formatExtractedPdfAsMarkdown(extracted, includePageHeaders)
-          : formatExtractedPdfAsText(extracted, includePageHeaders);
-    const stem = sanitizeFilename(extracted.fileName.replace(/\.pdf$/i, ''), 'converted-pdf');
+          ? formatExtractedPdfAsMarkdown(effectiveDoc, includePageHeaders)
+          : formatExtractedPdfAsText(effectiveDoc, includePageHeaders);
+    const stem = sanitizeFilename(effectiveDoc.fileName.replace(/\.pdf$/i, ''), 'converted-pdf');
     const fileName = `${stem}${ext}`;
     const blob = new Blob([content], {
       type: ext === '.md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8',
@@ -314,6 +351,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     setSourceBytes(null);
     setExtracted(null);
     setEditedTextOverride(null);
+    setPageTextOverrides({});
     setPageRange('');
     setPassword('');
     setNeedsPassword(false);
@@ -612,7 +650,6 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
                       setSelectedPageFilter(
                         e.target.value === 'all' ? 'all' : Number(e.target.value),
                       );
-                      setEditedTextOverride(null);
                     }}
                     className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
@@ -657,10 +694,13 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  {editedTextOverride !== null && (
+                  {hasAnyEdits && (
                     <button
                       type="button"
-                      onClick={() => setEditedTextOverride(null)}
+                      onClick={() => {
+                        setEditedTextOverride(null);
+                        setPageTextOverrides({});
+                      }}
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -687,7 +727,18 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
                   rows={18}
                   aria-label="Extracted PDF text preview"
                   value={activeText}
-                  onChange={(e) => setEditedTextOverride(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    if (selectedPageFilter === 'all') {
+                      setEditedTextOverride(nextVal);
+                    } else {
+                      setEditedTextOverride(null);
+                      setPageTextOverrides((prev) => ({
+                        ...prev,
+                        [selectedPageFilter]: nextVal,
+                      }));
+                    }
+                  }}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-900 focus:border-blue-500 focus:bg-white focus:text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:bg-slate-950 dark:focus:text-slate-100"
                 />
                 <p className="mt-1.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">

@@ -97,32 +97,196 @@ export function calculateMolarMass(formula: string) {
   try{const counts=parseGroup();if(index!==tokens.length)throw new Error('Unexpected closing parenthesis.');const contributions=[...counts].map(([symbol,count])=>({symbol,count,atomicMass:masses.get(symbol)!,mass:count*masses.get(symbol)!}));return {valid:true,counts:Object.fromEntries(counts),contributions,total:contributions.reduce((s,x)=>s+x.mass,0)};}catch(e){return {valid:false,error:e instanceof Error?e.message:'Could not parse formula.'};}
 }
 
-function parseFormulaCounts(formula:string):Record<string,number>{
- const result=calculateMolarMass(formula);if(!result.valid||!('counts'in result))throw new Error(result.error||'Invalid formula.');return result.counts ?? {};
+function parseFormulaCounts(formula: string): Record<string, number> {
+  const result = calculateMolarMass(formula);
+  if (!result.valid || !('counts' in result)) {
+    throw new Error(result.error || 'Invalid formula.');
+  }
+  return result.counts ?? {};
 }
-export function balanceChemicalEquation(input:string){
- const sides=input.split('->').length===2?input.split('->'):input.split('=');
- if(sides.length!==2)return {valid:false,error:'Use an equation with -> or = between reactants and products.'};
- try{
-  const left=sides[0].split('+').map(x=>x.trim()).filter(Boolean),right=sides[1].split('+').map(x=>x.trim()).filter(Boolean);
-  if(!left.length||!right.length||left.length+right.length>6)throw new Error('Enter 1–4 reactants and 1–4 products.');
-  const formulas=[...left,...right].map(parseFormulaCounts);const elements=[...new Set(formulas.flatMap(x=>Object.keys(x)))];
-  if(elements.length>8)throw new Error('This local balancing solver supports up to eight distinct elements.');
-  const max=8;let solution:number[]|null=null;
-  const search=(values:number[],idx:number)=>{
-   if(solution)return;
-   if(idx===values.length){if(values.every(v=>v>0)){const totals=elements.map(el=>formulas.reduce((sum,f,i)=>sum+(i<left.length?1:-1)*(f[el]||0)*values[i],0));if(totals.every(v=>v===0))solution=[...values];}return;}
-   for(let n=1;n<=max&&!solution;n++){values[idx]=n;search(values,idx+1);}
-  };
-  search(new Array(formulas.length).fill(1),0);
-  const foundSolution = solution as number[] | null;
-  if(!foundSolution)throw new Error('No balance found with positive integer coefficients up to 8. The equation may need a more advanced method.');
-  const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;
-  const divisor=foundSolution.reduce((g,n)=>gcd(g,n),0)||1;
-  const coefficients=foundSolution.map(n=>n/divisor);
-  const balanced=left.map((f,i)=>(coefficients[i]===1?'':coefficients[i]+' ')+f).join(' + ')+' → '+right.map((f,i)=>{const n=coefficients[left.length+i];return (n===1?'':n+' ')+f;}).join(' + ');
-  return {valid:true,balanced,coefficients,elements:elements.map(el=>({element:el,left:formulas.slice(0,left.length).reduce((s,f,i)=>s+(f[el]||0)*coefficients[i],0),right:formulas.slice(left.length).reduce((s,f,i)=>s+(f[el]||0)*coefficients[left.length+i],0)}))};
- }catch(e){return {valid:false,error:e instanceof Error?e.message:'Could not balance equation.'};}
+
+interface BigFrac {
+  num: bigint;
+  den: bigint;
+}
+
+const gcdBigInt = (a: bigint, b: bigint): bigint => {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x === 0n ? 1n : x;
+};
+
+const lcmBigInt = (a: bigint, b: bigint): bigint => {
+  if (a === 0n || b === 0n) return 0n;
+  const xa = a < 0n ? -a : a;
+  const xb = b < 0n ? -b : b;
+  return (xa / gcdBigInt(xa, xb)) * xb;
+};
+
+const normFrac = (num: bigint, den: bigint = 1n): BigFrac => {
+  if (den === 0n) throw new Error('Division by zero in matrix solver.');
+  if (num === 0n) return { num: 0n, den: 1n };
+  const sign = den < 0n ? -1n : 1n;
+  const g = gcdBigInt(num, den);
+  return { num: (num * sign) / g, den: (den * sign) / g };
+};
+
+const subFrac = (a: BigFrac, b: BigFrac): BigFrac =>
+  normFrac(a.num * b.den - b.num * a.den, a.den * b.den);
+const mulFrac = (a: BigFrac, b: BigFrac): BigFrac =>
+  normFrac(a.num * b.num, a.den * b.den);
+const divFrac = (a: BigFrac, b: BigFrac): BigFrac =>
+  normFrac(a.num * b.den, a.den * b.num);
+
+function scaleVectorToMinimalIntegers(vec: BigFrac[]): number[] | null {
+  let commonDen = 1n;
+  for (const f of vec) {
+    commonDen = lcmBigInt(commonDen, f.den);
+  }
+  const ints = vec.map((f) => (f.num * commonDen) / f.den);
+  if (ints.every((v) => v === 0n)) return null;
+  const firstNonZero = ints.find((v) => v !== 0n) ?? 1n;
+  const signed = firstNonZero < 0n ? ints.map((v) => -v) : ints;
+  if (signed.some((v) => v <= 0n)) return null;
+  const commonGcd = signed.reduce((g, v) => gcdBigInt(g, v), 0n) || 1n;
+  const reduced = signed.map((v) => v / commonGcd);
+  if (reduced.some((v) => v > 100_000n)) return null;
+  return reduced.map((v) => Number(v));
+}
+
+export function balanceChemicalEquation(input: string) {
+  const arrowParts = input.split('->');
+  const eqParts = input.split('=');
+  const sides = arrowParts.length === 2 ? arrowParts : eqParts.length === 2 ? eqParts : [];
+  if (sides.length !== 2) {
+    return { valid: false, error: 'Use an equation with -> or = between reactants and products.' };
+  }
+  try {
+    const left = sides[0].split('+').map((x) => x.trim()).filter(Boolean);
+    const right = sides[1].split('+').map((x) => x.trim()).filter(Boolean);
+    if (!left.length || !right.length || left.length + right.length > 12) {
+      throw new Error('Enter at least 1 reactant and 1 product (up to 12 total compounds).');
+    }
+    const formulas = [...left, ...right].map(parseFormulaCounts);
+    const elements = [...new Set(formulas.flatMap((x) => Object.keys(x)))];
+    if (elements.length > 16) {
+      throw new Error('This local balancing solver supports up to 16 distinct elements.');
+    }
+
+    const numRows = elements.length;
+    const numCols = formulas.length;
+    const matrix: BigFrac[][] = elements.map((el) =>
+      formulas.map((counts, colIdx) =>
+        normFrac(BigInt((colIdx < left.length ? 1 : -1) * (counts[el] || 0))),
+      ),
+    );
+
+    const pivotCols: number[] = [];
+    let pivotRow = 0;
+    for (let col = 0; col < numCols && pivotRow < numRows; col += 1) {
+      let bestRow = -1;
+      for (let r = pivotRow; r < numRows; r += 1) {
+        if (matrix[r][col].num !== 0n) {
+          bestRow = r;
+          break;
+        }
+      }
+      if (bestRow === -1) continue;
+      [matrix[pivotRow], matrix[bestRow]] = [matrix[bestRow], matrix[pivotRow]];
+      const pivotVal = matrix[pivotRow][col];
+      for (let c = col; c < numCols; c += 1) {
+        matrix[pivotRow][c] = divFrac(matrix[pivotRow][c], pivotVal);
+      }
+      for (let r = 0; r < numRows; r += 1) {
+        if (r === pivotRow || matrix[r][col].num === 0n) continue;
+        const factor = matrix[r][col];
+        for (let c = col; c < numCols; c += 1) {
+          matrix[r][c] = subFrac(matrix[r][c], mulFrac(factor, matrix[pivotRow][c]));
+        }
+      }
+      pivotCols.push(col);
+      pivotRow += 1;
+    }
+
+    const pivotSet = new Set(pivotCols);
+    const freeCols = Array.from({ length: numCols }, (_, i) => i).filter((c) => !pivotSet.has(c));
+    if (freeCols.length === 0) {
+      throw new Error('No non-trivial balance found. Check chemical formulas on both sides.');
+    }
+
+    const basis: BigFrac[][] = freeCols.map((freeCol) => {
+      const vec: BigFrac[] = Array.from({ length: numCols }, () => normFrac(0n));
+      vec[freeCol] = normFrac(1n);
+      pivotCols.forEach((pCol, rIdx) => {
+        vec[pCol] = normFrac(-matrix[rIdx][freeCol].num, matrix[rIdx][freeCol].den);
+      });
+      return vec;
+    });
+
+    let coefficients: number[] | null = null;
+    if (basis.length === 1) {
+      coefficients = scaleVectorToMinimalIntegers(basis[0]);
+    } else if (basis.length === 2) {
+      outer: for (let w1 = 1n; w1 <= 8n; w1 += 1n) {
+        for (let w2 = -8n; w2 <= 8n; w2 += 1n) {
+          if (w2 === 0n) continue;
+          const combined = basis[0].map((v0, i) =>
+            normFrac(
+              v0.num * basis[1][i].den * w1 + basis[1][i].num * v0.den * w2,
+              v0.den * basis[1][i].den,
+            ),
+          );
+          const candidate = scaleVectorToMinimalIntegers(combined);
+          if (candidate) {
+            coefficients = candidate;
+            break outer;
+          }
+        }
+      }
+    }
+
+    if (!coefficients) {
+      throw new Error(
+        basis.length > 1
+          ? 'This equation contains independent sub-reactions with multiple valid ratios; balance each reaction separately.'
+          : 'Could not balance with positive integer coefficients. Check the formulas on both sides.',
+      );
+    }
+
+    const balanced =
+      left
+        .map((f, i) => (coefficients![i] === 1 ? '' : `${coefficients![i]} `) + f)
+        .join(' + ') +
+      ' → ' +
+      right
+        .map((f, i) => {
+          const n = coefficients![left.length + i];
+          return (n === 1 ? '' : `${n} `) + f;
+        })
+        .join(' + ');
+
+    return {
+      valid: true,
+      balanced,
+      coefficients,
+      elements: elements.map((el) => ({
+        element: el,
+        left: formulas
+          .slice(0, left.length)
+          .reduce((s, f, i) => s + (f[el] || 0) * coefficients![i], 0),
+        right: formulas
+          .slice(left.length)
+          .reduce((s, f, i) => s + (f[el] || 0) * coefficients![left.length + i], 0),
+      })),
+    };
+  } catch (e) {
+    return { valid: false, error: e instanceof Error ? e.message : 'Could not balance equation.' };
+  }
 }
 
 export const PHYSICS_FORMULAS=[
@@ -145,19 +309,165 @@ export function calculatePhysics(formulaId:string, values:number[]){
  const item=PHYSICS_FORMULAS.find(f=>f.id===formulaId);if(!item)return {valid:false,error:'Choose a supported formula.'};
  if(values.length!==item.vars.length||values.some(v=>!Number.isFinite(v)))return {valid:false,error:'Enter a valid number for every input.'};
  const value=(item.compute as (...args:number[])=>number)(...values);if(!Number.isFinite(value))return {valid:false,error:'This calculation is undefined. Check for division by zero.'};
- return {valid:true,value,unit:item.unit,substitution:item.formula+' = '+values.join(' × ')};
+ return {valid:true,value,unit:item.unit,substitution:item.formula+' | '+item.vars.map((label,idx)=>label+' = '+values[idx]).join(', ')};
 }
 
-export function evaluateGraphExpression(expression:string,x:number):number{
- const normalized=expression.replace(/\s/g,'').replace(/π/g,'pi');
- const tokens=normalized.match(/(?:\d+(?:\.\d*)?|\.\d+|[a-z]+|[()+\-*/^])/gi);
- if(!tokens||tokens.join('')!==normalized)throw new Error('Use x, numbers, pi, arithmetic, powers and sin/cos/tan/sqrt/ln/log/abs/exp functions.');
- let i=0;
- const primary=():number=>{const t=tokens[i++];if(t==='+')return primary();if(t==='-')return -primary();if(t==='('){const v=add();if(tokens[i++]!==')')throw new Error('Missing closing parenthesis.');return v;}if(t?.toLowerCase()==='x')return x;if(t?.toLowerCase()==='pi')return Math.PI;if(['sin','cos','tan','sqrt','ln','log','abs','exp'].includes(t?.toLowerCase()||'')){const fn=t.toLowerCase();if(tokens[i++]!=='(')throw new Error('Function requires parentheses.');const v=add();if(tokens[i++]!==')')throw new Error('Missing function parenthesis.');const out=fn==='sin'?Math.sin(v):fn==='cos'?Math.cos(v):fn==='tan'?Math.tan(v):fn==='sqrt'?Math.sqrt(v):fn==='ln'?Math.log(v):fn==='log'?Math.log10(v):fn==='abs'?Math.abs(v):Math.exp(v);return out;}const n=Number(t);if(!Number.isFinite(n))throw new Error('Invalid expression.');return n;};
- const power=():number=>{const v=primary();return tokens[i]==='^'?(i++,Math.pow(v,power())):v;};
- const multiply=():number=>{let v=power();while(tokens[i]==='*'||tokens[i]==='/'){const op=tokens[i++],r=power();v=op==='*'?v*r:v/r;}return v;};
- const add=():number=>{let v=multiply();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],r=multiply();v=op==='+'?v+r:v-r;}return v;};
- const value=add();if(i!==tokens.length||!Number.isFinite(value))throw new Error('Expression is invalid or outside the finite range.');return value;
+const GRAPH_CONSTANTS: Record<string, number> = {
+  x: 0,
+  pi: Math.PI,
+  e: Math.E,
+  phi: (1 + Math.sqrt(5)) / 2,
+};
+
+const GRAPH_FUNCTIONS: Record<string, (v: number) => number> = {
+  sin: Math.sin,
+  cos: Math.cos,
+  tan: Math.tan,
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
+  sqrt: Math.sqrt,
+  cbrt: Math.cbrt,
+  ln: Math.log,
+  log: Math.log10,
+  log2: Math.log2,
+  abs: Math.abs,
+  exp: Math.exp,
+  floor: Math.floor,
+  ceil: Math.ceil,
+  round: Math.round,
+};
+
+export function evaluateGraphExpression(expression: string, x: number): number {
+  const normalized = expression
+    .replace(/\s/g, '')
+    .replace(/π/g, 'pi')
+    .replace(/√/g, 'sqrt')
+    .replaceAll('×', '*')
+    .replaceAll('÷', '/')
+    .replaceAll('−', '-');
+
+  const rawTokens: Array<{ type: 'num' | 'ident' | 'op' | 'lparen' | 'rparen'; value: string }> = [];
+  let idx = 0;
+  while (idx < normalized.length) {
+    const ch = normalized[idx];
+    if (/[0-9.]/.test(ch)) {
+      let numStr = '';
+      let dotSeen = false;
+      while (idx < normalized.length && /[0-9.]/.test(normalized[idx])) {
+        if (normalized[idx] === '.') {
+          if (dotSeen) throw new Error('Invalid decimal number.');
+          dotSeen = true;
+        }
+        numStr += normalized[idx++];
+      }
+      if (
+        idx < normalized.length &&
+        (normalized[idx] === 'e' || normalized[idx] === 'E') &&
+        /[0-9+-]/.test(normalized[idx + 1] ?? '')
+      ) {
+        const expMatch = normalized.slice(idx).match(/^[eE][+-]?[0-9]+/);
+        if (expMatch) {
+          numStr += expMatch[0];
+          idx += expMatch[0].length;
+        }
+      }
+      if (!Number.isFinite(Number(numStr))) throw new Error('Invalid numeric literal.');
+      rawTokens.push({ type: 'num', value: numStr });
+    } else if (/[a-zA-Z]/.test(ch)) {
+      let ident = '';
+      while (idx < normalized.length && /[a-zA-Z0-9]/.test(normalized[idx])) {
+        ident += normalized[idx++];
+      }
+      rawTokens.push({ type: 'ident', value: ident.toLowerCase() });
+    } else if (ch === '(') {
+      rawTokens.push({ type: 'lparen', value: '(' });
+      idx += 1;
+    } else if (ch === ')') {
+      rawTokens.push({ type: 'rparen', value: ')' });
+      idx += 1;
+    } else if ('+-*/^'.includes(ch)) {
+      rawTokens.push({ type: 'op', value: ch });
+      idx += 1;
+    } else {
+      throw new Error(
+        'Use x, pi, e, numbers, arithmetic, powers and sin/cos/tan/sqrt/cbrt/ln/log/log2/abs/exp functions.',
+      );
+    }
+  }
+
+  if (rawTokens.length === 0) throw new Error('Enter an expression in x.');
+
+  const tokens: typeof rawTokens = [];
+  for (const curr of rawTokens) {
+    const prev = tokens[tokens.length - 1];
+    if (prev) {
+      const prevIsValue =
+        prev.type === 'num' ||
+        prev.type === 'rparen' ||
+        (prev.type === 'ident' && prev.value in GRAPH_CONSTANTS);
+      const currStartsValue = curr.type === 'num' || curr.type === 'lparen' || curr.type === 'ident';
+      if (prevIsValue && currStartsValue) {
+        tokens.push({ type: 'op', value: '*' });
+      }
+    }
+    tokens.push(curr);
+  }
+
+  let i = 0;
+  const primary = (): number => {
+    const t = tokens[i++];
+    if (!t) throw new Error('Unexpected end of expression.');
+    if (t.type === 'op' && t.value === '+') return primary();
+    if (t.type === 'op' && t.value === '-') return -primary();
+    if (t.type === 'lparen') {
+      const v = add();
+      if (tokens[i++]?.type !== 'rparen') throw new Error('Missing closing parenthesis.');
+      return v;
+    }
+    if (t.type === 'ident') {
+      if (t.value === 'x') return x;
+      if (t.value in GRAPH_CONSTANTS) return GRAPH_CONSTANTS[t.value];
+      const fn = GRAPH_FUNCTIONS[t.value];
+      if (fn) {
+        if (tokens[i++]?.type !== 'lparen') throw new Error('Function requires parentheses.');
+        const v = add();
+        if (tokens[i++]?.type !== 'rparen') throw new Error('Missing function parenthesis.');
+        return fn(v);
+      }
+      throw new Error(`Unsupported symbol "${t.value}".`);
+    }
+    if (t.type === 'num') return Number(t.value);
+    throw new Error('Invalid expression.');
+  };
+  const power = (): number => {
+    const v = primary();
+    return tokens[i]?.type === 'op' && tokens[i].value === '^' ? (i++, Math.pow(v, power())) : v;
+  };
+  const multiply = (): number => {
+    let v = power();
+    while (tokens[i]?.type === 'op' && (tokens[i].value === '*' || tokens[i].value === '/')) {
+      const op = tokens[i++].value;
+      const r = power();
+      v = op === '*' ? v * r : v / r;
+    }
+    return v;
+  };
+  const add = (): number => {
+    let v = multiply();
+    while (tokens[i]?.type === 'op' && (tokens[i].value === '+' || tokens[i].value === '-')) {
+      const op = tokens[i++].value;
+      const r = multiply();
+      v = op === '+' ? v + r : v - r;
+    }
+    return v;
+  };
+
+  const value = add();
+  if (i !== tokens.length || !Number.isFinite(value)) {
+    throw new Error('Expression is invalid or outside the finite range.');
+  }
+  return value;
 }
 
 export function solveLinearSystem(equations:string[]){

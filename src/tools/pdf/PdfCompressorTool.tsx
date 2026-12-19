@@ -1,5 +1,5 @@
-import { AlertTriangle, Columns2, Info, Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { AlertTriangle, Columns2, Info, Lock, Sparkles, Unlock } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
 import { PdfInlineUnlockBanner } from '../../components/pdf/PdfInlineUnlockBanner';
 import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
@@ -12,6 +12,7 @@ import {
   generateOutputFilename,
   readFileAsArrayBuffer,
 } from '../../services/fileService';
+import { inspectPdfSecurity, unlockPdfWithPassword } from '../../services/pdf/pdfCryptoService';
 import {
   compressPdf,
   estimatePdfCompression,
@@ -20,6 +21,17 @@ import {
 } from '../../services/pdf/pdfManipulationService';
 import { MULTI_PDF_VALIDATION, SINGLE_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import type { ToolDefinition } from '../../types/tool';
+
+interface BatchLockEntry {
+  isEncrypted: boolean;
+  canUnlockLocally: boolean;
+  encryptionLabel: string;
+  guidance: string;
+  lockedBytes?: Uint8Array;
+  unlockedBytes?: Uint8Array;
+  error?: string;
+  unlocking?: boolean;
+}
 
 export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
   const [profile, setProfile] = useState<CompressionProfile>('smart-images');
@@ -30,6 +42,8 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
   const [comparePage, setComparePage] = useState(1);
   const [showCompare, setShowCompare] = useState(false);
   const [lastResult, setLastResult] = useState<PdfCompressionResult | null>(null);
+  const [batchLockState, setBatchLockState] = useState<Record<string, BatchLockEntry>>({});
+  const [batchPasswords, setBatchPasswords] = useState<Record<string, string>>({});
 
   const lifecycle = useProcessingLifecycle({
     validation: batchMode ? MULTI_PDF_VALIDATION : SINGLE_PDF_VALIDATION,
@@ -39,6 +53,99 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
   const activeFile = lifecycle.files[0];
   const isBatchMode = batchMode && lifecycle.files.length > 1;
   const pdfSource = useSinglePdfSource(isBatchMode ? undefined : activeFile);
+
+  useEffect(() => {
+    if (!isBatchMode) return;
+    let cancelled = false;
+    const missing = lifecycle.files.filter((f) => !(f.id in batchLockState));
+    if (missing.length === 0) return;
+
+    const inspectBatch = async () => {
+      const updates: Record<string, BatchLockEntry> = {};
+      for (const f of missing) {
+        try {
+          const bytes = new Uint8Array(await readFileAsArrayBuffer(f.file));
+          const sec = await inspectPdfSecurity(bytes);
+          updates[f.id] = {
+            isEncrypted: sec.isEncrypted,
+            canUnlockLocally: sec.canUnlockLocally,
+            encryptionLabel: sec.encryptionLabel,
+            guidance: sec.guidance,
+            lockedBytes: sec.isEncrypted && sec.canUnlockLocally ? bytes : undefined,
+          };
+        } catch {
+          updates[f.id] = {
+            isEncrypted: false,
+            canUnlockLocally: false,
+            encryptionLabel: '',
+            guidance: '',
+          };
+        }
+      }
+      if (!cancelled) {
+        setBatchLockState((prev) => ({ ...prev, ...updates }));
+      }
+    };
+    void inspectBatch();
+    return () => {
+      cancelled = true;
+    };
+  }, [isBatchMode, lifecycle.files, batchLockState]);
+
+  const handleUnlockBatchFile = async (fileId: string) => {
+    const entry = batchLockState[fileId];
+    const pwd = batchPasswords[fileId] ?? '';
+    if (!entry?.lockedBytes || !pwd) return;
+
+    setBatchLockState((prev) => ({
+      ...prev,
+      [fileId]: { ...prev[fileId], unlocking: true, error: undefined },
+    }));
+    try {
+      const res = await unlockPdfWithPassword(entry.lockedBytes, pwd);
+      if (!res.ok || !res.bytes) {
+        setBatchLockState((prev) => ({
+          ...prev,
+          [fileId]: {
+            ...prev[fileId],
+            unlocking: false,
+            error: res.message || 'Incorrect password.',
+          },
+        }));
+        return;
+      }
+      setBatchLockState((prev) => ({
+        ...prev,
+        [fileId]: {
+          ...prev[fileId],
+          unlockedBytes: res.bytes,
+          unlocking: false,
+          error: undefined,
+        },
+      }));
+      setBatchPasswords((prev) => {
+        const next = { ...prev };
+        delete next[fileId];
+        return next;
+      });
+    } catch (err) {
+      setBatchLockState((prev) => ({
+        ...prev,
+        [fileId]: {
+          ...prev[fileId],
+          unlocking: false,
+          error: err instanceof Error ? err.message : 'Unable to unlock PDF.',
+        },
+      }));
+    }
+  };
+
+  const hasLockedBatchFile =
+    isBatchMode &&
+    lifecycle.files.some((f) => {
+      const st = batchLockState[f.id];
+      return Boolean(st?.isEncrypted && !st?.unlockedBytes);
+    });
 
   const estimate = useMemo(() => {
     if (!pdfSource.bytes || !activeFile) return null;
@@ -54,7 +161,9 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
     if (lifecycle.files.length === 0) return;
 
     if (isBatchMode) {
+      if (hasLockedBatchFile) return;
       const filesSnapshot = [...lifecycle.files];
+      const lockSnapshot = { ...batchLockState };
       void lifecycle.startProcessing(async ({ reportProgress, signal }) => {
         const outputs = [];
         let totalOrig = 0;
@@ -64,7 +173,9 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
         for (let i = 0; i < filesSnapshot.length; i += 1) {
           if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
           const f = filesSnapshot[i];
-          const bytes = new Uint8Array(await readFileAsArrayBuffer(f.file));
+          const bytes =
+            lockSnapshot[f.id]?.unlockedBytes ??
+            new Uint8Array(await readFileAsArrayBuffer(f.file));
           const res = await compressPdf(
             bytes,
             profile,
@@ -182,6 +293,8 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
     setLastResult(null);
     setShowCompare(false);
     setComparePage(1);
+    setBatchLockState({});
+    setBatchPasswords({});
   };
 
   const showQualitySlider =
@@ -222,9 +335,14 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
         onRemoveFile={(id) => {
           lifecycle.removeFile(id);
           setLastResult(null);
+          setBatchLockState((prev) => {
+            const next = { ...prev };
+            delete next[id];
+            return next;
+          });
         }}
         onClearAll={handleReset}
-        validationRules={MULTI_PDF_VALIDATION}
+        validationRules={batchMode ? MULTI_PDF_VALIDATION : SINGLE_PDF_VALIDATION}
         validationErrors={lifecycle.validationErrors}
         validationWarnings={lifecycle.validationWarnings}
         multiple={batchMode}
@@ -238,6 +356,57 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
       />
 
       {!isBatchMode && <PdfInlineUnlockBanner source={pdfSource} />}
+
+      {isBatchMode &&
+        lifecycle.files.some((f) => batchLockState[f.id]?.isEncrypted && !batchLockState[f.id]?.unlockedBytes) && (
+          <div className="space-y-2.5 rounded-xl border border-amber-300 bg-amber-50/90 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-950 dark:text-amber-100">
+              <Lock className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+              <span>Unlock password-protected PDFs before batch compression</span>
+            </div>
+            {lifecycle.files.map((f) => {
+              const st = batchLockState[f.id];
+              if (!st?.isEncrypted || st.unlockedBytes) return null;
+              return (
+                <div key={f.id} className="space-y-1.5 rounded-lg border border-amber-200 bg-white/80 p-2.5 dark:border-amber-800/60 dark:bg-slate-950/60">
+                  <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    {f.name} ({st.encryptionLabel})
+                  </p>
+                  {st.canUnlockLocally ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="password"
+                        aria-label={`Password for ${f.name}`}
+                        value={batchPasswords[f.id] ?? ''}
+                        onChange={(e) =>
+                          setBatchPasswords((prev) => ({ ...prev, [f.id]: e.target.value }))
+                        }
+                        placeholder="Enter PDF password…"
+                        className="min-w-[160px] flex-1 rounded border border-amber-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-amber-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                      <button
+                        type="button"
+                        disabled={!batchPasswords[f.id] || st.unlocking}
+                        onClick={() => void handleUnlockBatchFile(f.id)}
+                        className="inline-flex items-center gap-1 rounded bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                      >
+                        <Unlock className="h-3 w-3" aria-hidden="true" />
+                        {st.unlocking ? 'Unlocking…' : 'Unlock'}
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-rose-700 dark:text-rose-400">{st.guidance}</p>
+                  )}
+                  {st.error && (
+                    <p role="alert" className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
+                      {st.error}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
 
       {lastResult && (
         <section
@@ -561,7 +730,9 @@ export default function PdfCompressorTool({ tool }: { tool: ToolDefinition }) {
       error={lifecycle.error}
       outputs={lifecycle.outputs}
       primaryActionLabel={isBatchMode ? `Optimize ${lifecycle.files.length} PDFs` : 'Optimize PDF'}
-      primaryActionDisabled={isBatchMode ? lifecycle.files.length === 0 : !pdfSource.bytes}
+      primaryActionDisabled={
+        isBatchMode ? lifecycle.files.length === 0 || hasLockedBatchFile : !pdfSource.bytes
+      }
       supportsCancel
       supportsZipDownload={isBatchMode}
       onPrimaryAction={handleCompress}

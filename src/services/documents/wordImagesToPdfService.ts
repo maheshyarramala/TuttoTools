@@ -93,10 +93,11 @@ async function renderUnicodeBlockToPngBytes(
   fontSizePt: number,
   bold: boolean,
   colorHex: string,
+  backgroundHex: string | null = '#ffffff',
 ): Promise<{ pngBytes: Uint8Array; widthPt: number; heightPt: number } | null> {
   if (typeof document === 'undefined') return null;
   const scale = 2;
-  const widthPx = Math.max(60, Math.round(maxWidthPt * scale));
+  const widthPx = Math.max(24, Math.round(maxWidthPt * scale));
   const fontPx = Math.round(fontSizePt * scale);
   const lineHeightPx = Math.round(fontPx * 1.45);
 
@@ -130,8 +131,10 @@ async function renderUnicodeBlockToPngBytes(
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, widthPx, heightPx);
+  if (backgroundHex) {
+    ctx.fillStyle = backgroundHex;
+    ctx.fillRect(0, 0, widthPx, heightPx);
+  }
   ctx.font = fontSpec;
   ctx.fillStyle = colorHex;
   ctx.textBaseline = 'top';
@@ -408,13 +411,51 @@ export async function convertWordAndImagesToPdf(
           const row = rows[rIdx];
           const isHeader = rIdx === 0;
           const font = isHeader ? boldFont : regularFont;
+          const availCellW = Math.max(20, colW - cellPadX * 2);
 
-          const wrappedPerCol = Array.from({ length: colCount }, (_, cIdx) => {
-            const safe = sanitizeWinAnsiText(row[cIdx] ?? '').text;
-            return wrapWinAnsiLines(safe, font, tableFontSize, Math.max(20, colW - cellPadX * 2));
-          });
-          const maxLines = Math.max(1, ...wrappedPerCol.map((l) => l.length));
-          const rowH = maxLines * lineH + cellPadY * 2;
+          type RenderedTableCell =
+            | { kind: 'text'; lines: string[]; heightPt: number }
+            | { kind: 'png'; image: PDFImage; widthPt: number; heightPt: number };
+
+          const renderedCells: RenderedTableCell[] = [];
+          for (let cIdx = 0; cIdx < colCount; cIdx += 1) {
+            const rawCell = row[cIdx] ?? '';
+            const { text: safe, hasNonWinAnsi } = sanitizeWinAnsiText(rawCell);
+            if (hasNonWinAnsi && rawCell.trim()) {
+              const pngRendered = await renderUnicodeBlockToPngBytes(
+                rawCell,
+                availCellW,
+                tableFontSize,
+                isHeader,
+                isHeader ? '#ffffff' : '#192333',
+                null,
+              );
+              if (pngRendered) {
+                const pngImg = await pdfDoc.embedPng(pngRendered.pngBytes);
+                const drawW = Math.min(availCellW, pngRendered.widthPt);
+                const drawH =
+                  pngRendered.widthPt > availCellW
+                    ? pngRendered.heightPt * (availCellW / pngRendered.widthPt)
+                    : pngRendered.heightPt;
+                renderedCells.push({
+                  kind: 'png',
+                  image: pngImg,
+                  widthPt: drawW,
+                  heightPt: drawH,
+                });
+                continue;
+              }
+            }
+            const lines = wrapWinAnsiLines(safe, font, tableFontSize, availCellW);
+            renderedCells.push({
+              kind: 'text',
+              lines,
+              heightPt: Math.max(1, lines.length) * lineH,
+            });
+          }
+
+          const rowH =
+            Math.max(lineH, ...renderedCells.map((c) => c.heightPt)) + cellPadY * 2;
 
           ensureSpace(rowH + 2);
 
@@ -444,17 +485,26 @@ export async function convertWordAndImagesToPdf(
               });
             }
 
-            const cellLines = wrappedPerCol[cIdx];
-            cellLines.forEach((line, lIdx) => {
-              if (!line) return;
-              page.drawText(line, {
+            const cell = renderedCells[cIdx];
+            if (cell.kind === 'png') {
+              page.drawImage(cell.image, {
                 x: cellX + cellPadX,
-                y: cursorY - cellPadY - tableFontSize - lIdx * lineH,
-                size: tableFontSize,
-                font,
-                color: isHeader ? rgb(1, 1, 1) : rgb(0.1, 0.14, 0.2),
+                y: cursorY - cellPadY - cell.heightPt,
+                width: cell.widthPt,
+                height: cell.heightPt,
               });
-            });
+            } else {
+              cell.lines.forEach((line, lIdx) => {
+                if (!line) return;
+                page.drawText(line, {
+                  x: cellX + cellPadX,
+                  y: cursorY - cellPadY - tableFontSize - lIdx * lineH,
+                  size: tableFontSize,
+                  font,
+                  color: isHeader ? rgb(1, 1, 1) : rgb(0.1, 0.14, 0.2),
+                });
+              });
+            }
           }
 
           cursorY -= rowH;

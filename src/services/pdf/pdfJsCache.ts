@@ -157,6 +157,61 @@ export interface PdfTextSpanOverlayItem {
   fontSizePx: number;
 }
 
+function computeViewportTextQuadBounds(
+  tx: number[],
+  itemWidth: number,
+  itemHeight: number,
+  strLength: number,
+  startFrac: number,
+  lenFrac: number,
+  m: number[],
+): { minX: number; minY: number; maxX: number; maxY: number; fontH: number } {
+  const vx0 = m[0] * tx[4] + m[2] * tx[5] + m[4];
+  const vy0 = m[1] * tx[4] + m[3] * tx[5] + m[5];
+
+  const dirX = m[0] * tx[0] + m[2] * tx[1];
+  const dirY = m[1] * tx[0] + m[3] * tx[1];
+  const dirLen = Math.hypot(dirX, dirY);
+  const bx = dirLen > 1e-6 ? dirX / dirLen : 1;
+  const by = dirLen > 1e-6 ? dirY / dirLen : 0;
+
+  const upX = m[0] * tx[2] + m[2] * tx[3];
+  const upY = m[1] * tx[2] + m[3] * tx[3];
+  const upLen = Math.hypot(upX, upY);
+  const ux = upLen > 1e-6 ? upX / upLen : by;
+  const uy = upLen > 1e-6 ? upY / upLen : -bx;
+
+  const vpScale = Math.max(0.1, upLen > 1e-6 ? upLen / Math.max(1e-6, Math.hypot(tx[2], tx[3]) || 1) : 1);
+  const fontH = Math.max(6, upLen || (itemHeight || 12) * vpScale);
+  const rawAdvance = itemWidth ? itemWidth * vpScale : strLength * fontH * 0.52;
+  const totalW = Math.max(4, rawAdvance);
+
+  const sx = vx0 + bx * (totalW * startFrac);
+  const sy = vy0 + by * (totalW * startFrac);
+  const ex = vx0 + bx * (totalW * (startFrac + lenFrac));
+  const ey = vy0 + by * (totalW * (startFrac + lenFrac));
+
+  const ascent = fontH * 0.9;
+  const descent = fontH * 0.25;
+
+  const c1x = sx + ux * ascent;
+  const c1y = sy + uy * ascent;
+  const c2x = ex + ux * ascent;
+  const c2y = ey + uy * ascent;
+  const c3x = sx - ux * descent;
+  const c3y = sy - uy * descent;
+  const c4x = ex - ux * descent;
+  const c4y = ey - uy * descent;
+
+  return {
+    minX: Math.min(c1x, c2x, c3x, c4x),
+    maxX: Math.max(c1x, c2x, c3x, c4x),
+    minY: Math.min(c1y, c2y, c3y, c4y),
+    maxY: Math.max(c1y, c2y, c3y, c4y),
+    fontH,
+  };
+}
+
 /**
  * Extracts positioned text spans for a single page so the PDF Viewer can overlay
  * a real selectable/copyable text layer over the rendered canvas.
@@ -182,18 +237,21 @@ export async function extractPageTextSpans(
     for (const raw of content.items) {
       if (!('str' in raw) || !raw.str || !('transform' in raw)) continue;
       const item = raw as { str: string; transform: number[]; width: number; height: number };
-      const tx = item.transform;
-      // Map PDF point (tx[4], tx[5]) through viewport transform
-      const m = viewport.transform;
-      const vx = m[0] * tx[4] + m[2] * tx[5] + m[4];
-      const vy = m[1] * tx[4] + m[3] * tx[5] + m[5];
-      const fontHeightPt = Math.max(6, Math.hypot(tx[2], tx[3]) || item.height || 12);
-      const itemWidthPt = Math.max(4, item.width || item.str.length * fontHeightPt * 0.5);
+      const bounds = computeViewportTextQuadBounds(
+        item.transform,
+        item.width,
+        item.height,
+        item.str.length,
+        0,
+        1,
+        viewport.transform,
+      );
 
-      const leftPx = vx * scaleX;
-      const fontSizePx = fontHeightPt * scaleY;
-      const topPx = (vy - fontHeightPt * 0.85) * scaleY;
-      const widthPx = itemWidthPt * scaleX;
+      const leftPx = bounds.minX * scaleX;
+      const topPx = bounds.minY * scaleY;
+      const widthPx = Math.max(2, (bounds.maxX - bounds.minX) * scaleX);
+      const heightPx = Math.max(4, (bounds.maxY - bounds.minY) * scaleY);
+      const fontSizePx = bounds.fontH * Math.min(scaleX, scaleY);
 
       if (leftPx < -50 || topPx < -50 || leftPx > displayWidth + 50 || topPx > displayHeight + 50) {
         continue;
@@ -204,7 +262,7 @@ export async function extractPageTextSpans(
         leftPercent: Math.max(0, Math.min(100, (leftPx / Math.max(1, displayWidth)) * 100)),
         topPercent: Math.max(0, Math.min(100, (topPx / Math.max(1, displayHeight)) * 100)),
         widthPercent: Math.max(0.5, Math.min(100, (widthPx / Math.max(1, displayWidth)) * 100)),
-        heightPercent: Math.max(0.8, Math.min(20, (fontSizePx * 1.15 / Math.max(1, displayHeight)) * 100)),
+        heightPercent: Math.max(0.8, Math.min(100, (heightPx / Math.max(1, displayHeight)) * 100)),
         fontSizePx: Math.max(6, fontSizePx),
       });
     }
@@ -261,19 +319,23 @@ export async function findPdfTextMatchBoxes(
             regex.lastIndex += 1;
             continue;
           }
-          const tx = item.transform;
-          const vx = m[0] * tx[4] + m[2] * tx[5] + m[4];
-          const vy = m[1] * tx[4] + m[3] * tx[5] + m[5];
-          const fontH = Math.max(6, Math.hypot(tx[2], tx[3]) || item.height || 12);
-          const totalW = Math.max(4, item.width || item.str.length * fontH * 0.52);
-
           const startFrac = match.index / Math.max(1, item.str.length);
           const lenFrac = match[0].length / Math.max(1, item.str.length);
 
-          const rawX = (vx + totalW * startFrac) / vpW;
-          const rawW = (totalW * lenFrac) / vpW;
-          const rawY = (vy - fontH * 0.92) / vpH;
-          const rawH = (fontH * 1.25) / vpH;
+          const bounds = computeViewportTextQuadBounds(
+            item.transform,
+            item.width,
+            item.height,
+            item.str.length,
+            startFrac,
+            lenFrac,
+            m,
+          );
+
+          const rawX = bounds.minX / vpW;
+          const rawW = (bounds.maxX - bounds.minX) / vpW;
+          const rawY = bounds.minY / vpH;
+          const rawH = (bounds.maxY - bounds.minY) / vpH;
 
           const x = Math.max(0, Math.min(0.99, rawX - pad));
           const y = Math.max(0, Math.min(0.99, rawY - pad));

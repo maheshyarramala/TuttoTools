@@ -13,6 +13,11 @@ import {
   type ParsedDocxDocument,
 } from '../../services/documents/docxService';
 import { downloadBlob, readFileAsArrayBuffer, readFileAsText, sanitizeFilename } from '../../services/fileService';
+import {
+  isWinAnsiEncodable,
+  renderUnicodeTextToPng,
+  toWinAnsiFallback,
+} from '../../services/pdf/pdfRenderHelpers';
 import { analyzeReadabilityAndKeywords } from '../../services/text/textProcessingService';
 import { consumeToolHandoff } from '../../services/toolHandoffService';
 import type { ToolDefinition } from '../../types/tool';
@@ -43,15 +48,29 @@ const TEMPLATES: Record<TemplateId, { label: string; title: string; body: string
   },
 };
 
-function toWinAnsiSafe(input: string): string {
-  return input
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2013\u2014]/g, '-')
-    .replace(/\u2026/g, '...')
-    .replace(/\u00B7/g, ' | ')
-    .replace(/\u2022/g, '-')
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
+function wrapTextByCanvas(text: string, maxWidthPt: number, sizePt: number, bold: boolean, fontFamily: string): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  if (typeof document === 'undefined') return [text];
+  const canvas = document.createElement('canvas');
+  const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+  if (!ctx) return [text];
+  ctx.font = `${bold ? '700' : '500'} ${sizePt}px "${fontFamily}", "Noto Sans", system-ui, sans-serif`;
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width > maxWidthPt && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) lines.push(current);
+  canvas.width = 0;
+  canvas.height = 0;
+  return lines;
 }
 
 function cleanInlineMarkdown(text: string): string {
@@ -272,16 +291,55 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
         }
       };
 
-      const drawWrappedText = (text: string, size: number, bold: boolean, extraGap = 4) => {
+      const drawWrappedText = async (text: string, size: number, bold: boolean, extraGap = 4) => {
         const font = bold ? boldFont : regularFont;
-        const safe = toWinAnsiSafe(text);
+        const lineHeight = size * 1.45;
+        if (!text.trim()) {
+          y -= size * 0.8;
+          return;
+        }
+
+        if (!isWinAnsiEncodable(text)) {
+          const unicodeLines = wrapTextByCanvas(text, maxWidth, size, bold, fontFamily);
+          let renderedAll = unicodeLines.length > 0;
+          for (const lineText of unicodeLines) {
+            const png = await renderUnicodeTextToPng(lineText, {
+              fontSizePt: size,
+              colorHex: '#172133',
+              fontWeight: bold ? 'bold' : 'normal',
+              fontFamily: `"${fontFamily}", "Noto Sans", "Segoe UI", system-ui, sans-serif`,
+              paddingPt: 1,
+            });
+            if (!png) {
+              renderedAll = false;
+              break;
+            }
+            const embedded = await pdfDoc.embedPng(png.pngBytes);
+            const scale = Math.min(1, maxWidth / png.widthPt);
+            const drawW = png.widthPt * scale;
+            const drawH = png.heightPt * scale;
+            ensureSpace(Math.max(lineHeight, drawH));
+            page.drawImage(embedded, {
+              x: marginX,
+              y: y - Math.max(0, drawH - size * 0.85),
+              width: drawW,
+              height: drawH,
+            });
+            y -= Math.max(lineHeight, drawH + 1);
+          }
+          if (renderedAll) {
+            y -= extraGap;
+            return;
+          }
+        }
+
+        const safe = isWinAnsiEncodable(text) ? text : toWinAnsiFallback(text);
         const words = safe.split(/\s+/).filter(Boolean);
         if (words.length === 0) {
           y -= size * 0.8;
           return;
         }
         let line = '';
-        const lineHeight = size * 1.45;
         for (const word of words) {
           const candidate = line ? `${line} ${word}` : word;
           if (font.widthOfTextAtSize(candidate, size) > maxWidth && line) {
@@ -303,7 +361,7 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
 
       // Document Title
       const safeTitle = title.trim() || 'Untitled document';
-      drawWrappedText(safeTitle, Math.min(22, baseSize + 8), true, 8);
+      await drawWrappedText(safeTitle, Math.min(22, baseSize + 8), true, 8);
       page.drawLine({
         start: { x: marginX, y: y + 4 },
         end: { x: dims[0] - marginX, y: y + 4 },
@@ -326,13 +384,13 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
           .replace(/`([^`]+)`/g, '$1');
 
         if (cleanedInline.startsWith('### ')) {
-          drawWrappedText(cleanedInline.slice(4), baseSize + 2, true, 4);
+          await drawWrappedText(cleanedInline.slice(4), baseSize + 2, true, 4);
         } else if (cleanedInline.startsWith('## ')) {
-          drawWrappedText(cleanedInline.slice(3), baseSize + 4, true, 5);
+          await drawWrappedText(cleanedInline.slice(3), baseSize + 4, true, 5);
         } else if (cleanedInline.startsWith('# ')) {
-          drawWrappedText(cleanedInline.slice(2), baseSize + 6, true, 6);
+          await drawWrappedText(cleanedInline.slice(2), baseSize + 6, true, 6);
         } else if (/^[-*+]\s+/.test(cleanedInline)) {
-          drawWrappedText(`- ${cleanedInline.replace(/^[-*+]\s+/, '')}`, baseSize, false, 2);
+          await drawWrappedText(`- ${cleanedInline.replace(/^[-*+]\s+/, '')}`, baseSize, false, 2);
         } else if (/^\|.*\|$/.test(cleanedInline)) {
           if (/^\|[\s-:|]+\|$/.test(cleanedInline)) continue;
           const cells = cleanedInline
@@ -340,9 +398,9 @@ export default function DocumentStudioTool({ tool }: { tool: ToolDefinition }) {
             .map((c) => c.trim())
             .filter(Boolean)
             .join('  |  ');
-          drawWrappedText(cells, Math.max(9, baseSize - 1), false, 2);
+          await drawWrappedText(cells, Math.max(9, baseSize - 1), false, 2);
         } else {
-          drawWrappedText(cleanedInline, baseSize, false, 4);
+          await drawWrappedText(cleanedInline, baseSize, false, 4);
         }
       }
 

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, FileText, GripVertical, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, FileText, GripVertical, Lock, Trash2, Unlock } from 'lucide-react';
 import { useEffect, useState, type DragEvent } from 'react';
 import { FileUploader, ToolWorkspace } from '../../components/engine';
 import { PdfOutputPreview } from '../../components/pdf/PdfOutputPreview';
@@ -9,6 +9,7 @@ import {
   generateOutputFilename,
   readFileAsArrayBuffer,
 } from '../../services/fileService';
+import { inspectPdfSecurity, unlockPdfWithPassword } from '../../services/pdf/pdfCryptoService';
 import { acquireCachedPdfDocument, releaseCachedPdfDocument } from '../../services/pdf/pdfJsCache';
 import { renderPdfPageToDataUrl } from '../../services/pdf/pdfJsService';
 import {
@@ -16,7 +17,7 @@ import {
   mergePdfs,
   type MergePageSizeNormalization,
 } from '../../services/pdf/pdfManipulationService';
-import { parsePageSelection } from '../../services/pdf/pdfPageRange';
+import { parseOrderedPageSelection } from '../../services/pdf/pdfPageRange';
 import { MULTI_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import type { ToolDefinition } from '../../types/tool';
 
@@ -24,11 +25,18 @@ interface PdfQueueMeta {
   pageCount: number | null;
   error?: string;
   thumbUrl?: string;
+  lockedBytes?: Uint8Array;
+  unlockedBytes?: Uint8Array;
+  encryptionLabel?: string;
+  canUnlockLocally?: boolean;
+  unlockError?: string;
+  isUnlocking?: boolean;
 }
 
 export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
   const [fileMeta, setFileMeta] = useState<Record<string, PdfQueueMeta>>({});
   const [perFileRanges, setPerFileRanges] = useState<Record<string, string>>({});
+  const [perFilePasswords, setPerFilePasswords] = useState<Record<string, string>>({});
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [insertBlankBetweenFiles, setInsertBlankBetweenFiles] = useState(false);
   const [padOddFilesToEven, setPadOddFilesToEven] = useState(false);
@@ -72,6 +80,24 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
           }
           updates[item.id] = { pageCount: count, thumbUrl };
         } catch (err) {
+          try {
+            const bytes = new Uint8Array(await readFileAsArrayBuffer(item.file));
+            const sec = await inspectPdfSecurity(bytes);
+            if (sec.isEncrypted) {
+              updates[item.id] = {
+                pageCount: null,
+                error: sec.canUnlockLocally
+                  ? `Locked (${sec.encryptionLabel}). Enter password below to include.`
+                  : sec.guidance,
+                lockedBytes: sec.canUnlockLocally ? bytes : undefined,
+                encryptionLabel: sec.encryptionLabel,
+                canUnlockLocally: sec.canUnlockLocally,
+              };
+              continue;
+            }
+          } catch {
+            // Fall through to default error message
+          }
           updates[item.id] = {
             pageCount: null,
             error: err instanceof Error ? err.message : 'Unable to read PDF.',
@@ -89,6 +115,74 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
     };
   }, [lifecycle.files, fileMeta]);
 
+  const handleUnlockQueuedFile = async (fileId: string) => {
+    const meta = fileMeta[fileId];
+    const pwd = perFilePasswords[fileId] ?? '';
+    if (!meta?.lockedBytes || !pwd) return;
+
+    setFileMeta((prev) => ({
+      ...prev,
+      [fileId]: { ...prev[fileId], isUnlocking: true, unlockError: undefined },
+    }));
+
+    try {
+      const unlocked = await unlockPdfWithPassword(meta.lockedBytes, pwd);
+      if (!unlocked.ok || !unlocked.bytes) {
+        setFileMeta((prev) => ({
+          ...prev,
+          [fileId]: {
+            ...prev[fileId],
+            isUnlocking: false,
+            unlockError: unlocked.message || 'Incorrect password.',
+          },
+        }));
+        return;
+      }
+
+      const count = unlocked.pageCount ?? (await getPdfPageCount(unlocked.bytes));
+      let thumbUrl: string | undefined;
+      try {
+        const doc = await acquireCachedPdfDocument(unlocked.bytes);
+        try {
+          const rendered = await renderPdfPageToDataUrl(doc, 1, {
+            scale: 0.2,
+            format: 'image/jpeg',
+            quality: 0.7,
+          });
+          thumbUrl = rendered.dataUrl;
+        } finally {
+          releaseCachedPdfDocument(unlocked.bytes);
+        }
+      } catch {
+        // Optional thumbnail
+      }
+
+      setFileMeta((prev) => ({
+        ...prev,
+        [fileId]: {
+          pageCount: count,
+          thumbUrl,
+          unlockedBytes: unlocked.bytes,
+          isUnlocking: false,
+        },
+      }));
+      setPerFilePasswords((prev) => {
+        const next = { ...prev };
+        delete next[fileId];
+        return next;
+      });
+    } catch (err) {
+      setFileMeta((prev) => ({
+        ...prev,
+        [fileId]: {
+          ...prev[fileId],
+          isUnlocking: false,
+          unlockError: err instanceof Error ? err.message : 'Unable to unlock PDF.',
+        },
+      }));
+    }
+  };
+
   const parsedRangesByFile = lifecycle.files.reduce<
     Record<string, { valid: boolean; pages?: number[]; error?: string }>
   >((acc, f) => {
@@ -97,7 +191,7 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
     if (!raw || !count) {
       acc[f.id] = { valid: true };
     } else {
-      acc[f.id] = parsePageSelection(raw, count);
+      acc[f.id] = parseOrderedPageSelection(raw, count);
     }
     return acc;
   }, {});
@@ -116,14 +210,16 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
     if (lifecycle.files.length < 2 || hasUnreadableFile || hasRangeError) return;
     const filesSnapshot = [...lifecycle.files];
     const rangesSnapshot = { ...parsedRangesByFile };
+    const metaSnapshot = { ...fileMeta };
 
     void lifecycle.startProcessing(async ({ reportProgress, signal }) => {
       const sources: Array<{ name: string; bytes: Uint8Array; pageNumbers?: number[] }> = [];
       for (const item of filesSnapshot) {
-        const buffer = await readFileAsArrayBuffer(item.file);
+        const preUnlocked = metaSnapshot[item.id]?.unlockedBytes;
+        const bytes = preUnlocked ?? new Uint8Array(await readFileAsArrayBuffer(item.file));
         sources.push({
           name: item.name,
-          bytes: new Uint8Array(buffer),
+          bytes,
           pageNumbers: rangesSnapshot[item.id]?.pages,
         });
       }
@@ -158,6 +254,7 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
     lifecycle.resetWorkspace();
     setFileMeta({});
     setPerFileRanges({});
+    setPerFilePasswords({});
     setMergedPreviewBytes(null);
     setMergedPageCount(0);
     setInsertBlankBetweenFiles(false);
@@ -304,6 +401,45 @@ export default function PdfMergerTool({ tool }: { tool: ToolDefinition }) {
                       </button>
                     </div>
                   </div>
+
+                  {/* Per-file inline password unlock when encrypted */}
+                  {meta?.canUnlockLocally && (
+                    <div className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50/90 p-2.5 pl-9 dark:border-amber-800/60 dark:bg-amber-950/30">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                        <input
+                          type="password"
+                          aria-label={`Password for ${item.name}`}
+                          value={perFilePasswords[item.id] ?? ''}
+                          onChange={(e) =>
+                            setPerFilePasswords((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              void handleUnlockQueuedFile(item.id);
+                            }
+                          }}
+                          placeholder="Enter PDF password…"
+                          className="min-w-[160px] flex-1 rounded border border-amber-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-amber-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                        <button
+                          type="button"
+                          disabled={!perFilePasswords[item.id] || meta.isUnlocking}
+                          onClick={() => void handleUnlockQueuedFile(item.id)}
+                          className="inline-flex items-center gap-1 rounded bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                        >
+                          <Unlock className="h-3 w-3" aria-hidden="true" />
+                          {meta.isUnlocking ? 'Unlocking…' : 'Unlock'}
+                        </button>
+                      </div>
+                      {meta.unlockError && (
+                        <p role="alert" className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
+                          {meta.unlockError}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   {/* Per-file optional page range input */}
                   {meta?.pageCount && meta.pageCount > 1 && (

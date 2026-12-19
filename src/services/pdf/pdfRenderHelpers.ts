@@ -72,36 +72,30 @@ export function mapVisualRectToPdfPage(
   extraVisualRotationDeg = 0,
 ): PdfMappedRect {
   const { cropX, cropY, cropWidth, cropHeight, rotation } = geom;
-  // Convert top-left visual coordinates into visual bottom-left coordinates (vx, vy)
-  const vx = visualX;
-  const vy = geom.visualHeight - visualYFromTop - visualH;
 
-  // Map the bottom-left anchor of the upright element in visual space to unrotated PDF space
   let pdfX: number;
   let pdfY: number;
 
   if (rotation === 90) {
-    // 90° CW display: visual +X goes down PDF -Y; visual +Y goes right PDF +X
-    pdfX = cropX + vy;
-    pdfY = cropY + cropHeight - vx;
+    // 90° CW display: visual +X -> PDF +Y, visual +YFromTop -> PDF +X
+    pdfX = cropX + visualYFromTop + visualH;
+    pdfY = cropY + visualX;
   } else if (rotation === 180) {
-    // 180° display: visual +X goes PDF -X; visual +Y goes PDF -Y
-    pdfX = cropX + cropWidth - vx;
-    pdfY = cropY + cropHeight - vy;
+    // 180° display: visual +X -> PDF -X, visual +YFromTop -> PDF +Y
+    pdfX = cropX + cropWidth - visualX;
+    pdfY = cropY + visualYFromTop + visualH;
   } else if (rotation === 270) {
-    // 270° CW (90° CCW) display: visual +X goes PDF +Y; visual +Y goes PDF -X
-    pdfX = cropX + cropWidth - vy;
-    pdfY = cropY + vx;
+    // 270° CW display: visual +X -> PDF -Y, visual +YFromTop -> PDF -X
+    pdfX = cropX + cropWidth - (visualYFromTop + visualH);
+    pdfY = cropY + cropHeight - visualX;
   } else {
-    pdfX = cropX + vx;
-    pdfY = cropY + vy;
+    pdfX = cropX + visualX;
+    pdfY = cropY + cropHeight - (visualYFromTop + visualH);
   }
 
-  // Note: pdf-lib's degrees(theta) rotates counter-clockwise around (x, y).
-  // When page has /Rotate = 90 (displayed 90° CW), content must be rotated -90° (= 270° CCW)
-  // in PDF user space so that after the viewer's +90° CW display rotation it appears upright!
-  const counterRotation = (360 - rotation) % 360;
-  const totalDeg = (counterRotation + extraVisualRotationDeg + 360) % 360;
+  // Page /Rotate is clockwise while pdf-lib's degrees(...) rotates counter-clockwise,
+  // so rotating an element +rotation° CCW keeps it upright on a +rotation° CW rotated page.
+  const totalDeg = (rotation + extraVisualRotationDeg + 360) % 360;
 
   return {
     x: pdfX,
@@ -111,6 +105,29 @@ export function mapVisualRectToPdfPage(
     rotate: degrees(totalDeg),
     rotationDegrees: totalDeg,
   };
+}
+
+/**
+ * Maps a single visual point defined in top-left visual coordinates (points)
+ * onto the underlying PDF page coordinate space accounting for /Rotate and CropBox.
+ */
+export function mapVisualPointToPdfPage(
+  geom: PageVisualGeometry,
+  visualX: number,
+  visualYFromTop: number,
+): { x: number; y: number } {
+  const { cropX, cropY, cropWidth, cropHeight, rotation } = geom;
+
+  if (rotation === 90) {
+    return { x: cropX + visualYFromTop, y: cropY + visualX };
+  }
+  if (rotation === 180) {
+    return { x: cropX + cropWidth - visualX, y: cropY + visualYFromTop };
+  }
+  if (rotation === 270) {
+    return { x: cropX + cropWidth - visualYFromTop, y: cropY + cropHeight - visualX };
+  }
+  return { x: cropX + visualX, y: cropY + cropHeight - visualYFromTop };
 }
 
 /**

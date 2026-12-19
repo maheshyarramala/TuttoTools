@@ -8,6 +8,7 @@ import {
   PartyFieldsSection,
 } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
+import { triggerSafePrint } from '../../utils/print';
 import {
   loadSavedCompanyProfile,
   saveCompanyProfileLocally,
@@ -147,7 +148,10 @@ export default function ReceiptGeneratorTool({ tool }: { tool: ToolDefinition })
 
         <DocumentActionBar
           onExportPdf={() => void handleExportPdf()}
-          onPrint={() => window.print()}
+          onPrint={() => {
+            const res = triggerSafePrint('Download PDF');
+            if (res.notice) setStatusMessage(res.notice);
+          }}
           onLoadExample={() => {
             setDoc(createSampleReceipt());
             setStatusMessage(null);

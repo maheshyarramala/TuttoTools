@@ -781,11 +781,18 @@ export default function CitationGeneratorTool({ tool }: { tool: ToolDefinition }
                     compact
                   />
                   <SendToToolMenu
-                    getFilePayload={() => null}
+                    getFilePayload={async () => {
+                      const blob = await exportBibliographyDocx(sources, style);
+                      return {
+                        blob,
+                        fileName: `bibliography-${style}.docx`,
+                        mimeType: DOCX_MIME,
+                      };
+                    }}
                     mimeType={DOCX_MIME}
                     fileName={`bibliography-${style}.docx`}
                     currentSlug={tool.slug}
-                    buttonLabel="DOCX Info"
+                    buttonLabel="Send DOCX…"
                     compact
                   />
                 </div>

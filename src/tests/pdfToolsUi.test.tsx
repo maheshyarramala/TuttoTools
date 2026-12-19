@@ -17,6 +17,7 @@ import PdfRotatorTool from '../tools/pdf/PdfRotatorTool';
 import PdfSignerTool from '../tools/pdf/PdfSignerTool';
 import PdfSplitterTool from '../tools/pdf/PdfSplitterTool';
 import PdfToImageTool from '../tools/pdf/PdfToImageTool';
+import PdfToWordTextTool from '../tools/pdf/PdfToWordTextTool';
 import PdfViewerMetadataTool from '../tools/pdf/PdfViewerMetadataTool';
 import PdfWatermarkTool from '../tools/pdf/PdfWatermarkTool';
 
@@ -246,5 +247,97 @@ describe('Phase 3 PDF Tools UI Workflows', () => {
       expect(screen.getByRole('button', { name: cta })).toBeDisabled();
       unmount();
     }
+  });
+
+  it('PDF Merger: unlocks queued encrypted PDF inline before merging', async () => {
+    const user = userEvent.setup();
+    const tool = getToolBySlug('pdf-merger')!;
+    renderTool(<PdfMergerTool tool={tool} />);
+
+    const plainFile = await makeRealPdfFile('plain.pdf', 1);
+    const baseDoc = await PDFDocument.create();
+    baseDoc.addPage([595, 842]);
+    const enc = await protectPdfWithPassword(await baseDoc.save(), {
+      userPassword: 'merge-secret',
+    });
+    const lockedFile = new File([new Uint8Array(enc.bytes)], 'locked-part.pdf', {
+      type: 'application/pdf',
+    });
+
+    const input = screen.getByLabelText(/Choose files to process/i);
+    fireEvent.change(input, { target: { files: [plainFile, lockedFile] } });
+
+    const pwdInput = await screen.findByLabelText(/Password for locked-part\.pdf/i);
+    expect(screen.getByRole('button', { name: /Merge PDFs/i })).toBeDisabled();
+
+    await user.type(pwdInput, 'merge-secret');
+    await user.click(screen.getByRole('button', { name: /^Unlock$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Merge PDFs/i })).toBeEnabled();
+    });
+  });
+
+  it('PDF Compressor: requires unlocking encrypted files in Batch Mode before optimizing', async () => {
+    const user = userEvent.setup();
+    const tool = getToolBySlug('pdf-compressor')!;
+    renderTool(<PdfCompressorTool tool={tool} />);
+
+    await user.click(screen.getByRole('button', { name: /Batch Mode/i }));
+
+    const plainFile = await makeRealPdfFile('plain-batch.pdf', 1);
+    const baseDoc = await PDFDocument.create();
+    baseDoc.addPage([595, 842]);
+    const enc = await protectPdfWithPassword(await baseDoc.save(), {
+      userPassword: 'batch-secret',
+    });
+    const lockedFile = new File([new Uint8Array(enc.bytes)], 'locked-batch.pdf', {
+      type: 'application/pdf',
+    });
+
+    const input = screen.getByLabelText(/Choose files to process/i);
+    fireEvent.change(input, { target: { files: [plainFile, lockedFile] } });
+
+    const pwdInput = await screen.findByLabelText(/Password for locked-batch\.pdf/i);
+    expect(screen.getByRole('button', { name: /Optimize 2 PDFs/i })).toBeDisabled();
+
+    await user.type(pwdInput, 'batch-secret');
+    await user.click(screen.getByRole('button', { name: /^Unlock$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Optimize 2 PDFs/i })).toBeEnabled();
+    });
+  });
+
+  it('PDF to Word & Text: rejects disguised non-PDF files without %PDF- signature', async () => {
+    const tool = getToolBySlug('pdf-to-word-text')!;
+    renderTool(<PdfToWordTextTool tool={tool} />);
+
+    const fakePdf = new File([new TextEncoder().encode('<html>not a pdf</html>')], 'fake.pdf', {
+      type: 'application/pdf',
+    });
+    const input = screen.getByLabelText(/Upload PDF file/i);
+    fireEvent.change(input, { target: { files: [fakePdf] } });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not a valid PDF|signature/i);
+  });
+
+  it('PDF Signer: isolates Draw, Type, and Upload signature modes cleanly', async () => {
+    const user = userEvent.setup();
+    const tool = getToolBySlug('pdf-signer')!;
+    renderTool(<PdfSignerTool tool={tool} />);
+
+    // Type a signature in Type mode
+    await user.click(screen.getByRole('tab', { name: /Type/i }));
+    const typedInput = screen.getByLabelText(/Typed signature text/i);
+    await user.type(typedInput, 'Alice Example');
+
+    // Switch to Upload mode: no uploaded image yet, so "Place on Page" / "Prepared signature" must not appear
+    await user.click(screen.getByRole('tab', { name: /Upload/i }));
+    expect(screen.queryByAltText('Prepared signature')).not.toBeInTheDocument();
+
+    // Switch back to Draw mode without error
+    await user.click(screen.getByRole('tab', { name: /Draw/i }));
+    expect(screen.getByLabelText(/Signature drawing pad/i)).toBeInTheDocument();
   });
 });

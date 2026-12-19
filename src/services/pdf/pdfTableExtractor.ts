@@ -90,13 +90,19 @@ export async function extractPdfTableRows(
       );
       const page = await doc.getPage(pageNumber);
       try {
+        const viewport = typeof page.getViewport === 'function' ? page.getViewport({ scale: 1 }) : null;
+        const m = viewport?.transform;
+        const vpHeight = viewport?.height ?? 0;
         const content = await page.getTextContent();
         const tokens: PdfTableTextToken[] = content.items.flatMap((item) => {
           if (!('str' in item) || !item.str.trim() || !('transform' in item)) return [];
+          const tx = item.transform;
+          const x = m ? m[0] * tx[4] + m[2] * tx[5] + m[4] : tx[4];
+          const y = m ? vpHeight - (m[1] * tx[4] + m[3] * tx[5] + m[5]) : tx[5];
           return [
             {
-              x: item.transform[4],
-              y: item.transform[5],
+              x,
+              y,
               width: item.width,
               text: item.str,
             },

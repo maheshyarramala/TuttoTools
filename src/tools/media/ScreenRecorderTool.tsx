@@ -255,9 +255,26 @@ export default function ScreenRecorderTool({ tool }: ToolWorkspaceProps) {
   useEffect(() => {
     let active = true;
     const syncDevices = () => {
+      if (
+        typeof navigator === 'undefined' ||
+        typeof navigator.mediaDevices?.enumerateDevices !== 'function'
+      ) {
+        return;
+      }
       void listAudioInputDevices().then((devices) => {
         if (!active) return;
-        setAudioDevices(devices);
+        setAudioDevices((prev) => {
+          if (
+            prev.length === devices.length &&
+            prev.every(
+              (item, idx) =>
+                item.deviceId === devices[idx]?.deviceId && item.label === devices[idx]?.label,
+            )
+          ) {
+            return prev;
+          }
+          return devices;
+        });
         setSelectedMicId((prev) => {
           if (prev && devices.some((d) => d.deviceId === prev)) return prev;
           return devices[0]?.deviceId ?? '';

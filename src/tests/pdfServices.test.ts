@@ -1,9 +1,18 @@
-import { PDFDocument, PDFName, PDFNumber, StandardFonts } from 'pdf-lib';
+import { degrees, PDFDict, PDFDocument, PDFName, PDFNumber, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
+import {
+  extractPdfToStructuredText,
+  formatExtractedPdfAsText,
+} from '../services/documents/pdfToWordService';
 import {
   protectPdfWithPassword,
   unlockPdfWithPassword,
 } from '../services/pdf/pdfCryptoService';
+import {
+  extractPageTextSpans,
+  findPdfTextMatchBoxes,
+} from '../services/pdf/pdfJsCache';
+import { destroyPdfJsDocument, loadPdfJsDocument } from '../services/pdf/pdfJsService';
 import {
   addPageNumbers,
   addTextWatermark,
@@ -19,9 +28,16 @@ import {
 } from '../services/pdf/pdfManipulationService';
 import {
   hexToRgbNormalized,
+  parseOrderedPageSelection,
   parsePageSelection,
   parseSplitRanges,
 } from '../services/pdf/pdfPageRange';
+import {
+  getPageVisualGeometry,
+  mapVisualPointToPdfPage,
+  mapVisualRectToPdfPage,
+} from '../services/pdf/pdfRenderHelpers';
+import { extractPdfTableRows } from '../services/pdf/pdfTableExtractor';
 
 /**
  * Helper: Creates a real multi-page PDF with distinct page widths (e.g. 400 + i*20)
@@ -92,6 +108,14 @@ describe('PDF Page Range Parser & Helpers', () => {
   it('converts hex colors to normalized RGB values', () => {
     expect(hexToRgbNormalized('#ff0000')).toEqual({ r: 1, g: 0, b: 0 });
     expect(hexToRgbNormalized('#00ff80').g).toBeCloseTo(1);
+  });
+
+  it('supports ordered page selection with reverse ranges and duplicates for PDF Merger', () => {
+    const ordered = parseOrderedPageSelection('3-1, 2, 4-5', 5);
+    expect(ordered.valid).toBe(true);
+    expect(ordered.pages).toEqual([3, 2, 1, 2, 4, 5]);
+    expect(parseOrderedPageSelection('1-6', 5).valid).toBe(false);
+    expect(parseOrderedPageSelection('', 5).valid).toBe(false);
   });
 });
 
@@ -349,3 +373,100 @@ describe('Phase 3 PDF Protection & Unlocking (Tool 11)', () => {
     expect(aesAttempt.message).toMatch(/AES-128|AES-256/i);
   });
 });
+
+describe('PDF Rotation, Viewport Extraction & Recompression Guards', () => {
+  it('maps visual coordinates onto /Rotate=90 pages accurately for rect and point geometry', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    page.setRotation(degrees(90));
+
+    const geom = getPageVisualGeometry(page);
+    expect(geom.rotation).toBe(90);
+    expect(geom.visualWidth).toBe(800);
+    expect(geom.visualHeight).toBe(600);
+
+    const mappedRect = mapVisualRectToPdfPage(geom, 100, 50, 200, 40);
+    expect(mappedRect.rotationDegrees).toBe(90);
+    expect(mappedRect.width).toBe(200);
+    expect(mappedRect.height).toBe(40);
+    expect(mappedRect.x).toBeCloseTo(90);
+    expect(mappedRect.y).toBeCloseTo(100);
+
+    const topLeftPt = mapVisualPointToPdfPage(geom, 0, 0);
+    expect(topLeftPt.x).toBeCloseTo(0);
+    expect(topLeftPt.y).toBeCloseTo(0);
+  });
+
+  it('extracts accurate rotated text bounding boxes, structured paragraphs, and table rows on /Rotate=90 pages', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([600, 800]);
+    page.setRotation(degrees(90));
+
+    // On a /Rotate=90 CW [600x800] page -> [800x600] landscape visual canvas,
+    // vx = pdfY, vyFromTop = pdfX, and upright text uses rotate: degrees(90).
+    page.drawText('SECRET_TOKEN', { x: 60, y: 40, size: 14, font, rotate: degrees(90) });
+    page.drawText('Amount', { x: 60, y: 300, size: 14, font, rotate: degrees(90) });
+    page.drawText('Line Two', { x: 120, y: 40, size: 14, font, rotate: degrees(90) });
+    page.drawText('99.00', { x: 120, y: 300, size: 14, font, rotate: degrees(90) });
+
+    const bytes = new Uint8Array(await doc.save());
+
+    const pdfJsDoc = await loadPdfJsDocument(bytes);
+    try {
+      const spans = await extractPageTextSpans(pdfJsDoc, 1, 800, 600);
+      expect(spans.length).toBeGreaterThanOrEqual(2);
+
+      const matches = await findPdfTextMatchBoxes(pdfJsDoc, 'SECRET_TOKEN');
+      expect(matches).toHaveLength(1);
+      // Located near visual top-left of landscape 800x600 view
+      expect(matches[0].x).toBeLessThan(0.15);
+      expect(matches[0].y).toBeLessThan(0.2);
+    } finally {
+      await destroyPdfJsDocument(pdfJsDoc);
+    }
+
+    const extracted = await extractPdfToStructuredText(bytes, 'rotated-report.pdf');
+    const txt = formatExtractedPdfAsText(extracted, false);
+    const secretIdx = txt.indexOf('SECRET_TOKEN');
+    const lineTwoIdx = txt.indexOf('Line Two');
+    expect(secretIdx).toBeGreaterThanOrEqual(0);
+    expect(lineTwoIdx).toBeGreaterThan(secretIdx);
+
+    const rows = await extractPdfTableRows(bytes);
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    expect(rows[0].cells).toContain('SECRET_TOKEN');
+    expect(rows[0].cells).toContain('Amount');
+    expect(rows[1].cells).toContain('Line Two');
+    expect(rows[1].cells).toContain('99.00');
+  });
+
+  it('preserves unsupported CMYK / Decode JPEG XObjects untouched during smart-images compression', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([400, 400]);
+
+    // Attach a synthetic DCTDecode XObject with DeviceCMYK + /Decode to ensure smart-images skips it safely
+    const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0xff, 0xd9]);
+    const xobjStream = doc.context.stream(fakeJpeg, {
+      Type: PDFName.of('XObject'),
+      Subtype: PDFName.of('Image'),
+      Width: PDFNumber.of(400),
+      Height: PDFNumber.of(400),
+      BitsPerComponent: PDFNumber.of(8),
+      ColorSpace: PDFName.of('DeviceCMYK'),
+      Filter: PDFName.of('DCTDecode'),
+      Decode: doc.context.obj([1, 0, 1, 0, 1, 0, 1, 0]),
+    });
+    const xobjRef = doc.context.register(xobjStream);
+    page.node.setXObject(PDFName.of('ImCMYK'), xobjRef);
+
+    const bytes = new Uint8Array(await doc.save({ useObjectStreams: false }));
+    const res = await compressPdf(bytes, 'smart-images');
+    expect(res.bytes.byteLength).toBeGreaterThan(0);
+
+    const outDoc = await PDFDocument.load(res.bytes);
+    const xobjects = outDoc.getPage(0).node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict);
+    expect(xobjects?.get(PDFName.of('ImCMYK'))).toBeDefined();
+  });
+});
+

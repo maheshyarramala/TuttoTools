@@ -169,6 +169,12 @@ describe('TuttoTools Registry & Categories', () => {
     expect(getToolBySlug('chemical-equation-balancer')?.component).toBeDefined();
     expect(getToolBySlug('periodic-table-explorer')?.component).toBeDefined();
     expect(getToolBySlug('physics-formula-calculator')?.component).toBeDefined();
+    expect(getToolBySlug('question-paper-generator')?.component).toBeDefined();
+    expect(getToolBySlug('report-card-generator')?.component).toBeDefined();
+    expect(getToolBySlug('classroom-seating-planner')?.component).toBeDefined();
+    expect(getToolBySlug('random-student-picker')?.component).toBeDefined();
+    expect(getToolBySlug('lesson-plan-generator')?.component).toBeDefined();
+    expect(getToolBySlug('class-timetable-maker')?.component).toBeDefined();
     for (const removedSlug of ['media-link-preview', 'video-thumbnail-extractor', 'video-frame-extractor', 'video-metadata-inspector', 'video-aspect-ratio-converter', 'video-link-downloader']) {
       expect(getToolBySlug(removedSlug)).toBeUndefined();
     }

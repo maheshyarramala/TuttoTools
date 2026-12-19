@@ -10,7 +10,10 @@ import {
 
 export interface SendToToolMenuProps {
   /** Factory or direct Blob/File to stage when user picks a destination. */
-  getFilePayload: () => { blob: Blob | File; fileName: string; mimeType?: string } | null;
+  getFilePayload: () =>
+    | { blob: Blob | File; fileName: string; mimeType?: string }
+    | null
+    | Promise<{ blob: Blob | File; fileName: string; mimeType?: string } | null>;
   mimeType: string;
   fileName: string;
   /** Optional override for current tool slug (defaults to current route slug). */
@@ -77,17 +80,29 @@ function SendToToolMenuInner({
   const quickDestinations: HandoffDestination[] =
     inlineCount > 0 ? destinations.slice(0, inlineCount) : [];
 
-  const handleTransfer = (dest: HandoffDestination) => {
-    const payload = getFilePayload();
-    if (!payload) return;
-    setIsOpen(false);
-    stageToolHandoff(dest.slug, payload.blob, payload.fileName, currentSlug);
-    showToast({
-      title: `Sending to ${dest.label}`,
-      description: 'File transferred directly in browser memory — no re-upload needed.',
-      variant: 'info',
-    });
-    navigate(`/tools/${dest.slug}`);
+  const handleTransfer = async (dest: HandoffDestination) => {
+    try {
+      const payload = await getFilePayload();
+      if (!payload) {
+        setIsOpen(false);
+        return;
+      }
+      setIsOpen(false);
+      stageToolHandoff(dest.slug, payload.blob, payload.fileName, currentSlug);
+      showToast({
+        title: `Sending to ${dest.label}`,
+        description: 'File transferred directly in browser memory — no re-upload needed.',
+        variant: 'info',
+      });
+      navigate(`/tools/${dest.slug}`);
+    } catch {
+      setIsOpen(false);
+      showToast({
+        title: 'Unable to prepare file',
+        description: 'Please export the file directly and try again.',
+        variant: 'error',
+      });
+    }
   };
 
   return (

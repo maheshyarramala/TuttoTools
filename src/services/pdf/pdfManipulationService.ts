@@ -629,9 +629,30 @@ async function recompressEmbeddedImagesInPlace(
     }
     if (!isDct) continue;
 
-    // Skip CMYK JPEGs (4 components) to avoid inverted colors on RGB canvas re-encode
+    // Skip custom Decode arrays and non-RGB/non-Gray color spaces (e.g. DeviceCMYK, 4-channel ICCBased CMYK, Indexed, Separation, DeviceN)
+    if (dict.get(PDFName.of('Decode'))) continue;
     const csObj = context.lookup(dict.get(PDFName.of('ColorSpace')));
-    if (csObj instanceof PDFName && csObj.decodeText() === 'DeviceCMYK') continue;
+    let safeColorSpace = !csObj;
+    if (csObj instanceof PDFName) {
+      const csName = csObj.decodeText();
+      safeColorSpace = csName === 'DeviceRGB' || csName === 'DeviceGray' || csName === 'CalRGB' || csName === 'CalGray';
+    } else if (csObj instanceof PDFArray && csObj.size() > 0) {
+      const csType = context.lookup(csObj.get(0));
+      if (csType instanceof PDFName) {
+        const typeName = csType.decodeText();
+        if (typeName === 'CalRGB' || typeName === 'CalGray') {
+          safeColorSpace = true;
+        } else if (typeName === 'ICCBased' && csObj.size() > 1) {
+          const iccStream = context.lookup(csObj.get(1));
+          if (iccStream instanceof PDFRawStream) {
+            const nObj = context.lookup(iccStream.dict.get(PDFName.of('N')));
+            const n = nObj instanceof PDFNumber ? nObj.asNumber() : 0;
+            safeColorSpace = n === 1 || n === 3;
+          }
+        }
+      }
+    }
+    if (!safeColorSpace) continue;
 
     const wNum = context.lookup(dict.get(PDFName.of('Width')));
     const hNum = context.lookup(dict.get(PDFName.of('Height')));

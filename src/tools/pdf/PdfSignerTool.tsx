@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -180,7 +181,8 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
   const [typedText, setTypedText] = useState('');
   const [fontStyleId, setFontStyleId] = useState<(typeof HANDWRITING_STYLES)[number]['id']>('script');
   const [removeWhiteBg, setRemoveWhiteBg] = useState(true);
-  const [manualAsset, setManualAsset] = useState<SignatureAsset | null>(null);
+  const [drawnAsset, setDrawnAsset] = useState<SignatureAsset | null>(null);
+  const [uploadedAsset, setUploadedAsset] = useState<SignatureAsset | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [savedVault, setSavedVault] = useState<SavedSignatureEntry[]>(() => loadVault());
@@ -195,6 +197,7 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
   const strokesRef = useRef<Array<{ color: string; width: number; points: Array<{ x: number; y: number }> }>>([]);
   const activeStrokeRef = useRef<{ color: string; width: number; points: Array<{ x: number; y: number }> } | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const didDragRef = useRef(false);
   const dragStateRef = useRef<{
     id: string;
     mode: 'move' | 'resize';
@@ -203,6 +206,7 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     origX: number;
     origY: number;
     origW: number;
+    actualW: number;
     boundsW: number;
     boundsH: number;
   } | null>(null);
@@ -254,10 +258,16 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (mode === 'draw') {
+      redrawPad();
+    }
+  }, [mode, redrawPad]);
+
   const exportDrawnPad = useCallback(() => {
     const canvas = drawCanvasRef.current;
     if (!canvas || strokesRef.current.length === 0) {
-      setManualAsset(null);
+      setDrawnAsset(null);
       return;
     }
     const copy = document.createElement('canvas');
@@ -269,7 +279,7 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     copy.width = 0;
     copy.height = 0;
     if (trimmed) {
-      setManualAsset({
+      setDrawnAsset({
         bytes: trimmed.bytes,
         mimeType: 'image/png',
         previewDataUrl: trimmed.dataUrl,
@@ -309,7 +319,7 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     };
   }, [mode, typedText, inkColor, fontStyleId]);
 
-  const activeAsset = mode === 'type' ? typedAsset : manualAsset;
+  const activeAsset = mode === 'type' ? typedAsset : mode === 'draw' ? drawnAsset : uploadedAsset;
 
   const getPadPoint = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = drawCanvasRef.current!;
@@ -362,7 +372,7 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     strokesRef.current = [];
     activeStrokeRef.current = null;
     redrawPad();
-    setManualAsset(null);
+    setDrawnAsset(null);
   };
 
   const handleImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -391,7 +401,7 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
         setUploadError('Could not detect ink strokes in this image.');
         return;
       }
-      setManualAsset({
+      setUploadedAsset({
         bytes: cleaned.bytes,
         mimeType: 'image/png',
         previewDataUrl: cleaned.dataUrl,
@@ -404,9 +414,15 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
 
   const handleSaveToVault = () => {
     if (!activeAsset) return;
+    const defaultLabel =
+      mode === 'type' && typedText.trim()
+        ? typedText.trim()
+        : mode === 'draw'
+          ? `Drawn #${savedVault.length + 1}`
+          : `Uploaded #${savedVault.length + 1}`;
     const entry: SavedSignatureEntry = {
       id: makeId(),
-      label: typedText.trim() || `Saved #${savedVault.length + 1}`,
+      label: defaultLabel,
       dataUrl: activeAsset.previewDataUrl,
       aspectRatio: activeAsset.aspectRatio,
     };
@@ -416,8 +432,8 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
   };
 
   const handleLoadFromVault = (entry: SavedSignatureEntry) => {
-    if (mode === 'type') setMode('upload');
-    setManualAsset({
+    setMode('upload');
+    setUploadedAsset({
       bytes: dataUrlToUint8Array(entry.dataUrl),
       mimeType: 'image/png',
       previewDataUrl: entry.dataUrl,
@@ -477,11 +493,19 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     setSelectedId(item.id);
     const bounds = overlayRef.current?.getBoundingClientRect();
     if (!bounds) return;
+    const boxRect =
+      dragMode === 'move'
+        ? e.currentTarget.getBoundingClientRect()
+        : e.currentTarget.parentElement?.getBoundingClientRect();
+    const boundsW = Math.max(1, bounds.width);
+    const actualW =
+      boxRect && boxRect.width > 0 ? Math.min(0.92, boxRect.width / boundsW) : item.widthRatio;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // Ignore
     }
+    didDragRef.current = false;
     dragStateRef.current = {
       id: item.id,
       mode: dragMode,
@@ -490,7 +514,8 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
       origX: item.xRatio,
       origY: item.yRatio,
       origW: item.widthRatio,
-      boundsW: Math.max(1, bounds.width),
+      actualW,
+      boundsW,
       boundsH: Math.max(1, bounds.height),
     };
   };
@@ -499,6 +524,9 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     const drag = dragStateRef.current;
     if (!drag) return;
     e.stopPropagation();
+    if (Math.abs(e.clientX - drag.startClientX) > 3 || Math.abs(e.clientY - drag.startClientY) > 3) {
+      didDragRef.current = true;
+    }
     const dx = (e.clientX - drag.startClientX) / drag.boundsW;
     const dy = (e.clientY - drag.startClientY) / drag.boundsH;
 
@@ -506,9 +534,10 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
       prev.map((item) => {
         if (item.id !== drag.id) return item;
         if (drag.mode === 'move') {
+          const clampW = item.kind === 'image' ? item.widthRatio : drag.actualW;
           return {
             ...item,
-            xRatio: Math.max(0, Math.min(1 - item.widthRatio, drag.origX + dx)),
+            xRatio: Math.max(0, Math.min(Math.max(0, 1 - clampW), drag.origX + dx)),
             yRatio: Math.max(0, Math.min(0.95, drag.origY + dy)),
           };
         }
@@ -521,8 +550,21 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     setPreviewBytes(null);
   };
 
-  const handleItemPointerUp = () => {
+  const handleItemPointerUp = (e: ReactPointerEvent<HTMLElement>) => {
+    e.stopPropagation();
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
     dragStateRef.current = null;
+    if (didDragRef.current) {
+      window.setTimeout(() => {
+        didDragRef.current = false;
+      }, 0);
+    }
   };
 
   const handleApplySignature = () => {
@@ -587,6 +629,8 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
     setPreviewBytes(null);
     setActivePage(1);
     clearDrawing();
+    setUploadedAsset(null);
+    setUploadError(null);
     setTypedText('');
   };
 
@@ -676,6 +720,10 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
                 tabIndex={0}
                 aria-label="Click to place signature on this PDF page"
                 onClick={(e) => {
+                  if (didDragRef.current) {
+                    didDragRef.current = false;
+                    return;
+                  }
                   if (!activeAsset) return;
                   const rect = e.currentTarget.getBoundingClientRect();
                   const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
@@ -747,6 +795,7 @@ export default function PdfSignerTool({ tool }: { tool: ToolDefinition }) {
 
                           {item.kind === 'image' && (
                             <div
+                              onClick={(e) => e.stopPropagation()}
                               onPointerDown={(e) => handleItemPointerDown(e, item, 'resize')}
                               onPointerMove={handleItemPointerMove}
                               onPointerUp={handleItemPointerUp}

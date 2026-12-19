@@ -162,4 +162,81 @@ describe('Advanced PDF Studio services', () => {
     expect(validation.accepted).toHaveLength(0);
     expect(validation.errors.length).toBeGreaterThan(0);
   });
+
+  it('crops /Rotate=90 pages accurately in visual space and handles non-Latin Unicode text without crashing', async () => {
+    const { degrees: pdfDegrees } = await import('pdf-lib');
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    page.setRotation(pdfDegrees(90));
+    const rotatedBytes = new Uint8Array(await doc.save());
+
+    const output = await exportPdfStudioDocument(rotatedBytes, {
+      crop: {
+        pageNumber: 1,
+        leftPercent: 10,
+        topPercent: 20,
+        widthPercent: 50,
+        heightPercent: 50,
+      },
+      annotations: [
+        {
+          id: 't1',
+          kind: 'text',
+          pageNumber: 1,
+          x: 0.1,
+          y: 0.1,
+          text: 'Hello नमस्ते 🎉',
+          fontSize: 16,
+          colorHex: '#1e293b',
+        },
+        {
+          id: 'h1',
+          kind: 'highlight',
+          pageNumber: 1,
+          x: 0.1,
+          y: 0.2,
+          width: 0.3,
+          height: 0.05,
+          colorHex: '#facc15',
+          opacity: 0.4,
+        },
+      ],
+      watermark: {
+        enabled: true,
+        text: 'गोपनीय',
+        opacity: 0.2,
+        fontSize: 32,
+        colorHex: '#dc2626',
+        rotationDeg: 30,
+        position: 'center',
+      },
+      headerFooter: {
+        enabled: true,
+        headerText: 'Page {page} · नमस्ते',
+        footerText: 'Total {total}',
+        fontSize: 10,
+        colorHex: '#334155',
+      },
+      stickyNotes: [
+        {
+          id: 'n1',
+          pageNumber: 1,
+          xPercent: 20,
+          yPercent: 20,
+          author: 'Reviewer',
+          comment: 'Review नमस्ते',
+          colorHex: '#fef08a',
+        },
+      ],
+    });
+
+    const edited = await PDFDocument.load(output);
+    const cropBox = edited.getPage(0).getCropBox();
+    // On a [600x800] page rotated 90° CW -> visual [800x600]:
+    // 50% visual width = 400pt along PDF Y; 50% visual height = 300pt along PDF X
+    expect(cropBox.x).toBeCloseTo(120);
+    expect(cropBox.y).toBeCloseTo(80);
+    expect(cropBox.width).toBeCloseTo(300);
+    expect(cropBox.height).toBeCloseTo(400);
+  });
 });

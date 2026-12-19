@@ -1,6 +1,7 @@
 import { ArrowRight, Bookmark, Building2, FolderOpen, QrCode, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { triggerSafePrint } from '../../utils/print';
 import {
   BusinessDisclaimerBanner,
   CurrencySelect,
@@ -251,6 +252,13 @@ export function CommercialDocumentEditor({
     setStatusMessage('Removed your saved Company Profile from this browser.');
   };
 
+  const handleSafePrint = () => {
+    const res = triggerSafePrint('Download PDF');
+    if (res.notice) {
+      setStatusMessage(res.notice);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <BusinessDisclaimerBanner text={disclaimerText} />
@@ -266,7 +274,7 @@ export function CommercialDocumentEditor({
 
       <DocumentActionBar
         onExportPdf={resolvedExportPosition === 'top' ? () => void handleExportPdf() : undefined}
-        onPrint={resolvedExportPosition === 'top' ? () => window.print() : undefined}
+        onPrint={resolvedExportPosition === 'top' ? handleSafePrint : undefined}
         hideExportActions={resolvedExportPosition === 'bottom'}
         onLoadExample={onLoadExample}
         onReset={() => {
@@ -1212,7 +1220,7 @@ export function CommercialDocumentEditor({
           <DocumentActionBar
             testId="document-bottom-export-bar"
             onExportPdf={() => void handleExportPdf()}
-            onPrint={() => window.print()}
+            onPrint={handleSafePrint}
             busyPdf={busyPdf}
             leftSummary={
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">

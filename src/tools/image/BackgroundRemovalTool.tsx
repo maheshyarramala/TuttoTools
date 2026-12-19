@@ -108,26 +108,24 @@ export default function BackgroundRemovalTool({ tool }: { tool: ToolDefinition }
       if (!rawCutoutBlob || !rawCutoutMeta) return;
       setIsRefining(true);
       try {
-        const refined = await refineCutoutBlob(rawCutoutBlob, {
-          haloCleanup: nextHalo,
-          backgroundColor: nextBg,
-        });
-        const nextUrl = URL.createObjectURL(refined.blob);
-        setResultUrl(nextUrl);
-        const outputItem = buildOutputItem(
-          refined.blob,
-          refined.width || rawCutoutMeta.width,
-          refined.height || rawCutoutMeta.height,
-          rawCutoutMeta.engineLabel,
-          nextBg,
-        );
-        setRefinedOutputs([{ ...outputItem, objectUrl: URL.createObjectURL(refined.blob) }]);
-      } finally {
-        setIsRefining(false);
-      }
-    },
-    [rawCutoutBlob, rawCutoutMeta, buildOutputItem],
-  );
+      const refined = await refineCutoutBlob(rawCutoutBlob, {
+        haloCleanup: nextHalo,
+        backgroundColor: nextBg,
+      });
+      const nextUrl = URL.createObjectURL(refined.blob);
+      setResultUrl(nextUrl);
+      const outputItem = buildOutputItem(
+        refined.blob,
+        refined.width || rawCutoutMeta.width,
+        refined.height || rawCutoutMeta.height,
+        rawCutoutMeta.engineLabel,
+        nextBg,
+      );
+      setRefinedOutputs([outputItem]);
+    } finally {
+      setIsRefining(false);
+    }
+  }, [rawCutoutBlob, rawCutoutMeta, buildOutputItem]);
 
   const runRemoval = (overrideEngine?: RemovalEngine) => {
     if (!activeFile) return;
@@ -200,8 +198,9 @@ export default function BackgroundRemovalTool({ tool }: { tool: ToolDefinition }
     setSeedPoint({ x: normX, y: normY });
 
     // Best-effort pixel color swatch sampling for UI feedback
+    let sampleCanvas: HTMLCanvasElement | null = null;
     try {
-      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas = document.createElement('canvas');
       sampleCanvas.width = img.naturalWidth || 1;
       sampleCanvas.height = img.naturalHeight || 1;
       const ctx = sampleCanvas.getContext('2d');
@@ -217,6 +216,11 @@ export default function BackgroundRemovalTool({ tool }: { tool: ToolDefinition }
       }
     } catch {
       setSeedColorHex(null);
+    } finally {
+      if (sampleCanvas) {
+        sampleCanvas.width = 0;
+        sampleCanvas.height = 0;
+      }
     }
   };
 

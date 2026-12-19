@@ -2,6 +2,7 @@ import { Building2, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { CurrencySelect, DocumentActionBar } from '../../components/business/BusinessDocShared';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
+import { triggerSafePrint } from '../../utils/print';
 import {
   calculatePayslipTotals,
   loadSavedCompanyProfile,
@@ -136,7 +137,10 @@ export default function PayslipGeneratorTool({ tool }: { tool: ToolDefinition })
 
         <DocumentActionBar
           onExportPdf={() => void handleExportPdf()}
-          onPrint={() => window.print()}
+          onPrint={() => {
+            const res = triggerSafePrint('Download PDF');
+            if (res.notice) setStatusMessage(res.notice);
+          }}
           onLoadExample={() => {
             setDoc(createSamplePayslip());
             setStatusMessage(null);

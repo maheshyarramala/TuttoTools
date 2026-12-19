@@ -46,8 +46,14 @@ interface PositionedRun {
   width: number;
 }
 
-function reconstructPageParagraphs(items: unknown[]): ExtractedPdfParagraph[] {
+function reconstructPageParagraphs(
+  items: unknown[],
+  viewport?: { transform: number[]; height: number },
+): ExtractedPdfParagraph[] {
   const runs: PositionedRun[] = [];
+  const m = viewport?.transform;
+  const vpHeight = viewport?.height ?? 0;
+
   for (const raw of items) {
     if (!raw || typeof raw !== 'object' || !('str' in raw)) continue;
     const item = raw as {
@@ -60,10 +66,14 @@ function reconstructPageParagraphs(items: unknown[]): ExtractedPdfParagraph[] {
     if (!str.trim()) continue;
     const tx = Array.isArray(item.transform) ? item.transform : [12, 0, 0, 12, 0, 0];
     const fontSize = Math.max(6, Math.hypot(tx[0] ?? 12, tx[1] ?? 0) || Math.abs(tx[3] ?? 12));
+    const rawX = tx[4] ?? 0;
+    const rawY = tx[5] ?? 0;
+    const x = m ? m[0] * rawX + m[2] * rawY + m[4] : rawX;
+    const y = m ? vpHeight - (m[1] * rawX + m[3] * rawY + m[5]) : rawY;
     runs.push({
       str,
-      x: tx[4] ?? 0,
-      y: tx[5] ?? 0,
+      x,
+      y,
       fontSize,
       width: typeof item.width === 'number' ? item.width : str.length * fontSize * 0.5,
     });
@@ -195,8 +205,9 @@ export async function extractPdfToStructuredText(
 
       const page = await pdfDoc.getPage(pageNum);
       try {
+        const viewport = typeof page.getViewport === 'function' ? page.getViewport({ scale: 1 }) : undefined;
         const textContent = await page.getTextContent();
-        const paragraphs = reconstructPageParagraphs(textContent.items);
+        const paragraphs = reconstructPageParagraphs(textContent.items, viewport);
         const plainText = paragraphs.map((p) => p.text).join('\n\n');
         const wordCount = plainText.trim() ? plainText.trim().split(/\s+/).length : 0;
         const likelyScanned = wordCount === 0;

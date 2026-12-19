@@ -9,13 +9,12 @@ import {
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
 import { validateSqlStructure } from '../../services/developer/developerAdvancedService';
 import {
-  formatSqlQuery,
   SAMPLE_SQL,
   SQL_DIALECT_LABELS,
   type SqlDialectOption,
   type SqlIndentOption,
   type SqlKeywordCaseOption,
-} from '../../services/developer/sqlService';
+} from '../../services/developer/sqlConstants';
 import type { ToolDefinition } from '../../types/tool';
 
 export default function SqlFormatterTool({ tool }: { tool: ToolDefinition }) {
@@ -26,20 +25,29 @@ export default function SqlFormatterTool({ tool }: { tool: ToolDefinition }) {
   const [tabWidth, setTabWidth] = useState<SqlIndentOption>(2);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [formatting, setFormatting] = useState(false);
   const sqlCheck = useMemo(() => (input.trim() ? validateSqlStructure(input) : null), [input]);
 
-  const handleFormat = () => {
+  const handleFormat = async () => {
     setError(null);
     setStatusMessage(null);
-    const result = formatSqlQuery(input, { language, keywordCase, tabWidth });
-    if (!result.ok) {
-      setError(result.error ?? 'Unable to format SQL query.');
-      return;
+    setFormatting(true);
+    try {
+      const { formatSqlQuery } = await import('../../services/developer/sqlService');
+      const result = formatSqlQuery(input, { language, keywordCase, tabWidth });
+      if (!result.ok) {
+        setError(result.error ?? 'Unable to format SQL query.');
+        return;
+      }
+      setOutput(result.output ?? '');
+      setStatusMessage(
+        `Formatted SQL using ${SQL_DIALECT_LABELS[language]} (${keywordCase} keywords, ${tabWidth}-space indent).`,
+      );
+    } catch {
+      setError('Unable to load the local SQL formatter.');
+    } finally {
+      setFormatting(false);
     }
-    setOutput(result.output ?? '');
-    setStatusMessage(
-      `Formatted SQL using ${SQL_DIALECT_LABELS[language]} (${keywordCase} keywords, ${tabWidth}-space indent).`,
-    );
   };
 
   return (
@@ -110,11 +118,12 @@ export default function SqlFormatterTool({ tool }: { tool: ToolDefinition }) {
 
             <button
               type="button"
-              onClick={handleFormat}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+              disabled={formatting}
+              onClick={() => void handleFormat()}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-800 disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-500"
             >
               <Database className="h-3.5 w-3.5" aria-hidden="true" />
-              Format SQL
+              {formatting ? 'Formatting...' : 'Format SQL'}
             </button>
           </div>
 

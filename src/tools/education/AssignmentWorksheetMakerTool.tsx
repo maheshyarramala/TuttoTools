@@ -17,6 +17,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SendToToolMenu } from '../../components/engine/SendToToolMenu';
 import { ToolWorkspace } from '../../components/engine/ToolWorkspace';
+import { triggerSafePrint } from '../../utils/print';
 import {
   buildWorksheetRenderModel,
   computeWorksheetStats,
@@ -266,7 +267,10 @@ export default function AssignmentWorksheetMakerTool({ tool }: { tool: ToolDefin
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => {
+                const res = triggerSafePrint('Download PDF');
+                if (res.notice) setStatusMessage(res.notice);
+              }}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
