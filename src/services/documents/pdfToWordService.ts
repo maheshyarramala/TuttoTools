@@ -146,10 +146,13 @@ function reconstructPageParagraphs(
   };
 
   for (const line of lines) {
-    const cleaned = line.text.replace(/\s+/g, ' ').trim();
-    if (!cleaned) continue;
-
-    const isTableRow = cleaned.includes('\t') && cleaned.split('\t').filter(Boolean).length >= 2;
+    // Keep column separators intact: collapsing all whitespace here used to erase
+    // the tab markers before the DOCX table builder could detect rows.
+    const rawLine = line.text.trim();
+    if (!rawLine) continue;
+    const tableCells = rawLine.split('\t').map((cell) => cell.trim());
+    const isTableRow = tableCells.filter(Boolean).length >= 2;
+    const cleaned = rawLine.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim();
     const isLikelyHeading =
       !isTableRow && line.fontSize >= medianSize * 1.24 && cleaned.length <= 120;
 
@@ -162,7 +165,9 @@ function reconstructPageParagraphs(
 
     if (isTableRow) {
       flushParagraph();
-      paragraphs.push({ kind: 'paragraph', text: cleaned });
+      // Preserve tab-delimited cells so exportExtractedPdfToDocx can create
+      // a genuine editable Word table rather than flattening the row to prose.
+      paragraphs.push({ kind: 'paragraph', text: tableCells.join('\t') });
       prevLine = line;
       continue;
     }

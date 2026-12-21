@@ -119,6 +119,29 @@ describe('PDF Page Range Parser & Helpers', () => {
   });
 });
 
+describe('PDF to Word structured extraction', () => {
+  it('preserves column separators as editable table rows during PDF text reconstruction', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    page.drawText('Description', { x: 50, y: 700, size: 12, font });
+    page.drawText('Qty', { x: 300, y: 700, size: 12, font });
+    page.drawText('Amount', { x: 430, y: 700, size: 12, font });
+    page.drawText('Widget A', { x: 50, y: 675, size: 12, font });
+    page.drawText('2', { x: 300, y: 675, size: 12, font });
+    page.drawText('150.00', { x: 430, y: 675, size: 12, font });
+
+    const extracted = await extractPdfToStructuredText(
+      new Uint8Array(await doc.save()),
+      'invoice.pdf',
+    );
+    const rows = extracted.pages[0].paragraphs.filter((p) => p.text.includes('\\t'));
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    expect(rows[0].text.split('\\t')).toEqual(['Description', 'Qty', 'Amount']);
+    expect(rows[1].text.split('\\t')).toEqual(['Widget A', '2', '150.00']);
+  });
+});
+
 describe('Phase 3 PDF Manipulation Services (Tools 1–9 & 12)', () => {
   it('Tool 1 (PDF Merger): merges multiple PDFs in exact selected order and verifies page count', async () => {
     const pdfA = await createTestPdf([300, 320]);
