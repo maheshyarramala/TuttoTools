@@ -135,10 +135,10 @@ describe('PDF to Word structured extraction', () => {
       new Uint8Array(await doc.save()),
       'invoice.pdf',
     );
-    const rows = extracted.pages[0].paragraphs.filter((p) => p.text.includes('\\t'));
+    const rows = extracted.pages[0].paragraphs.filter((p) => p.text.includes('\t'));
     expect(rows.length).toBeGreaterThanOrEqual(2);
-    expect(rows[0].text.split('\\t')).toEqual(['Description', 'Qty', 'Amount']);
-    expect(rows[1].text.split('\\t')).toEqual(['Widget A', '2', '150.00']);
+    expect(rows[0].text.split('\t')).toEqual(['Description', 'Qty', 'Amount']);
+    expect(rows[1].text.split('\t')).toEqual(['Widget A', '2', '150.00']);
   });
 });
 
