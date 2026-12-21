@@ -345,7 +345,6 @@ export async function exportPdfPagesAsVisualDocx(
   const JSZip = (await import('jszip')).default;
   const pdfDoc = await loadPdfJsDocument(bytes, options.password);
   const zip = new JSZip();
-  const imageParts: string[] = [];
   const relationshipParts: string[] = [];
   const contentTypeParts: string[] = [];
   const pageXml: string[] = [];
