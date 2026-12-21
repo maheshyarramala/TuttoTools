@@ -51,7 +51,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [includePageHeaders, setIncludePageHeaders] = useState<boolean>(true);
   const [pageBreakBetweenPages, setPageBreakBetweenPages] = useState<boolean>(true);
   const [docxTheme, setDocxTheme] = useState<DocxThemeId>('blue');
-  const [wordLayoutMode, setWordLayoutMode] = useState<'visual' | 'editable'>('visual');
+  const [wordLayoutMode, setWordLayoutMode] = useState<'visual' | 'editable'>('editable');
   const [selectedPageFilter, setSelectedPageFilter] = useState<'all' | number>('all');
 
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -581,11 +581,11 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
               <label className="block space-y-1 text-xs">
                 <span className="font-medium text-slate-700 dark:text-slate-300">Word Layout Mode</span>
                 <select aria-label="Word layout mode" value={wordLayoutMode} onChange={(e) => setWordLayoutMode(e.target.value as 'visual' | 'editable')} className="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                  <option value="visual">Preserve Original PDF Layout (Recommended)</option>
-                  <option value="editable">Editable Text (Reflowed)</option>
+                  <option value="visual">Preserve Original PDF Layout (Page Images)</option>
+                  <option value="editable">Editable Text & Detected Tables (Recommended)</option>
                 </select>
                 <span className="block text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Layout mode keeps each page visually exact, including tables, lines, QR codes and images. Text remains selectable in the PDF, but page content in Word is an image. Editable mode converts text into editable paragraphs and may change the original layout.
+                  Editable mode is the default: text remains editable and aligned column groups are rebuilt as real Word tables. Complex graphics and exact page artwork are best preserved with the visual fallback, where each page is embedded as an image.
                 </span>
               </label>
               <label className="block space-y-1 text-xs">

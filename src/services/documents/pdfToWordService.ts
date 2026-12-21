@@ -48,7 +48,7 @@ interface PositionedRun {
 
 function reconstructPageParagraphs(
   items: unknown[],
-  viewport?: { transform: number[]; height: number },
+  viewport?: { transform: number[]; height: number; width?: number },
 ): ExtractedPdfParagraph[] {
   const runs: PositionedRun[] = [];
   const m = viewport?.transform;
@@ -94,6 +94,7 @@ function reconstructPageParagraphs(
     y: number;
     fontSize: number;
     text: string;
+    runs: PositionedRun[];
   }
 
   const lines: TextLine[] = [];
@@ -105,13 +106,18 @@ function reconstructPageParagraphs(
         !last.text.endsWith(' ') &&
         !run.str.startsWith(' ') &&
         !/^[,.;:!?)]/.test(run.str);
-      last.text += (needsSpace ? ' ' : '') + run.str;
+      const previousRun = last.runs[last.runs.length - 1];
+      const horizontalGap = run.x - (previousRun.x + previousRun.width);
+      const columnGap = horizontalGap > Math.max(18, run.fontSize * 2.1);
+      last.text += columnGap ? '\t' + run.str : (needsSpace ? ' ' : '') + run.str;
+      last.runs.push(run);
       last.fontSize = Math.max(last.fontSize, run.fontSize);
     } else {
       lines.push({
         y: run.y,
         fontSize: run.fontSize,
         text: run.str,
+        runs: [run],
       });
     }
   }
@@ -140,12 +146,20 @@ function reconstructPageParagraphs(
     const cleaned = line.text.replace(/\s+/g, ' ').trim();
     if (!cleaned) continue;
 
+    const isTableRow = cleaned.includes('\t') && cleaned.split('\t').filter(Boolean).length >= 2;
     const isLikelyHeading =
-      line.fontSize >= medianSize * 1.24 && cleaned.length <= 120;
+      !isTableRow && line.fontSize >= medianSize * 1.24 && cleaned.length <= 120;
 
     if (isLikelyHeading) {
       flushParagraph();
       paragraphs.push({ kind: 'heading', text: cleaned });
+      prevLine = line;
+      continue;
+    }
+
+    if (isTableRow) {
+      flushParagraph();
+      paragraphs.push({ kind: 'paragraph', text: cleaned });
       prevLine = line;
       continue;
     }
@@ -310,13 +324,29 @@ export async function exportExtractedPdfToDocx(
       });
       return;
     }
+    let tableRows: string[][] = [];
+    const flushTable = () => {
+      if (tableRows.length > 0) {
+        blocks.push({ type: 'table', rows: tableRows, striped: true, repeatHeader: false });
+        tableRows = [];
+      }
+    };
     for (const p of page.paragraphs) {
+      if (p.kind === 'paragraph' && p.text.includes('\t')) {
+        const cells = p.text.split('\t').map((cell) => cell.trim());
+        if (cells.length >= 2) {
+          tableRows.push(cells);
+          continue;
+        }
+      }
+      flushTable();
       if (p.kind === 'heading') {
         blocks.push({ type: 'heading', level: 3, text: p.text });
       } else {
         blocks.push({ type: 'paragraph', text: p.text });
       }
     }
+    flushTable();
   });
 
   const blob = await buildDocxBlob({
