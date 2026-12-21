@@ -26,6 +26,7 @@ import { SINGLE_PDF_VALIDATION } from '../../services/pdf/pdfValidationPreset';
 import { DOCX_THEMES, type DocxThemeId } from '../../services/documents/docxService';
 import {
   exportExtractedPdfToDocx,
+  exportPdfPagesAsVisualDocx,
   extractPdfToStructuredText,
   formatExtractedPdfAsMarkdown,
   formatExtractedPdfAsText,
@@ -50,6 +51,7 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
   const [includePageHeaders, setIncludePageHeaders] = useState<boolean>(true);
   const [pageBreakBetweenPages, setPageBreakBetweenPages] = useState<boolean>(true);
   const [docxTheme, setDocxTheme] = useState<DocxThemeId>('blue');
+  const [wordLayoutMode, setWordLayoutMode] = useState<'visual' | 'editable'>('visual');
   const [selectedPageFilter, setSelectedPageFilter] = useState<'all' | number>('all');
 
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -284,6 +286,16 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
     setIsExportingDocx(true);
     setError(null);
     try {
+      if (wordLayoutMode === 'visual' && editedTextOverride === null && sourceBytes) {
+        const result = await exportPdfPagesAsVisualDocx(sourceBytes, effectiveDoc.fileName, {
+          password: password || undefined,
+          pageRange: pageRange.trim() || undefined,
+          onProgress: (percent, message) => setProgress({ percent, message }),
+        });
+        downloadBlob(result.blob, result.fileName);
+        setStatusMessage(`Downloaded layout-preserving Word document ${result.fileName} (${formatFileSize(result.blob.size)}). Each PDF page is retained as a high-resolution image so tables, borders, QR codes and placement remain visually intact.`);
+        return;
+      }
       let docForExport = effectiveDoc;
       if (editedTextOverride !== null) {
         const paras = parseTextBlocksToParagraphs(editedTextOverride);
@@ -566,6 +578,16 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
                 </label>
               </div>
 
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-700 dark:text-slate-300">Word Layout Mode</span>
+                <select aria-label="Word layout mode" value={wordLayoutMode} onChange={(e) => setWordLayoutMode(e.target.value as 'visual' | 'editable')} className="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                  <option value="visual">Preserve Original PDF Layout (Recommended)</option>
+                  <option value="editable">Editable Text (Reflowed)</option>
+                </select>
+                <span className="block text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  Layout mode keeps each page visually exact, including tables, lines, QR codes and images. Text remains selectable in the PDF, but page content in Word is an image. Editable mode converts text into editable paragraphs and may change the original layout.
+                </span>
+              </label>
               <label className="block space-y-1 text-xs">
                 <span className="font-medium text-slate-700 dark:text-slate-300">
                   Word Document Theme

@@ -329,3 +329,91 @@ export async function exportExtractedPdfToDocx(
   const stem = sanitizeFilename(doc.fileName.replace(/\.pdf$/i, ''), 'converted-pdf');
   return { blob, fileName: `${stem}.docx` };
 }
+
+
+/**
+ * Exports each PDF page as a high-resolution page image inside an editable DOCX
+ * container. This is the fidelity-first mode: text is not individually editable,
+ * but the original page appearance (tables, rules, QR codes, logos and placement)
+ * is retained. All rendering happens locally in the browser.
+ */
+export async function exportPdfPagesAsVisualDocx(
+  bytes: Uint8Array | ArrayBuffer,
+  fileName: string,
+  options: { password?: string; pageRange?: string; onProgress?: (percent: number, message: string) => void } = {},
+): Promise<{ blob: Blob; fileName: string }> {
+  const JSZip = (await import('jszip')).default;
+  const pdfDoc = await loadPdfJsDocument(bytes, options.password);
+  const zip = new JSZip();
+  const imageParts: string[] = [];
+  const relationshipParts: string[] = [];
+  const contentTypeParts: string[] = [];
+  const pageXml: string[] = [];
+  const selection = options.pageRange?.trim()
+    ? parsePageSelection(options.pageRange, pdfDoc.numPages)
+    : { valid: true, pages: Array.from({ length: pdfDoc.numPages }, (_, i) => i + 1) };
+  if (!selection.valid || selection.pages.length === 0) {
+    await destroyPdfJsDocument(pdfDoc);
+    throw new Error('Enter a valid PDF page range before exporting.');
+  }
+
+  const maxWidthIn = 7.15;
+  const maxHeightIn = 10.45;
+  try {
+    for (let index = 0; index < selection.pages.length; index += 1) {
+      const pageNumber = selection.pages[index];
+      options.onProgress?.(Math.round((index / selection.pages.length) * 95), `Rendering page ${pageNumber} of ${selection.pages.length}…`);
+      const page = await pdfDoc.getPage(pageNumber);
+      try {
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = Math.min(2, Math.max(1.35, 1800 / Math.max(baseViewport.width, baseViewport.height)));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext('2d', { alpha: false });
+        if (!context) throw new Error('Your browser could not create a canvas for PDF rendering.');
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvas, canvasContext: context, viewport }).promise;
+        const pngBlob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Unable to encode a PDF page image.')), 'image/png');
+        });
+        const imageBytes = new Uint8Array(await pngBlob.arrayBuffer());
+        const imageName = `page-${index + 1}.png`;
+        zip.file(`word/media/${imageName}`, imageBytes);
+        const relId = `rIdImage${index + 1}`;
+        relationshipParts.push(`<Relationship Id="${relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${imageName}"/>`);
+        contentTypeParts.push(`<Default Extension="png" ContentType="image/png"/>`);
+        const aspect = baseViewport.width / baseViewport.height;
+        const widthIn = Math.min(maxWidthIn, maxHeightIn * aspect);
+        const heightIn = widthIn / aspect;
+        const cx = Math.round(widthIn * 914400);
+        const cy = Math.round(heightIn * 914400);
+        pageXml.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${index + 1}" name="PDF page ${pageNumber}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${index + 1}" name="${imageName}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
+        if (index < selection.pages.length - 1) pageXml.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+        canvas.width = 0;
+        canvas.height = 0;
+      } finally {
+        page.cleanup();
+      }
+      if (index % 2 === 1) await yieldToMainThread();
+    }
+  } finally {
+    await destroyPdfJsDocument(pdfDoc);
+  }
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${pageXml.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="360" w:right="360" w:bottom="360" w:left="360" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const typesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${contentTypeParts[0] ?? '<Default Extension="png" ContentType="image/png"/>'}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relationshipParts.join('')}</Relationships>`;
+  zip.file('[Content_Types].xml', typesXml);
+  zip.file('_rels/.rels', relsXml);
+  zip.file('word/document.xml', documentXml);
+  zip.file('word/_rels/document.xml.rels', docRelsXml);
+  options.onProgress?.(98, 'Packaging Word document…');
+  const out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 5 } });
+  options.onProgress?.(100, 'Visual Word document ready.');
+  const stem = sanitizeFilename(fileName.replace(/\.pdf$/i, ''), 'converted-pdf');
+  return { blob: new Blob([out.buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), fileName: `${stem}.docx` };
+}
