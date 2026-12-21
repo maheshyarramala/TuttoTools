@@ -304,6 +304,8 @@ const PdfToWordTextTool: React.FC<ToolWorkspaceProps> = ({ tool }) => {
           pages: [
             {
               pageNumber: 1,
+              widthPoints: effectiveDoc.pages[0]?.widthPoints ?? 595.28,
+              heightPoints: effectiveDoc.pages[0]?.heightPoints ?? 841.89,
               paragraphs: paras,
               plainText: editedTextOverride,
               wordCount: stats.words,
