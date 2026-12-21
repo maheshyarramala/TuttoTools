@@ -68,6 +68,9 @@ export interface BuildDocxOptions {
   title?: string;
   author?: string;
   orientation?: 'portrait' | 'landscape';
+  /** Optional page dimensions in twips (1 PDF point = 20 twips). */
+  pageWidthTwips?: number;
+  pageHeightTwips?: number;
   theme?: DocxThemeId;
   blocks: DocxBlock[];
 }
@@ -255,8 +258,14 @@ export async function buildDocxBlob(options: BuildDocxOptions): Promise<Blob> {
   const palette = DOCX_THEMES[options.theme ?? 'blue'];
   const isLandscape = options.orientation === 'landscape';
   // A4 dimensions in twips (1 inch = 1440 twips): 11906 x 16838 portrait
-  const pageWidth = isLandscape ? 16838 : 11906;
-  const pageHeight = isLandscape ? 11906 : 16838;
+  const defaultPageWidth = isLandscape ? 16838 : 11906;
+  const defaultPageHeight = isLandscape ? 11906 : 16838;
+  const pageWidth = Number.isFinite(options.pageWidthTwips) && (options.pageWidthTwips ?? 0) >= 3600
+    ? Math.round(options.pageWidthTwips!)
+    : defaultPageWidth;
+  const pageHeight = Number.isFinite(options.pageHeightTwips) && (options.pageHeightTwips ?? 0) >= 3600
+    ? Math.round(options.pageHeightTwips!)
+    : defaultPageHeight;
   const marginTwips = 1080; // 0.75 in
   const contentWidthTwips = pageWidth - marginTwips * 2;
 

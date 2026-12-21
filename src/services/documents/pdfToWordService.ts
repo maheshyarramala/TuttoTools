@@ -10,6 +10,9 @@ export interface ExtractedPdfParagraph {
 
 export interface ExtractedPdfPage {
   pageNumber: number;
+  /** PDF page dimensions at 72 DPI, in points. */
+  widthPoints: number;
+  heightPoints: number;
   paragraphs: ExtractedPdfParagraph[];
   plainText: string;
   wordCount: number;
@@ -232,6 +235,8 @@ export async function extractPdfToStructuredText(
 
         pages.push({
           pageNumber: pageNum,
+          widthPoints: viewport?.width ?? 595.28,
+          heightPoints: viewport?.height ?? 841.89,
           paragraphs,
           plainText,
           wordCount,
@@ -352,7 +357,9 @@ export async function exportExtractedPdfToDocx(
   const blob = await buildDocxBlob({
     title: options.documentTitle?.trim() || doc.fileName.replace(/\.pdf$/i, ''),
     theme: options.theme,
-    orientation: 'portrait',
+    orientation: (doc.pages[0]?.widthPoints ?? 595.28) > (doc.pages[0]?.heightPoints ?? 841.89) ? 'landscape' : 'portrait',
+    pageWidthTwips: Math.round((doc.pages[0]?.widthPoints ?? 595.28) * 20),
+    pageHeightTwips: Math.round((doc.pages[0]?.heightPoints ?? 841.89) * 20),
     blocks,
   });
 
